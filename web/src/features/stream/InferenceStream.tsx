@@ -1,0 +1,528 @@
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { TimelineEntry, ToolCallView, Turn } from "../../api/types.ts";
+import type { ThinkingDisplayMode } from "../../state/console-store.tsx";
+import { EngineeringScrollbar, HingeDropdown, type HingeOption, SvgIcon, useLeadTip } from "../../primitives/index.ts";
+import { useConsole } from "../../state/console-store.tsx";
+import { isReadOnlyTool } from "../../state/tool-view.ts";
+import { EmptySurveyCanvas } from "./EmptySurveyCanvas.tsx";
+import { EngineeringComposer } from "./EngineeringComposer.tsx";
+import { ErrorCard } from "./ErrorCard.tsx";
+import styles from "./InferenceStream.module.css";
+import { Markdown } from "./Markdown.tsx";
+import { ToolCallCard } from "./ToolCallCard.tsx";
+import { ToolGroup } from "./ToolGroup.tsx";
+import { TurnActions } from "./TurnActions.tsx";
+
+const MAX_TURN_NODES = 24;
+
+function formatTurnElapsed(turn: Turn, now: number): string {
+	const elapsed = turn.status === "streaming" ? now - turn.startedAt : turn.elapsedMs;
+	if (elapsed <= 0) return "";
+	return elapsed >= 1000 ? `${(elapsed / 1000).toFixed(1)}s` : `${elapsed}ms`;
+}
+
+function ThinkingBlock({ text, streaming }: { text: string; streaming?: boolean }) {
+	const { state } = useConsole();
+	const [manualExpanded, setManualExpanded] = useState<boolean | null>(null);
+	const defaultExpanded = state.thinkingDisplay === "expanded" || Boolean(streaming);
+	const expanded = manualExpanded ?? defaultExpanded;
+	const tailRef = useRef<HTMLDivElement | null>(null);
+
+	useEffect(() => {
+		if (streaming && tailRef.current) {
+			tailRef.current.scrollTop = tailRef.current.scrollHeight;
+		}
+	}, [streaming, text]);
+
+	if (!text.trim()) return null;
+	if (state.thinkingDisplay === "hidden" && !streaming) return null;
+
+	return (
+		<div className={styles.thinkingBlock}>
+			<button
+				type="button"
+				className={styles.thinkingToggle}
+				onClick={() => setManualExpanded(!(manualExpanded ?? Boolean(streaming)))}
+				aria-expanded={expanded}
+			>
+				<span className={styles.thinkingTitle}>
+					<span className={streaming ? styles.thinkingPulse : styles.thinkingGlyph}>{streaming ? "◐" : "▸"}</span>
+					<span>{streaming ? "正在思考..." : "思考过程"}</span>
+					<span className={styles.thinkingMeta}>· {text.length} 字</span>
+				</span>
+				<SvgIcon name="chevron" size={11} rotated={expanded} />
+			</button>
+			{expanded ? (
+				<div ref={tailRef} className={styles.thinkingBody}>
+					{text}
+				</div>
+			) : null}
+		</div>
+	);
+}
+
+/**
+ * A compaction seam. pi replaces earlier turns with a summary; without this line the
+ * conversation silently starts forgetting things it was told.
+ */
+function CompactionDivider({ entry }: { entry: Extract<TimelineEntry, { kind: "compaction" }> }) {
+	const [open, setOpen] = useState(false);
+	const range =
+		entry.tokensBefore !== undefined && entry.tokensAfter !== undefined
+			? ` · ${entry.tokensBefore} → ${entry.tokensAfter} tokens`
+			: "";
+
+	return (
+		<div className={styles.compactionRow}>
+			<button
+				type="button"
+				className={styles.compactionToggle}
+				onClick={() => setOpen((value) => !value)}
+				disabled={entry.summary === undefined}
+				aria-expanded={open}
+			>
+				<span className={styles.compactionRule} aria-hidden="true" />
+				<span className={styles.compactionText}>
+					以上对话已压缩为摘要{range}
+					{entry.summary === undefined ? "" : open ? "（点击收起）" : "（点击查看）"}
+				</span>
+				<span className={styles.compactionRule} aria-hidden="true" />
+			</button>
+			{open && entry.summary !== undefined ? (
+				<div className={styles.compactionSummary}>
+					<Markdown text={entry.summary} />
+				</div>
+			) : null}
+		</div>
+	);
+}
+
+/** One row of the transcript: a folded run of reads, or a single timeline entry. */
+type Row = { key: string; kind: "reads"; tools: ToolCallView[] } | { key: string; kind: "entry"; entry: TimelineEntry };
+
+/**
+ * Groups consecutive read-only calls so ten reads take one line. Any other entry
+ * (text, thinking, edit, bash) breaks the run.
+ */
+function toRows(entries: TimelineEntry[]): Row[] {
+	const rows: Row[] = [];
+	let reads: ToolCallView[] = [];
+
+	const flush = () => {
+		if (reads.length === 0) return;
+		if (reads.length === 1) {
+			const only = reads[0];
+			if (only !== undefined) {
+				rows.push({ key: `tool_${only.id}`, kind: "entry", entry: { id: only.id, kind: "tool", tool: only } });
+			}
+		} else {
+			const first = reads[0];
+			rows.push({ key: `reads_${first?.id ?? rows.length}`, kind: "reads", tools: reads });
+		}
+		reads = [];
+	};
+
+	for (const entry of entries) {
+		if (entry.kind === "tool" && isReadOnlyTool(entry.tool.name)) {
+			reads.push(entry.tool);
+			continue;
+		}
+		flush();
+		rows.push({ key: entry.id, kind: "entry", entry });
+	}
+	flush();
+	return rows;
+}
+
+function EntryRow({
+	row,
+	streaming,
+	aborted,
+	onRetry,
+	onSwitchModel,
+}: {
+	row: Row;
+	streaming: boolean;
+	aborted: boolean;
+	onRetry: () => void;
+	onSwitchModel: () => void;
+}) {
+	if (row.kind === "reads") return <ToolGroup tools={row.tools} aborted={aborted} />;
+
+	const entry = row.entry;
+	switch (entry.kind) {
+		case "thinking":
+			return (
+				<ThinkingBlock text={entry.text} {...(entry.streaming !== undefined ? { streaming: entry.streaming } : {})} />
+			);
+		case "markdown":
+			return <Markdown text={entry.text} streaming={streaming} />;
+		case "tool":
+			return <ToolCallCard tool={entry.tool} aborted={aborted} />;
+		case "bash":
+			return (
+				<div className={styles.bashRow}>
+					<div className={styles.bashHeader}>
+						<span className="mono">$ {entry.command}</span>
+						{entry.cancelled ? <span className={styles.bashCancelled}>已中止</span> : null}
+						{entry.exitCode !== undefined ? (
+							<span className={styles.bashExit} data-error={entry.exitCode !== 0 ? "true" : "false"}>
+								exit {entry.exitCode}
+							</span>
+						) : null}
+					</div>
+					{entry.output ? <pre className={styles.bashOutput}>{entry.output}</pre> : null}
+				</div>
+			);
+		case "compaction":
+			return <CompactionDivider entry={entry} />;
+		case "notice":
+			return (
+				<div className={styles.noticeRow} data-level={entry.level}>
+					<span>{entry.text}</span>
+				</div>
+			);
+		case "error":
+			return (
+				// A compaction failure has nothing to resend or re-model: the actions would lie.
+				<ErrorCard
+					error={entry.error}
+					{...(entry.error.kind === "request" ? { onRetry, onSwitchModel } : {})}
+				/>
+			);
+		default:
+			return null;
+	}
+}
+
+/** Changes whenever the active turn grows, which is when the view should re-pin. */
+function tailStreamSignature(turn: Turn | undefined): string {
+	if (!turn) return "";
+	const tail = turn.entries.at(-1);
+	const size =
+		tail === undefined
+			? 0
+			: tail.kind === "markdown" || tail.kind === "thinking"
+				? tail.text.length
+				: tail.kind === "tool"
+					? tail.tool.output.length + (tail.tool.argumentBytes ?? 0)
+					: 0;
+	return `${turn.id}:${turn.entries.length}:${size}`;
+}
+
+function summarizeTurn(turn: Turn): string {
+	const tools = turn.entries.filter((entry) => entry.kind === "tool").length;
+	const text = turn.entries.findLast((entry) => entry.kind === "markdown");
+	if (text?.kind === "markdown") return text.text.slice(0, 120);
+	if (tools > 0) return `${tools} 个工具调用`;
+	return turn.userPrompt.slice(0, 120);
+}
+
+function nodeWindow(turns: Turn[], activeId: string | null): { turns: Turn[]; hiddenBefore: number; hiddenAfter: number } {
+	if (turns.length <= MAX_TURN_NODES) return { turns, hiddenBefore: 0, hiddenAfter: 0 };
+	const activeIndex = turns.findIndex((turn) => turn.id === activeId);
+	const center = activeIndex === -1 ? turns.length - 1 : activeIndex;
+	const half = Math.floor(MAX_TURN_NODES / 2);
+	const start = Math.max(0, Math.min(turns.length - MAX_TURN_NODES, center - half));
+	return {
+		turns: turns.slice(start, start + MAX_TURN_NODES),
+		hiddenBefore: start,
+		hiddenAfter: start + MAX_TURN_NODES < turns.length ? turns.length - start - MAX_TURN_NODES : 0,
+	};
+}
+
+const THINKING_MODES: HingeOption<ThinkingDisplayMode>[] = [
+	{ value: "collapsed", label: "折叠" },
+	{ value: "expanded", label: "展开" },
+	{ value: "hidden", label: "隐藏" },
+];
+
+export interface TurnBlockProps {
+	turn: Turn;
+	now: number;
+	running: boolean;
+	onEditPrompt: (text: string) => void;
+	onResend: (text: string) => void;
+	onSwitchModel: () => void;
+}
+
+/**
+ * One numbered turn. Memoized on the turn object: the reducer replaces only the turn that
+ * changed, so streaming into the last one leaves the fifty above it untouched.
+ */
+const TurnBlock = memo(
+	function TurnBlock({ turn, now, running, onEditPrompt, onResend, onSwitchModel }: TurnBlockProps) {
+		const streaming = turn.status === "streaming";
+		const rows = useMemo(() => toRows(turn.entries), [turn.entries]);
+		const elapsedLabel = formatTurnElapsed(turn, now);
+		const statusLabel = streaming ? "推理中" : turn.status === "error" ? "异常" : "完成";
+		const retry = useCallback(() => onResend(turn.userPrompt), [onResend, turn.userPrompt]);
+
+		return (
+			<section className={styles.turnBlock}>
+				{turn.userPrompt.trim() ? (
+					<div className={styles.userPromptRow}>
+						<div className={styles.userPromptBox}>{turn.userPrompt}</div>
+					</div>
+				) : null}
+
+				<div className={styles.turnHeader}>
+					<span>
+						#{turn.index} · {statusLabel}
+						{turn.model ? ` · ${turn.model}` : ""}
+						{turn.aborted ? " · 已手动中止" : ""}
+					</span>
+					{elapsedLabel ? <span className="tabular">{elapsedLabel}</span> : null}
+				</div>
+
+				{rows.map((row) => (
+					<EntryRow
+						key={row.key}
+						row={row}
+						streaming={streaming}
+						aborted={turn.aborted === true}
+						onRetry={retry}
+						onSwitchModel={onSwitchModel}
+					/>
+				))}
+
+				{streaming ? (
+					<div className={styles.streamingLoader}>
+						<span className={styles.loaderRing} aria-hidden="true" />
+						<span>{running ? "推理执行中..." : "收尾中..."}</span>
+					</div>
+				) : null}
+
+				<TurnActions
+					turn={turn}
+					onEditPrompt={onEditPrompt}
+					onResend={() => onResend(turn.userPrompt)}
+				/>
+			</section>
+		);
+	},
+	(previous, next) =>
+		previous.turn === next.turn &&
+		previous.running === next.running &&
+		(previous.turn.status !== "streaming" || previous.now === next.now),
+);
+
+export function InferenceStream() {
+	const { state, setThinkingDisplay, setDraft, resend } = useConsole();
+	const viewTip = useLeadTip("思考过程怎么显示");
+	const scrollVpRef = useRef<HTMLDivElement | null>(null);
+	const turnRefs = useRef<Map<string, HTMLElement>>(new Map());
+	const pinnedToBottomRef = useRef(true);
+	const [showJumpBottom, setShowJumpBottom] = useState(false);
+	const [activeTurnId, setActiveTurnId] = useState<string | null>(null);
+	const [hoveredTurnId, setHoveredTurnId] = useState<string | null>(null);
+	const [now, setNow] = useState(() => Date.now());
+
+	const turns = state.turns;
+	const sessionFile = state.session?.sessionFile ?? null;
+	const lastTurn = turns.at(-1);
+	const tailSignature = tailStreamSignature(lastTurn);
+
+	useEffect(() => {
+		if (!state.running) return;
+		const timer = window.setInterval(() => setNow(Date.now()), 250);
+		return () => window.clearInterval(timer);
+	}, [state.running]);
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: sessionFile resets scroll on session switch
+	useEffect(() => {
+		pinnedToBottomRef.current = true;
+		setShowJumpBottom(false);
+		setHoveredTurnId(null);
+		setActiveTurnId(null);
+		const element = scrollVpRef.current;
+		if (element) element.scrollTop = element.scrollHeight;
+	}, [sessionFile]);
+
+	const scrollToBottom = useCallback(() => {
+		const element = scrollVpRef.current;
+		if (!element) return;
+		element.scrollTop = element.scrollHeight;
+		pinnedToBottomRef.current = true;
+		setShowJumpBottom(false);
+		const latest = turns.at(-1);
+		if (latest) setActiveTurnId(latest.id);
+	}, [turns]);
+
+	const scrollToTurn = useCallback((turnId: string) => {
+		const target = turnRefs.current.get(turnId);
+		if (!target) return;
+		pinnedToBottomRef.current = false;
+		setShowJumpBottom(true);
+		setActiveTurnId(turnId);
+		target.scrollIntoView({ behavior: "smooth", block: "start" });
+	}, []);
+
+	useEffect(() => {
+		const element = scrollVpRef.current;
+		if (!element || turns.length === 0) return;
+		const onScroll = () => {
+			const distance = element.scrollHeight - element.scrollTop - element.clientHeight;
+			const pinned = distance < 72;
+			pinnedToBottomRef.current = pinned;
+			setShowJumpBottom(!pinned);
+
+			if (pinned) {
+				const latest = turns.at(-1);
+				if (latest) setActiveTurnId((previous) => (previous === latest.id ? previous : latest.id));
+				return;
+			}
+
+			const viewportTop = element.getBoundingClientRect().top;
+			let bestId = turns[0]?.id ?? null;
+			let bestDistance = Number.POSITIVE_INFINITY;
+			for (const turn of turns) {
+				const node = turnRefs.current.get(turn.id);
+				if (!node) continue;
+				const delta = Math.abs(node.getBoundingClientRect().top - (viewportTop + 28));
+				if (delta < bestDistance) {
+					bestDistance = delta;
+					bestId = turn.id;
+				}
+			}
+			if (bestId) setActiveTurnId((previous) => (previous === bestId ? previous : bestId));
+		};
+		element.addEventListener("scroll", onScroll, { passive: true });
+		return () => element.removeEventListener("scroll", onScroll);
+	}, [turns]);
+
+	useLayoutEffect(() => {
+		const element = scrollVpRef.current;
+		if (element && pinnedToBottomRef.current) {
+			element.scrollTop = element.scrollHeight;
+			const latest = turns.at(-1);
+			if (latest) setActiveTurnId(latest.id);
+		}
+	}, [tailSignature, turns]);
+
+	const windowed = useMemo(() => nodeWindow(turns, activeTurnId), [activeTurnId, turns]);
+	const effectiveActiveId = activeTurnId ?? turns.at(-1)?.id ?? null;
+
+	const editPrompt = useCallback(
+		(text: string) => {
+			setDraft(text);
+			document.getElementById("pi-web-composer")?.focus();
+		},
+		[setDraft],
+	);
+
+	const resendPrompt = useCallback(
+		(text: string) => {
+			void resend(text);
+		},
+		[resend],
+	);
+
+	/** The error card's "换个模型重试" opens the picker the composer owns. */
+	const openModelPicker = useCallback(() => {
+		document.getElementById("pi-web-model-trigger")?.click();
+	}, []);
+
+	return (
+		<main className={styles.container}>
+			<div className={styles.streamArea}>
+				{turns.length > 0 ? (
+					<div className={styles.viewBar}>
+						<span className={styles.viewLabel} {...viewTip}>
+							思考
+						</span>
+						<HingeDropdown
+							value={state.thinkingDisplay}
+							options={THINKING_MODES}
+							onChange={setThinkingDisplay}
+							align="right"
+							tipLabel="思考过程怎么显示"
+						/>
+					</div>
+				) : null}
+				{turns.length === 0 ? (
+					<EmptySurveyCanvas projectName={state.project?.name ?? "pi"} />
+				) : (
+					<div className={styles.scrollHost}>
+						<EngineeringScrollbar viewportRef={scrollVpRef}>
+							<div className={styles.turnList}>
+								{turns.map((turn) => (
+									<div
+										key={turn.id}
+										ref={(element) => {
+											if (element) turnRefs.current.set(turn.id, element);
+											else turnRefs.current.delete(turn.id);
+										}}
+									>
+										<TurnBlock
+											turn={turn}
+											now={now}
+											running={state.running}
+											onEditPrompt={editPrompt}
+											onResend={resendPrompt}
+											onSwitchModel={openModelPicker}
+										/>
+									</div>
+								))}
+							</div>
+						</EngineeringScrollbar>
+
+						{windowed.turns.length > 0 ? (
+							<nav className={styles.nodeRail} aria-label="对话轮次节点导航">
+								{windowed.hiddenBefore > 0 || windowed.hiddenAfter > 0 ? (
+									<span className={styles.nodeRailRange}>
+										#{windowed.turns[0]?.index}-#{windowed.turns.at(-1)?.index}
+									</span>
+								) : null}
+								{windowed.turns.map((turn) => {
+									const isActive = effectiveActiveId === turn.id;
+									const isHovered = hoveredTurnId === turn.id;
+									const elapsed = formatTurnElapsed(turn, now);
+									const statusLabel =
+										turn.status === "streaming" ? "推理中" : turn.status === "error" ? "异常" : elapsed || "完成";
+									const tools = turn.entries.filter((entry) => entry.kind === "tool").length;
+
+									return (
+										<button
+											key={turn.id}
+											type="button"
+											className={styles.nodeItem}
+											data-active={isActive ? "true" : "false"}
+											data-status={turn.status}
+											aria-label={`跳转到第 ${turn.index} 轮对话`}
+											onClick={() => scrollToTurn(turn.id)}
+											onMouseEnter={() => setHoveredTurnId(turn.id)}
+											onMouseLeave={() => setHoveredTurnId((previous) => (previous === turn.id ? null : previous))}
+											onFocus={() => setHoveredTurnId(turn.id)}
+											onBlur={() => setHoveredTurnId((previous) => (previous === turn.id ? null : previous))}
+										>
+											<span className={styles.nodeDot} />
+											{isHovered ? (
+												<span className={styles.nodeTooltip} role="tooltip">
+													<span className={styles.nodeTooltipHead}>
+														<span className={styles.nodeTooltipTitle}>#{turn.index}</span>
+														<span>· {statusLabel}</span>
+														{tools > 0 ? <span>· {tools} 工具</span> : null}
+													</span>
+													<span className={styles.nodeTooltipSnippet}>{summarizeTurn(turn)}</span>
+												</span>
+											) : null}
+										</button>
+									);
+								})}
+							</nav>
+						) : null}
+
+						{showJumpBottom ? (
+							<button type="button" className={styles.jumpBottomBtn} onClick={scrollToBottom}>
+								↓ 跟随最新输出
+							</button>
+						) : null}
+					</div>
+				)}
+			</div>
+
+			<EngineeringComposer />
+		</main>
+	);
+}

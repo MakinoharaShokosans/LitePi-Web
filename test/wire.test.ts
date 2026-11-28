@@ -1,0 +1,206 @@
+/**
+ * Rebuilding the transcript from pi's message history, which is what every bootstrap and
+ * every session switch goes through.
+ */
+
+import { describe, expect, it } from "vitest";
+import type { PiMessage } from "../web/src/api/types.ts";
+import {
+	applyToolResult,
+	textFromContent,
+	toolEntry,
+	toolOutputText,
+	toolSummary,
+	turnsFromMessages,
+} from "../web/src/state/wire.ts";
+
+const user = (text: string): PiMessage => ({ role: "user", content: text, timestamp: 1 });
+const assistant = (
+	content: Extract<PiMessage, { role: "assistant" }>["content"],
+	extra: Partial<Extract<PiMessage, { role: "assistant" }>> = {},
+): PiMessage => ({ role: "assistant", content, timestamp: 2, ...extra });
+const toolResult = (callId: string, text: string, isError?: boolean): PiMessage => ({
+	role: "toolResult",
+	toolCallId: callId,
+	toolName: "read",
+	content: [{ type: "text", text }],
+	timestamp: 3,
+	...(isError === true ? { isError } : {}),
+});
+
+describe("textFromContent", () => {
+	it("joins the text blocks of a structured message", () => {
+		expect(
+			textFromContent([
+				{ type: "text", text: "one" },
+				{ type: "image", mimeType: "image/png" },
+				{ type: "text", text: "two" },
+			]),
+		).toBe("one\ntwo");
+	});
+
+	it("passes a plain string through and treats a missing body as empty", () => {
+		expect(textFromContent("plain")).toBe("plain");
+		expect(textFromContent([])).toBe("");
+		expect(textFromContent(undefined)).toBe("");
+	});
+});
+
+describe("toolSummary and toolOutputText", () => {
+	it("summarizes a call by the first argument worth showing", () => {
+		expect(toolSummary({ command: "ls -la" })).toBe("ls -la");
+		expect(toolSummary({ filePath: "src/a.ts" })).toBe("src/a.ts");
+		expect(toolSummary({ pattern: "foo" })).toBe("foo");
+	});
+
+	it("prefers the command when a call carries both", () => {
+		// The order is command, filePath, path, pattern, query, url.
+		expect(toolSummary({ command: "ls", filePath: "src/a.ts" })).toBe("ls");
+	});
+
+	it("truncates a long summary", () => {
+		const summary = toolSummary({ command: "x".repeat(200) });
+		expect(summary).toHaveLength(123);
+		expect(summary.endsWith("...")).toBe(true);
+	});
+
+	it("falls back to the arguments as JSON", () => {
+		expect(toolSummary({ unknown: 1 })).toBe('{\n  "unknown": 1\n}');
+	});
+
+	it("unwraps a tool result's content blocks", () => {
+		expect(toolOutputText({ content: [{ type: "text", text: "output" }] })).toBe("output");
+		expect(toolOutputText("plain")).toBe("plain");
+		expect(toolOutputText(undefined)).toBe("");
+		expect(toolOutputText({})).toBe("");
+	});
+});
+
+describe("toolEntry", () => {
+	it("carries the structured view and the paths for a tool worth rendering", () => {
+		const entry = toolEntry("t1", "edit", { path: "a.ts", oldText: "a", newText: "b" }, "running");
+		expect(entry).toMatchObject({ id: "t1", name: "edit", status: "running", paths: ["a.ts"] });
+		expect(entry.view).toMatchObject({ kind: "edit" });
+	});
+
+	it("keeps the JSON alone when there is no structured view", () => {
+		const entry = toolEntry("t2", "grep", { pattern: "foo" }, "ok");
+		expect(entry.view).toBeUndefined();
+		expect(entry.paths).toBeUndefined();
+		expect(entry.argumentsText).toContain('"pattern": "foo"');
+	});
+});
+
+describe("turnsFromMessages", () => {
+	it("starts a turn per user message and numbers them", () => {
+		const turns = turnsFromMessages([
+			user("first"),
+			assistant([{ type: "text", text: "one" }]),
+			user("second"),
+			assistant([{ type: "text", text: "two" }]),
+		]);
+		expect(turns).toHaveLength(2);
+		expect(turns.map((turn) => [turn.index, turn.userPrompt, turn.status])).toEqual([
+			[1, "first", "done"],
+			[2, "second", "done"],
+		]);
+	});
+
+	it("keeps thinking, text and tool calls in the order they arrived", () => {
+		const turns = turnsFromMessages([
+			user("go"),
+			assistant([
+				{ type: "thinking", thinking: "hmm" },
+				{ type: "text", text: "doing it" },
+				{ type: "toolCall", id: "t1", name: "read", arguments: { path: "a.ts" } },
+			]),
+		]);
+		expect(turns[0]?.entries.map((entry) => entry.kind)).toEqual(["thinking", "markdown", "tool"]);
+	});
+
+	it("drops redacted and empty thinking, and blank text", () => {
+		const turns = turnsFromMessages([
+			user("go"),
+			assistant([
+				{ type: "thinking", thinking: "hidden", redacted: true },
+				{ type: "thinking", thinking: "" },
+				{ type: "text", text: "   " },
+			]),
+		]);
+		expect(turns[0]?.entries).toEqual([]);
+	});
+
+	it("attaches a tool result to the call that asked for it", () => {
+		const turns = turnsFromMessages([
+			user("go"),
+			assistant([{ type: "toolCall", id: "t1", name: "read", arguments: { path: "a.ts" } }]),
+			toolResult("t1", "file body"),
+			toolResult("unknown", "orphan"),
+		]);
+		const tool = turns[0]?.entries[0];
+		expect(tool?.kind === "tool" && tool.tool.output).toBe("file body");
+		expect(tool?.kind === "tool" && tool.tool.status).toBe("ok");
+	});
+
+	it("marks a failed tool result as an error", () => {
+		const turns = turnsFromMessages([
+			user("go"),
+			assistant([{ type: "toolCall", id: "t1", name: "read", arguments: { path: "a.ts" } }]),
+			toolResult("t1", "no such file", true),
+		]);
+		const tool = turns[0]?.entries[0];
+		expect(tool?.kind === "tool" && tool.tool.status).toBe("error");
+	});
+
+	it("renders a bash execution entry", () => {
+		const turns = turnsFromMessages([
+			user("go"),
+			{ role: "bashExecution", command: "make", output: "built", exitCode: 0, timestamp: 4 },
+		]);
+		expect(turns[0]?.entries[0]).toMatchObject({ kind: "bash", command: "make", output: "built", exitCode: 0 });
+	});
+
+	it("records the model that answered", () => {
+		const turns = turnsFromMessages([user("go"), assistant([{ type: "text", text: "hi" }], { model: "x/y" })]);
+		expect(turns[0]?.model).toBe("x/y");
+	});
+
+	it("survives a message before any prompt, which a resumed session can hold", () => {
+		const turns = turnsFromMessages([assistant([{ type: "text", text: "unprompted" }])]);
+		expect(turns).toHaveLength(1);
+		expect(turns[0]?.userPrompt).toBe("");
+		expect(turns[0]?.entries).toHaveLength(1);
+	});
+});
+
+describe("applyToolResult", () => {
+	it("leaves a result with no matching call alone", () => {
+		const tools = new Map();
+		applyToolResult(tools, { role: "toolResult", toolCallId: "missing", toolName: "read", content: [], timestamp: 1 });
+		expect(tools.size).toBe(0);
+	});
+});
+
+describe("compaction seams in a replayed history", () => {
+	const prompt = (text: string, at: number): PiMessage => ({ role: "user", content: text, timestamp: at });
+
+	it("puts a seam on the last turn written before it", () => {
+		const turns = turnsFromMessages([prompt("第一问", 1000), prompt("第二问", 5000)], [
+			{ at: 3000, summary: "第一个问题折叠了", tokensBefore: 900 },
+		]);
+		expect(turns).toHaveLength(2);
+		expect(turns[0]?.entries).toMatchObject([{ kind: "compaction", summary: "第一个问题折叠了", tokensBefore: 900 }]);
+		expect(turns[1]?.entries).toEqual([]);
+	});
+
+	it("puts a seam that predates every surviving turn above the first one", () => {
+		const turns = turnsFromMessages([prompt("只剩这一问", 5000)], [{ at: 1000, summary: "更早的对话" }]);
+		expect(turns).toHaveLength(1);
+		expect(turns[0]?.entries).toMatchObject([{ kind: "compaction", summary: "更早的对话" }]);
+	});
+
+	it("keeps a session without compactions exactly as it was", () => {
+		const messages = [prompt("只有一问", 1000)];
+		expect(turnsFromMessages(messages, [])).toEqual(turnsFromMessages(messages));
+	});
+});

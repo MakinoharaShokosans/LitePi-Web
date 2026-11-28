@@ -1,0 +1,294 @@
+.card {
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  margin: 1px 0;
+  transition: background-color var(--duration-fast) var(--ease-mechanical);
+}
+
+.card:hover,
+.card[data-expanded="true"] {
+  background: var(--bg-recessed);
+}
+
+.card[data-error="true"] {
+  background: var(--bg-recessed);
+  animation: eng-micro-shake 180ms var(--ease-mechanical);
+}
+
+.card[data-cancelled="true"] {
+  opacity: 0.75;
+}
+
+/* A call that never reported a result says so instead of spinning forever. */
+.cancelledTag {
+  flex-shrink: 0;
+  padding: 0 5px;
+  border: 1px solid var(--line-mid);
+  border-radius: var(--radius-micro);
+  font-size: 9.5px;
+  color: var(--state-warn);
+}
+
+.summaryRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 0 4px 0 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-secondary);
+}
+
+.summaryToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 4px 6px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+
+.summaryRow:hover {
+  color: var(--ink-primary);
+}
+
+/* Copy sits outside the toggle: a button may not nest inside another button. */
+.copyButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: var(--radius-micro);
+  background: transparent;
+  color: var(--ink-hint);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.summaryRow:hover .copyButton,
+.copyButton:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .copyButton {
+    opacity: 1;
+  }
+}
+
+.summaryLeft {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.glyphOk {
+  color: var(--ink-secondary);
+  flex-shrink: 0;
+}
+
+.glyphError {
+  color: var(--ink-primary);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.glyphRunning {
+  color: var(--ink-primary);
+  flex-shrink: 0;
+  animation: eng-pulse-ring 1.4s ease-in-out infinite;
+}
+
+.toolLabel {
+  font-weight: 600;
+  color: var(--ink-primary);
+  flex-shrink: 0;
+}
+
+.summarySep {
+  color: var(--ink-faint);
+  flex-shrink: 0;
+}
+
+.summaryText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-muted);
+}
+
+.summaryRight {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.caliperBody {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--duration-normal) var(--ease-mechanical);
+}
+
+.card[data-expanded="true"] .caliperBody {
+  grid-template-rows: 1fr;
+}
+
+.caliperInner {
+  overflow: hidden;
+}
+
+.detailPane {
+  border-top: 1px solid var(--line-hairline);
+  padding: 8px 10px 10px;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.blockHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.exitCode {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--ink-muted);
+}
+
+.exitCode[data-error="true"] {
+  color: var(--state-danger);
+}
+
+.commandBox {
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: var(--radius-micro);
+  background: var(--bg-panel);
+  border: 1px solid var(--line-hairline);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink-primary);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.diffBox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 320px;
+  overflow: auto;
+  padding: 6px 8px;
+  border-radius: var(--radius-micro);
+  background: var(--bg-panel);
+  border: 1px solid var(--line-hairline);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.diffHunk {
+  display: flex;
+  flex-direction: column;
+}
+
+.diffLine {
+  display: flex;
+  gap: 6px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.diffLine[data-kind="del"] {
+  background: color-mix(in srgb, var(--state-danger) 8%, transparent);
+  color: var(--ink-secondary);
+}
+
+.diffLine[data-kind="add"] {
+  background: color-mix(in srgb, var(--ansi-green) 12%, transparent);
+  color: var(--ink-primary);
+}
+
+.diffMark {
+  flex-shrink: 0;
+  width: 8px;
+  color: var(--ink-hint);
+}
+
+.diffText {
+  min-width: 0;
+}
+
+.preparingRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.prepDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink-secondary);
+  animation: eng-pulse-ring 1.4s ease-in-out infinite;
+}
+
+/*
+ * Output is unbounded: a build log or a test run can print tens of thousands of lines.
+ * The box keeps its own scrollbar so the transcript keeps its shape.
+ */
+.outputBox {
+  margin: 0;
+  max-height: 320px;
+  overflow: auto;
+  padding: 8px 10px;
+  background: var(--bg-recessed);
+  border: none;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink-primary);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.emptyOutput {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--bg-recessed);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+}

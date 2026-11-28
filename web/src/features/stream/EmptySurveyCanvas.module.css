@@ -1,0 +1,36 @@
+/* Idle canvas: a surveying reticle, the workspace name and three starter prompts. */
+
+.projectHint {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--ink-hint);
+}
+
+.starters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: 520px;
+}
+
+.starter {
+  padding: 5px 10px;
+  border: 1px solid var(--line-hairline);
+  border-radius: 999px;
+  background: var(--bg-panel);
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical);
+}
+
+.starter:hover {
+  border-color: var(--line-strong);
+  color: var(--ink-primary);
+}

@@ -1,0 +1,49 @@
+#!/bin/sh
+# pi-web: start the standalone pi web console from any directory and open it in a browser.
+#
+#   pi-web                 # serve the current directory as the first workspace
+#   PI_WEB_CWD=~/proj pi-web
+#   PI_WEB_PORT=4400 pi-web
+#   PI_WEB_NO_OPEN=1 pi-web   # start only, don't open a browser (ssh, wsl, scripts)
+
+set -u
+
+SCRIPT_PATH="$0"
+while [ -L "$SCRIPT_PATH" ]; do
+	LINK_TARGET=$(readlink "$SCRIPT_PATH") || exit 1
+	case "$LINK_TARGET" in
+		/*) SCRIPT_PATH="$LINK_TARGET" ;;
+		*) SCRIPT_PATH="$(dirname "$SCRIPT_PATH")/$LINK_TARGET" ;;
+	esac
+done
+PROJECT_ROOT=$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)
+SERVER="${PROJECT_ROOT}/server/main.ts"
+PORT="${PI_WEB_PORT:-4319}"
+URL="http://127.0.0.1:${PORT}"
+
+if [ ! -f "$SERVER" ]; then
+	echo "pi-web: cannot find $SERVER" >&2
+	exit 1
+fi
+
+if curl -sf -o /dev/null --max-time 1 "${URL}/api/health"; then
+	echo "pi-web: already running at ${URL}"
+	[ "${PI_WEB_NO_OPEN:-0}" = "1" ] || xdg-open "$URL" >/dev/null 2>&1
+	exit 0
+fi
+
+if [ "${PI_WEB_NO_OPEN:-0}" != "1" ]; then
+	(
+		i=0
+		while [ "$i" -lt 80 ]; do
+			if curl -sf -o /dev/null --max-time 1 "${URL}/api/health"; then
+				xdg-open "$URL" >/dev/null 2>&1
+				exit 0
+			fi
+			i=$((i + 1))
+			sleep 0.25
+		done
+	) &
+fi
+
+exec node "$SERVER"

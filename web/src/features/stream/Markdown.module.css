@@ -1,0 +1,141 @@
+.markdown {
+  padding: 2px 0;
+  color: var(--ink-primary);
+  font-size: 13.5px;
+  line-height: 1.7;
+  word-break: break-word;
+}
+
+.markdown p {
+  margin: 0 0 10px 0;
+}
+
+.markdown p:last-child {
+  margin-bottom: 0;
+}
+
+.markdown code {
+  padding: 1px 5px;
+  background: var(--bg-recessed);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.markdown pre {
+  margin: 10px 0;
+  padding: 12px 14px;
+  background: var(--bg-recessed);
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+.markdown pre code {
+  padding: 0;
+  background: transparent;
+}
+
+.markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.markdown th,
+.markdown td {
+  padding: 6px 8px;
+  border: none;
+  border-bottom: 1px solid var(--line-hairline);
+  text-align: left;
+}
+
+.markdown th {
+  color: var(--ink-secondary);
+  border-bottom-color: var(--line-mid);
+}
+
+.markdown blockquote {
+  margin: 10px 0;
+  padding: 4px 12px;
+  border-left: 2px solid var(--line-mid);
+  color: var(--ink-secondary);
+}
+
+.markdown h1,
+.markdown h2,
+.markdown h3,
+.markdown h4 {
+  margin: 14px 0 6px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.markdown h1:first-child,
+.markdown h2:first-child,
+.markdown h3:first-child {
+  margin-top: 0;
+}
+
+.markdown ul,
+.markdown ol {
+  margin: 6px 0 10px;
+  padding-left: 20px;
+}
+
+.markdown li {
+  margin: 3px 0;
+}
+
+.markdown a {
+  color: var(--ink-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.markdown hr {
+  margin: 14px 0;
+  border: none;
+  border-top: 1px solid var(--line-hairline);
+}
+
+/* File paths in prose are copyable; the confirmation is inline, not a toast. */
+.markdown code {
+  position: relative;
+}
+
+/* A remote image is shown as where it points, not loaded; the reader opens it to see it. */
+.markdown [data-remote-image] {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-micro);
+  background: var(--bg-recessed);
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  vertical-align: baseline;
+}
+
+.markdown [data-remote-image] a {
+  color: var(--ink-primary);
+}
+
+.markdown code[data-copied="true"]::after {
+  content: "已复制";
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 4px);
+  padding: 1px 5px;
+  border-radius: var(--radius-micro);
+  background: var(--ink-primary);
+  color: var(--ink-inverse);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  white-space: nowrap;
+  pointer-events: none;
+}

@@ -1,0 +1,384 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  z-index: var(--z-sticky);
+}
+
+.demoBanner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 16px;
+  background: var(--bg-recessed);
+  border-bottom: 1px solid var(--line-hairline);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-secondary);
+}
+
+.demoTag {
+  padding: 1px 6px;
+  background: var(--ink-primary);
+  color: var(--ink-inverse);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 48px;
+  padding: 0 16px;
+  background: var(--bg-paper);
+  border-bottom: 1px solid var(--line-hairline);
+}
+
+.left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.titleWrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+/* The provider entry is a settings door: it gets a name, not a bare glyph. */
+.providersEntry {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 7px;
+  flex-shrink: 0;
+  border: 1px solid var(--line-hairline);
+  border-radius: 4px;
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.providersEntry:hover {
+  border-color: var(--line-strong);
+  color: var(--ink-primary);
+}
+
+.providersLabel {
+  white-space: nowrap;
+}
+
+.workspaceChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 7px;
+  flex-shrink: 0;
+  border: 1px solid var(--line-hairline);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 180px;
+}
+
+.titleText {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 260px;
+}
+
+.renameInput {
+  width: 220px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--line-mid);
+  border-radius: 6px;
+  background: var(--bg-panel);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.center {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.meterGroup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 10px;
+  border: 1px solid var(--line-hairline);
+  border-radius: 6px;
+  background: var(--bg-recessed);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-secondary);
+}
+
+.meter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Background spend: same readout as the meter group, on its own so a phone keeps it. */
+.bgMeter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid var(--line-hairline);
+  border-radius: 6px;
+  background: var(--bg-recessed);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.bgMeter span[data-level="warn"] {
+  color: var(--state-warn);
+}
+
+.segments {
+  display: inline-flex;
+  gap: 2px;
+}
+
+/* Unfilled ticks use the mid line, not the hairline: ten steps have to be countable. */
+/* Unfilled slots use the hairline-plus ink so the scale is countable at 0%. */
+.seg {
+  width: 3px;
+  height: 9px;
+  background: var(--ink-faint);
+}
+
+.seg[data-filled="true"] {
+  background: var(--ink-primary);
+}
+
+/* Context pressure: a quiet bar until the window starts to fill, then colour. */
+.meterGroup[data-level="warn"] {
+  border-color: var(--state-warn);
+}
+
+.meterGroup[data-level="high"] {
+  border-color: var(--state-danger);
+}
+
+.meter span[data-level="warn"] {
+  color: var(--state-warn);
+}
+
+.meter span[data-level="high"] {
+  color: var(--state-danger);
+}
+
+.offlineBanner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px;
+  border-bottom: 1px solid var(--state-danger);
+  background: color-mix(in srgb, var(--state-danger) 10%, var(--bg-paper));
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-primary);
+}
+
+.offlineTag {
+  flex-shrink: 0;
+  padding: 1px 5px;
+  background: var(--state-danger);
+  color: var(--ink-inverse);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.offlineAction {
+  margin-left: auto;
+  flex-shrink: 0;
+  height: 22px;
+  padding: 0 10px;
+  border: 1px solid var(--ink-primary);
+  border-radius: var(--radius-micro);
+  background: transparent;
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.offlineAction:hover {
+  background: var(--ink-primary);
+  color: var(--ink-inverse);
+}
+
+/* Stopping a run is the one destructive action in this bar, so it reads as one. */
+.stopButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--state-danger);
+  border-radius: var(--radius-micro);
+  background: color-mix(in srgb, var(--state-danger) 12%, transparent);
+  color: var(--state-danger);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.stopButton:hover {
+  background: var(--state-danger);
+  color: var(--ink-inverse);
+}
+
+.right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--bg-recessed);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.calibDot {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.calibRing {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--ink-primary);
+  border-radius: 50%;
+  animation: eng-pulse-ring 2.2s var(--ease-mechanical) infinite;
+}
+
+.calibRing[data-state="running"] {
+  animation: eng-rotate-slow 1.4s linear infinite;
+}
+
+.calibRing[data-demo="true"] {
+  border-style: dashed;
+}
+
+.calibCore {
+  width: 4px;
+  height: 4px;
+  background: var(--ink-primary);
+}
+
+/* Idle keeps one quiet dot instead of a capsule that says nothing. */
+@media (max-width: 1099px) {
+  .meterGroup {
+    display: none;
+  }
+}
+
+/*
+ * Narrow screens: the title is the one thing that has to survive, so the workspace chip
+ * and the provider label give up their room first. The glyphs stay, so nothing becomes
+ * unreachable.
+ */
+@media (max-width: 700px) {
+  .bar {
+    gap: 8px;
+    height: 44px;
+    padding: 0 10px;
+  }
+
+  .left {
+    gap: 6px;
+  }
+
+  .workspaceChip,
+  .providersLabel {
+    display: none;
+  }
+
+  .providersEntry {
+    padding: 0 6px;
+  }
+
+  .titleText {
+    max-width: none;
+    min-width: 0;
+  }
+
+  .right {
+    gap: 4px;
+  }
+
+  /* The run pill says what the abort button already says. */
+  .statusPill {
+    padding: 2px 7px;
+    font-size: 9.5px;
+  }
+}
+
+/* The stop glyph is an outlined square, which inside a red rounded border reads as an
+   empty box. Filling it makes the one dangerous control in the bar readable at a glance. */
+.stopButton svg rect {
+  fill: currentColor;
+}
+
+/* Phone: an icon for stopping, because the top bar has four other controls and a word
+   here pushes them off the edge. The border goes too: a filled square is the signal. */
+@media (max-width: 700px) {
+  .stopLabel {
+    display: none;
+  }
+
+  .stopButton {
+    width: 30px;
+    height: 26px;
+    justify-content: center;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .stopButton:hover {
+    background: transparent;
+    color: var(--state-danger);
+  }
+}

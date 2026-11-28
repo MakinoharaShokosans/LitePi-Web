@@ -1,0 +1,85 @@
+/* A run of read-only tool calls, folded into one line. */
+
+.group {
+  margin: 2px 0;
+  border-left: 1px solid var(--line-hairline);
+}
+
+.group[data-error="true"] {
+  border-left-color: var(--state-danger);
+}
+
+.summaryRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 6px 4px 8px;
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-secondary);
+  border-radius: 0 6px 6px 0;
+  transition: background-color var(--duration-fast) var(--ease-mechanical);
+}
+
+.summaryRow:hover {
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+}
+
+.left {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.glyphOk {
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.glyphError {
+  color: var(--state-danger);
+  flex-shrink: 0;
+}
+
+.glyphRunning {
+  color: var(--ink-primary);
+  flex-shrink: 0;
+  animation: eng-pulse-ring 1.4s ease-in-out infinite;
+}
+
+.label {
+  flex-shrink: 0;
+  color: var(--ink-primary);
+}
+
+.text {
+  flex-shrink: 0;
+}
+
+/* The affected files are listed only while folded: opened, the rows say it themselves. */
+.paths {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-hint);
+  font-size: 10.5px;
+}
+
+.right {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.children {
+  display: flex;
+  flex-direction: column;
+  padding: 2px 0 2px 6px;
+}

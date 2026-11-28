@@ -1,0 +1,295 @@
+/**
+ * The console bridge: serves the built web UI and exposes pi's RPC sessions over
+ * `/api/*`, streaming every workspace's session events to browsers over SSE.
+ *
+ * Every route takes the workspace it acts on: `?cwd=` for GET, `cwd` in the JSON
+ * body for POST. A missing cwd means the workspace the console is looking at.
+ */
+
+import { createReadStream } from "node:fs";
+import { stat } from "node:fs/promises";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { extname, join, normalize } from "node:path";
+import type { BridgeEvent } from "../shared/types.ts";
+import { loadConfig } from "./config.ts";
+import { HttpError, statusOf } from "./http-error.ts";
+import { requestRefusal } from "./request-guard.ts";
+import * as api from "./routes.ts";
+import { sessionFromHeaders } from "./session-header.ts";
+import { SessionPool } from "./session-pool.ts";
+
+const config = loadConfig();
+const pool = new SessionPool({
+	piBin: config.piBin,
+	piArgs: config.piArgs,
+	stateFile: config.stateFile,
+	agentDir: config.agentDir,
+});
+
+// Resume the workspace the console last used, unless one was passed explicitly.
+config.cwd = await pool.init(config.cwd, config.cwdFromEnv ? "cwd" : "stored");
+const context: api.BridgeContext = { config, pool };
+/** Where the bridge listens; every API request has to be addressed to it. */
+const binding = { host: config.host, port: config.port };
+
+interface Route {
+	method: "GET" | "POST";
+	path: string;
+	handle: (request: api.BridgeRequest) => Promise<unknown>;
+}
+
+const routes: Route[] = [
+	{ method: "GET", path: "/api/bootstrap", handle: (request) => api.bootstrap(context, request.cwd, request.session) },
+	{ method: "GET", path: "/api/sessions", handle: () => api.sessions(context) },
+	{ method: "GET", path: "/api/workspaces", handle: () => api.workspaces(context) },
+	{ method: "GET", path: "/api/files", handle: (request) => api.files(request) },
+	{ method: "GET", path: "/api/state", handle: (request) => api.sessionState(context, request) },
+	{
+		method: "GET",
+		path: "/api/health",
+		handle: async () => ({
+			ok: true,
+			cwd: config.cwd,
+			agentDir: config.agentDir,
+			workspaces: pool.list(),
+		}),
+	},
+	{ method: "POST", path: "/api/workspace", handle: (request) => api.openWorkspace(context, request) },
+	{
+		method: "POST",
+		path: "/api/workspace/close",
+		handle: (request) => api.closeWorkspace(context, request),
+	},
+	{
+		method: "POST",
+		path: "/api/workspace/forget",
+		handle: (request) => api.forgetWorkspace(context, request),
+	},
+	{ method: "GET", path: "/api/providers", handle: (request) => api.providers(context, request) },
+	{
+		method: "POST",
+		path: "/api/providers",
+		handle: (request) => api.saveProviderConfig(context, request),
+	},
+	{
+		method: "POST",
+		path: "/api/providers/remove",
+		handle: (request) => api.removeProviderConfig(context, request),
+	},
+	{
+		method: "POST",
+		path: "/api/providers/key",
+		handle: (request) => api.saveProviderKeyConfig(context, request),
+	},
+	{
+		method: "POST",
+		path: "/api/providers/signout",
+		handle: (request) => api.signOutProviderConfig(context, request),
+	},
+	{
+		method: "POST",
+		path: "/api/providers/probe",
+		handle: (request) => api.probeProviderConfig(context, request),
+	},
+	{
+		method: "POST",
+		path: "/api/models/reload",
+		handle: (request) => api.reloadModels(context, request),
+	},
+	{ method: "POST", path: "/api/prompt", handle: (request) => api.prompt(context, request) },
+	{ method: "POST", path: "/api/abort", handle: (request) => api.abort(context, request) },
+	{ method: "POST", path: "/api/queue/clear", handle: (request) => api.clearQueue(context, request) },
+	{ method: "POST", path: "/api/model", handle: (request) => api.setModel(context, request) },
+	{ method: "POST", path: "/api/thinking", handle: (request) => api.setThinking(context, request) },
+	{ method: "POST", path: "/api/compact", handle: (request) => api.compact(context, request) },
+	{ method: "POST", path: "/api/session/new", handle: (request) => api.newSession(context, request) },
+	{ method: "POST", path: "/api/session/stop", handle: (request) => api.stopSession(context, request) },
+	{ method: "POST", path: "/api/session/rename", handle: (request) => api.renameSession(context, request) },
+	{ method: "POST", path: "/api/session/delete", handle: (request) => api.deleteSession(context, request) },
+	{ method: "POST", path: "/api/extension-ui", handle: (request) => api.extensionUi(context, request) },
+];
+
+const MIME_TYPES: Record<string, string> = {
+	".html": "text/html; charset=utf-8",
+	".js": "text/javascript; charset=utf-8",
+	".css": "text/css; charset=utf-8",
+	".json": "application/json; charset=utf-8",
+	".svg": "image/svg+xml",
+	".png": "image/png",
+	".woff2": "font/woff2",
+	".map": "application/json; charset=utf-8",
+};
+
+/** Prompts may carry images, so the cap is well above a text-only request. */
+const MAX_BODY_BYTES = 16 * 1024 * 1024;
+
+/** Open SSE responses; every frame goes to all of them so tabs stay in step. */
+const streams = new Set<ServerResponse>();
+
+function broadcast(frame: BridgeEvent | Record<string, unknown>): void {
+	const data = `data: ${JSON.stringify(frame)}\n\n`;
+	for (const stream of streams) stream.write(data);
+}
+
+/** pi events go out tagged with both, so a tab only folds its own session's frames. */
+pool.onEvent((session, event) => broadcast({ ...event, workspace: session.cwd, session: session.sessionFile }));
+pool.onBridgeEvent((event) => broadcast(event));
+
+function sendJson(response: ServerResponse, status: number, payload: unknown): void {
+	const body = JSON.stringify(payload);
+	response.writeHead(status, {
+		"Content-Type": "application/json; charset=utf-8",
+		"Cache-Control": "no-store",
+	});
+	response.end(body);
+}
+
+async function readBody(request: IncomingMessage): Promise<Record<string, unknown>> {
+	const chunks: Buffer[] = [];
+	let size = 0;
+	for await (const chunk of request) {
+		const buffer = chunk as Buffer;
+		size += buffer.length;
+		if (size > MAX_BODY_BYTES) throw HttpError.tooLarge("request body too large");
+		chunks.push(buffer);
+	}
+	if (chunks.length === 0) return {};
+	const text = Buffer.concat(chunks).toString("utf8").trim();
+	if (text.length === 0) return {};
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(text);
+	} catch {
+		throw HttpError.badRequest("request body is not valid JSON");
+	}
+	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+		throw HttpError.badRequest("request body must be a JSON object");
+	}
+	return parsed as Record<string, unknown>;
+}
+
+/** SSE feed of every workspace's session events, each tagged with its cwd. */
+function streamEvents(request: IncomingMessage, response: ServerResponse): void {
+	response.writeHead(200, {
+		"Content-Type": "text/event-stream; charset=utf-8",
+		"Cache-Control": "no-cache, no-transform",
+		Connection: "keep-alive",
+		"X-Accel-Buffering": "no",
+	});
+	// push the status line now: an idle stream writes nothing until the first heartbeat, and
+	// a browser only fires `open` once it has the headers, which it would otherwise miss for 15s.
+	response.flushHeaders();
+
+	streams.add(response);
+	const heartbeat = setInterval(() => response.write(": ping\n\n"), 15_000);
+	const cleanup = () => {
+		clearInterval(heartbeat);
+		streams.delete(response);
+	};
+	request.on("close", cleanup);
+	response.on("error", cleanup);
+}
+
+async function serveStatic(pathname: string, response: ServerResponse): Promise<boolean> {
+	const relative = normalize(decodeURIComponent(pathname).replace(/^([/\\])+/, ""));
+	if (relative.startsWith("..")) return false;
+	const target = join(config.webRoot, relative);
+	if (!target.startsWith(config.webRoot)) return false;
+
+	const candidate = await stat(target).catch(() => null);
+	const file = candidate?.isFile() ? target : join(config.webRoot, "index.html");
+	const info = await stat(file).catch(() => null);
+	if (info === null || !info.isFile()) return false;
+
+	response.writeHead(200, {
+		"Content-Type": MIME_TYPES[extname(file)] ?? "application/octet-stream",
+		"Cache-Control": file === target ? "public, max-age=3600" : "no-store",
+	});
+	createReadStream(file).pipe(response);
+	return true;
+}
+
+/** `?cwd=` wins for GET, the JSON body wins for POST, otherwise the current workspace. */
+function resolveCwd(method: string, url: URL, body: Record<string, unknown>): string {
+	const raw = method === "GET" ? url.searchParams.get("cwd") : body.cwd;
+	return typeof raw === "string" && raw.trim().length > 0 ? raw : config.cwd;
+}
+
+
+const server = createServer((request, response) => {
+	void (async () => {
+		const url = new URL(request.url ?? "/", `http://${request.headers.host ?? "localhost"}`);
+		const method = request.method ?? "GET";
+
+		// Every API call, not just the writes: a GET with side effects (bootstrap starts a
+		// pi process, so it can, and writes the state file) is worth as much as a POST.
+		if (url.pathname.startsWith("/api/")) {
+			const refusal = requestRefusal(request.headers, binding);
+			if (refusal !== null) {
+				sendJson(response, 403, { error: refusal });
+				return;
+			}
+		}
+
+		if (method === "GET" && url.pathname === "/api/events") {
+			streamEvents(request, response);
+			return;
+		}
+
+		const route = routes.find((candidate) => candidate.method === method && candidate.path === url.pathname);
+		if (route !== undefined) {
+			try {
+				const body = method === "POST" ? await readBody(request) : {};
+				const session = sessionFromHeaders(request.headers);
+				const resolved = { cwd: resolveCwd(method, url, body), body, ...(session !== undefined ? { session } : {}) };
+				sendJson(response, 200, await route.handle(resolved));
+			} catch (error) {
+				const message = error instanceof Error ? error.message : String(error);
+				const status = statusOf(error);
+				process.stderr.write(`[bridge] ${method} ${url.pathname} failed (${status}): ${message}\n`);
+				sendJson(response, status, { error: message });
+			}
+			return;
+		}
+
+		if (url.pathname.startsWith("/api/")) {
+			sendJson(response, 404, { error: `unknown endpoint ${method} ${url.pathname}` });
+			return;
+		}
+
+		if (method !== "GET" && method !== "HEAD") {
+			sendJson(response, 405, { error: "method not allowed" });
+			return;
+		}
+
+		if (!(await serveStatic(url.pathname, response))) {
+			response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+			response.end("pi-web: no built UI found. Run `npm run build` or use the Vite dev server.\n");
+		}
+	})().catch((error: unknown) => {
+		const message = error instanceof Error ? error.message : String(error);
+		process.stderr.write(`[bridge] unhandled: ${message}\n`);
+		if (!response.headersSent) sendJson(response, 500, { error: message });
+		else response.end();
+	});
+});
+
+async function shutdown(): Promise<void> {
+	server.close();
+	await pool.closeAll();
+	process.exit(0);
+}
+
+process.on("SIGINT", () => void shutdown());
+process.on("SIGTERM", () => void shutdown());
+
+server.listen(config.port, config.host, () => {
+	process.stdout.write(
+		`pi-web bridge on http://${config.host}:${config.port} · cwd=${config.cwd} · pi=${config.piBin}\n`,
+	);
+});
+
+// Start the resumed workspace's process so the first paint and the workspace list agree.
+void pool.open(config.cwd).catch((error: unknown) => {
+	process.stderr.write(`[bridge] cannot open ${config.cwd}: ${String(error)}\n`);
+});

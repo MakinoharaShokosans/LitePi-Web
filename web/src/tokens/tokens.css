@@ -1,0 +1,124 @@
+:root,
+[data-theme="light"] {
+  /* Seamless Monochrome Surface Tokens */
+  --bg-paper: #fbfbfb;
+  --bg-panel: #ffffff;
+  --bg-recessed: #f2f2f3;
+  --bg-backdrop: rgba(250, 250, 250, 0.8);
+  /* What a floating drawer dims with: on a near-white page a white veil hides nothing. */
+  --bg-scrim: rgba(20, 20, 22, 0.32);
+
+  --ink-primary: #141416;
+  --ink-secondary: #52525b;
+  --ink-muted: #7c7c85;
+  --ink-faint: #b4b4bc;
+
+  /* Hairline labels, hints and timestamps stay readable on cheap panels. */
+  --ink-hint: #737373;
+  --state-danger: #b42318;
+  --state-warn: #a15c00;
+
+  /* ANSI palette for terminal output, darkened enough to read on paper. */
+  --ansi-red: #b42318;
+  --ansi-green: #1a7f37;
+  --ansi-yellow: #8a5a00;
+  --ansi-blue: #1f4fbf;
+  --ansi-magenta: #8b3fa6;
+  --ansi-cyan: #0f6f74;
+  --ink-inverse: #ffffff;
+
+  --line-hairline: #ececef;
+  --line-mid: #d4d4d8;
+  --line-strong: #27272a;
+
+  /* Subtle atmospheric textures (unused on paper canvas) */
+  --hatch-sparse: repeating-linear-gradient(
+    -45deg,
+    transparent 0 6px,
+    rgba(10, 10, 10, 0.035) 6px 7px
+  );
+  --hatch-dense: repeating-linear-gradient(
+    -45deg,
+    transparent 0 4px,
+    rgba(10, 10, 10, 0.05) 4px 5px
+  );
+  --grid-blueprint: none;
+  --grid-lines: none;
+
+  /* Soft Architectural Elevation */
+  --shadow-hard-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-hard-md: 0 10px 30px rgba(0, 0, 0, 0.09), 0 2px 8px rgba(0, 0, 0, 0.05);
+
+  /* Line Widths & Micro-Radii */
+  --stroke-thin: 1px;
+  --stroke-mid: 1.5px;
+  --stroke-thick: 2px;
+  --radius-none: 0px;
+  --radius-micro: 2px;
+
+  /* Z-Index Ladder */
+  --z-base: 1;
+  --z-sticky: 20;
+  --z-drawer: 40;
+  --z-dropdown: 60;
+  --z-backdrop: 80;
+  --z-modal: 90;
+  --z-tips: 999;
+  --z-cursor: 1000;
+
+  /* Typography */
+  --font-sans: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono:
+    "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Motion Curves & Durations */
+  --ease-mechanical: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-draw: cubic-bezier(0.4, 0, 0.2, 1);
+  --duration-fast: 150ms;
+  --duration-normal: 260ms;
+  --duration-blueprint: 340ms;
+}
+
+[data-theme="dark"] {
+  --bg-paper: #0b0b0c;
+  --bg-panel: #121214;
+  --bg-recessed: #1a1a1d;
+  --bg-backdrop: rgba(11, 11, 12, 0.9);
+  --bg-scrim: rgba(0, 0, 0, 0.6);
+
+  --ink-primary: #f5f5f5;
+  --ink-secondary: #b8b8b8;
+  --ink-muted: #8c8c8c;
+  --ink-faint: #525252;
+  --ink-hint: #8c8c8c;
+  --state-danger: #f97066;
+  --state-warn: #e0a33e;
+
+  --ansi-red: #f97066;
+  --ansi-green: #6bd68b;
+  --ansi-yellow: #e0a33e;
+  --ansi-blue: #7aa7ff;
+  --ansi-magenta: #d69cf0;
+  --ansi-cyan: #5fd3d8;
+  --ink-inverse: #0a0a0a;
+
+  --line-hairline: #262629;
+  --line-mid: #525252;
+  --line-strong: #e5e5e5;
+
+  --hatch-sparse: repeating-linear-gradient(
+    -45deg,
+    transparent 0 6px,
+    rgba(245, 245, 245, 0.06) 6px 7px
+  );
+  --hatch-dense: repeating-linear-gradient(
+    -45deg,
+    transparent 0 3px,
+    rgba(245, 245, 245, 0.14) 3px 4px
+  );
+  --grid-blueprint: none;
+  --grid-lines: none;
+
+  --shadow-hard-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
+  --shadow-hard-md: 0 12px 32px rgba(0, 0, 0, 0.55);
+}

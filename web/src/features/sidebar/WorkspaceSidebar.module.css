@@ -1,0 +1,704 @@
+.rail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 264px;
+  flex-shrink: 0;
+  height: 100%;
+  background-color: var(--bg-paper);
+  border-right: 1px solid var(--line-hairline);
+  transition: width var(--duration-blueprint) var(--ease-mechanical);
+  overflow: hidden;
+  z-index: var(--z-drawer);
+}
+
+.rail[data-collapsed="true"] {
+  width: 48px;
+}
+
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  height: 46px;
+  padding: 0 12px;
+  background: transparent;
+  flex-shrink: 0;
+}
+
+.rail[data-collapsed="true"] .topBar {
+  justify-content: center;
+  padding: 0 6px;
+}
+
+/*
+ * Collapsing must not leave half-drawn text or timestamps behind: the wide layout is
+ * unmounted in React, and these rules cover the 340ms width transition.
+ */
+.rail[data-collapsed="true"] .sectionHeader,
+.rail[data-collapsed="true"] .treeWrap,
+.rail[data-collapsed="true"] .footer,
+.rail[data-collapsed="true"] .brand {
+  visibility: hidden;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.brandText {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--ink-primary);
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 10px 6px 14px;
+}
+
+.sectionTitle {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+.sectionBtns {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.searchBar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 12px 8px;
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 6px;
+  background: var(--bg-recessed);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--ink-primary);
+}
+
+.searchInput::placeholder {
+  color: var(--ink-faint);
+}
+
+.treeWrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 8px 10px;
+}
+
+.treeList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wsGroup {
+  display: flex;
+  flex-direction: column;
+}
+
+.wsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  height: 30px;
+  padding: 0 4px 0 6px;
+  border-radius: 6px;
+  color: var(--ink-secondary);
+  transition:
+    background-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical);
+}
+
+.wsRow:hover,
+.wsRow[data-active="true"],
+.wsRow[data-menu-open="true"] {
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+}
+
+.wsRow[data-active="true"] {
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+.wsToggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  text-align: left;
+}
+
+.wsChevronBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  color: inherit;
+}
+
+.wsChevronBtn:hover {
+  background: var(--line-hairline);
+}
+
+.treeEmpty {
+  padding: 8px 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--ink-hint);
+}
+
+.wsChevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-muted);
+  transition: transform var(--duration-fast) var(--ease-mechanical);
+}
+
+.wsChevron[data-expanded="true"] {
+  transform: rotate(90deg);
+}
+
+.wsName {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wsActiveDot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ink-primary);
+  flex-shrink: 0;
+}
+
+/*
+ * A running turn gets a spinner, a finished one a still dot: motion says "work in
+ * progress", a dot says "stopped here". Both are 2px borders so the ring stays crisp.
+ */
+.spinner {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--line-mid);
+  border-top-color: var(--ink-primary);
+  border-radius: 50%;
+  animation: ws-spin 900ms linear infinite;
+}
+
+
+/* The global reduced-motion rule would run this at 1ms: stop it, keep the ring. */
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+@keyframes ws-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-mechanical);
+}
+
+.wsRow:hover .rowActions,
+.wsRow[data-menu-open="true"] .rowActions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .rowActions {
+    opacity: 1;
+  }
+}
+
+.inlineIconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  color: var(--ink-muted);
+  transition:
+    background-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical);
+}
+
+.inlineIconBtn:hover {
+  color: var(--ink-primary);
+  background: var(--line-hairline);
+}
+
+.treeChildren {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-left: 13px;
+  padding-left: 9px;
+  border-left: 1px solid var(--line-hairline);
+}
+
+.emptySessionBtn {
+  align-self: flex-start;
+  padding: 5px 8px;
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  border-radius: 6px;
+}
+
+.emptySessionBtn:hover {
+  color: var(--ink-primary);
+  background: var(--bg-recessed);
+}
+
+.sessionRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  height: 30px;
+  padding: 0 4px 0 8px;
+  border-radius: 6px;
+  color: var(--ink-secondary);
+  transition:
+    background-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical);
+}
+
+.sessionRow:hover,
+.sessionRow[data-menu-open="true"] {
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+}
+
+.sessionRow[data-active="true"] {
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+}
+
+.sessionMain {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+}
+
+.sessionGlyph {
+  width: 10px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-faint);
+  flex-shrink: 0;
+}
+
+.sessionGlyph[data-active="true"] {
+  color: var(--ink-primary);
+  font-size: 8px;
+}
+
+.sessionGlyph[data-pending="true"] {
+  color: var(--ink-primary);
+  font-weight: 700;
+}
+
+.sessionTitle {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sessionRow[data-active="true"] .sessionTitle {
+  font-weight: 500;
+}
+
+
+.sessionDone {
+  width: 5px;
+  height: 5px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--ansi-green);
+}
+
+.sessionDone[data-error="true"] {
+  background: var(--state-danger);
+}
+
+.sessionRight {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 26px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.sessionMeta {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10.5px;
+  color: var(--ink-hint);
+  transition: opacity var(--duration-fast) var(--ease-mechanical);
+}
+
+.sessionMoreBtn {
+  position: absolute;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  color: var(--ink-muted);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--duration-fast) var(--ease-mechanical),
+    background-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical);
+}
+
+.sessionMoreBtn:hover {
+  color: var(--ink-primary);
+  background: var(--line-hairline);
+}
+
+.sessionRow:hover .sessionMeta,
+.sessionRow[data-menu-open="true"] .sessionMeta {
+  opacity: 0;
+}
+
+.sessionRow:hover .sessionMoreBtn,
+.sessionRow[data-menu-open="true"] .sessionMoreBtn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  .sessionMeta {
+    display: none;
+  }
+  .sessionMoreBtn {
+    position: static;
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.moreMenu {
+  position: fixed;
+  z-index: 600;
+  min-width: 152px;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--line-hairline);
+  background: var(--bg-panel);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.menuItem,
+.menuItemDanger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  text-align: left;
+  color: var(--ink-primary);
+  transition: background-color var(--duration-fast) var(--ease-mechanical);
+}
+
+.menuItem:hover,
+.menuItemDanger:hover {
+  background: var(--bg-recessed);
+}
+
+.menuItemDanger {
+  color: var(--ink-secondary);
+}
+
+.menuItemDanger:hover {
+  color: var(--ink-primary);
+}
+
+.collapsedRail {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+}
+
+.collapsedGroup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 10px;
+  background: transparent;
+  border-top: 1px solid var(--line-hairline);
+  flex-shrink: 0;
+}
+
+.footerGroup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 6px;
+  border-right: 1px solid var(--line-hairline);
+}
+
+.footerToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 4px;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.footerToggle:hover {
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+}
+
+.footerToggle[data-active="true"] {
+  color: var(--ink-primary);
+}
+
+.modalForm {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modalInput {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line-mid);
+  border-radius: 6px;
+  background: var(--bg-paper);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.modalError {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-primary);
+  padding: 6px 8px;
+  border-left: 2px solid var(--ink-primary);
+  background: var(--bg-recessed);
+}
+
+.suggestList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.suggestItem {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  text-align: left;
+  transition: background-color var(--duration-fast) var(--ease-mechanical);
+}
+
+.suggestItem:hover {
+  background: var(--bg-recessed);
+}
+
+.suggestName {
+  font-size: 12px;
+  color: var(--ink-primary);
+}
+
+.suggestPath {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.suggestItem:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.suggestStale {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.mobileBackdrop {
+  display: none;
+}
+
+@media (max-width: 1099px) {
+  /* Narrow screen: the rail is a drawer. Collapsed it keeps its own column, so the
+     transcript is never covered; expanded it floats over the content, behind a backdrop
+     that closes it again. */
+  .rail[data-collapsed="false"] {
+    position: fixed;
+    /* Insets are non-zero only in standalone; the fixed drawer escapes the shell's
+       padding, so it has to keep clear of the notch and the gesture bar itself. */
+    top: env(safe-area-inset-top);
+    bottom: env(safe-area-inset-bottom);
+    left: env(safe-area-inset-left);
+    width: min(300px, 84vw);
+  }
+
+  /* No width animation: the drawer is drawn over a full transcript, so every frame of a
+     340ms slide repaints the entire page. It opens (and closes) in one frame instead. */
+  .rail,
+  .rail[data-collapsed="false"] {
+    transition: none;
+  }
+
+  .rail[data-collapsed="true"] {
+    width: 40px;
+  }
+
+  /* A near-white scrim is invisible on a white page: the transcript behind the drawer
+     then looks like a broken column instead of covered content. */
+  .mobileBackdrop[data-open="true"] {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-drawer) - 1);
+    background-color: var(--bg-scrim);
+  }
+}
+
+/*
+ * Touch: rows are 30px with hover-only actions. Rows grow to a hittable height and the
+ * per-row "new session" button goes away, because the + is only room taken from the
+ * project name and the row menu already offers the same command.
+ */
+@media (hover: none) {
+  .wsRow,
+  .sessionRow {
+    height: 36px;
+  }
+
+  .inlineIconBtn,
+  .sessionMoreBtn {
+    width: 28px;
+    height: 28px;
+  }
+
+  .wsRow .rowActions [data-new-btn="true"] {
+    display: none;
+  }
+
+  .wsName,
+  .sessionTitle {
+    font-size: 13px;
+  }
+}
+
+/* Phone: the footer keeps its glyphs and drops the words, so the three toggles stay on
+   one line instead of wrapping under the list. */
+@media (max-width: 700px) {
+  .footerLabel {
+    display: none;
+  }
+
+  .footerToggle {
+    width: 30px;
+    height: 28px;
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+.brandMeta {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--ink-faint);
+  text-transform: uppercase;
+}

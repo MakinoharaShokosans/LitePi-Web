@@ -1,0 +1,100 @@
+/* Queue and steering mode, directly above the composer. */
+
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 6px;
+  padding: 7px 10px;
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-micro);
+  background: var(--bg-panel);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-secondary);
+}
+
+.modeRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.modeLabel {
+  color: var(--ink-hint);
+  white-space: nowrap;
+}
+
+.modes {
+  display: inline-flex;
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-micro);
+  overflow: hidden;
+}
+
+.mode {
+  height: 20px;
+  padding: 0 8px;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.mode + .mode {
+  border-left: 1px solid var(--line-hairline);
+}
+
+.mode[data-active="true"] {
+  background: var(--ink-primary);
+  color: var(--ink-inverse);
+}
+
+.group {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.groupLabel {
+  flex-shrink: 0;
+  padding: 0 5px;
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-micro);
+  font-size: 9.5px;
+  color: var(--ink-hint);
+}
+
+.item {
+  min-width: 0;
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-secondary);
+}
+
+.clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-micro);
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  cursor: pointer;
+}
+
+.clear:hover {
+  border-color: var(--line-mid);
+  color: var(--ink-primary);
+}

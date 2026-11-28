@@ -1,0 +1,534 @@
+/* Provider settings: one list of rows, plus the form that edits one. */
+
+.panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* Inputs have an intrinsic width; without this the form scrolls sideways inside the
+     dialog, which on a phone looks like a clipped card. */
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  /* Bottom room so the last block does not sit on the modal border. */
+  padding: 14px 18px 20px;
+}
+
+.error,
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-micro);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.error {
+  border-color: var(--state-danger, #b42318);
+  color: var(--state-danger, #b42318);
+}
+
+.notice > span {
+  flex: 1;
+  color: var(--ink-secondary);
+}
+
+.error button,
+.notice button:last-child {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.noticeAction {
+  flex-shrink: 0;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-micro);
+  background: transparent;
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.noticeAction:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.section[data-editing="true"] {
+  padding-top: 12px;
+  border-top: 1px solid var(--line-hairline);
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sectionTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--ink-primary);
+  white-space: nowrap;
+}
+
+.sectionCount {
+  font-size: 10px;
+  color: var(--ink-hint);
+}
+
+/* The hint takes the free space, which pushes the action to the right edge. */
+.sectionHint {
+  flex: 1;
+  min-width: 0;
+  font-size: 10.5px;
+  color: var(--ink-hint);
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sectionActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.actionButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--line-mid);
+  border-radius: var(--radius-micro);
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast, 140ms) var(--ease-mechanical),
+    color var(--duration-fast, 140ms) var(--ease-mechanical);
+}
+
+.actionButton:hover:not(:disabled) {
+  border-color: var(--ink-primary);
+  color: var(--ink-primary);
+}
+
+/* Filled, not outlined: an outline at this size reads as a stuck focus ring. */
+.actionButton[data-primary="true"] {
+  border-color: transparent;
+  background: var(--ink-primary);
+  color: var(--ink-inverse);
+}
+
+.actionButton[data-primary="true"]:hover:not(:disabled) {
+  opacity: 0.88;
+  color: var(--ink-inverse);
+}
+
+.actionButton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Row and form actions are text: a wall of bordered boxes hides the hierarchy. */
+.textButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  height: 22px;
+  padding: 0 2px;
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.textButton:hover:not(:disabled) {
+  color: var(--ink-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.textButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: var(--radius-micro);
+  background: transparent;
+  color: var(--ink-hint);
+  cursor: pointer;
+}
+
+.iconButton:hover:not(:disabled) {
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+}
+
+.iconButton:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.empty {
+  margin: 0;
+  padding: 14px;
+  border: 1px dashed var(--line-mid);
+  border-radius: var(--radius-micro);
+  color: var(--ink-secondary);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-micro);
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line-hairline);
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.row[data-active="true"] {
+  background: var(--bg-recessed);
+}
+
+.rowMain {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.rowTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rowName {
+  font-size: 12.5px;
+  color: var(--ink-primary);
+}
+
+.rowId {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-hint);
+}
+
+.rowMeta {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+  word-break: break-word;
+}
+
+/* Only the states that need action are coloured; a working provider stays quiet. */
+.rowMeta[data-warn="true"] {
+  color: var(--state-warn, #8a5a00);
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding-top: 1px;
+}
+
+.keyEditor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.keyEditor input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--line-mid);
+  border-radius: var(--radius-micro);
+  background: var(--bg-panel);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.keyEditor input:focus {
+  outline: none;
+  border-color: var(--ink-primary);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.field > span:first-child,
+.ctxField > span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.03em;
+  color: var(--ink-muted);
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.field input,
+.modelRow input {
+  /* Grid and flex tracks cannot shrink below an input's intrinsic width otherwise. */
+  min-width: 0;
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-micro);
+  background: var(--bg-panel);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.field input:focus,
+.modelRow input:focus {
+  outline: none;
+  border-color: var(--ink-primary);
+}
+
+.field input[readonly] {
+  color: var(--ink-muted);
+  background: var(--bg-recessed);
+}
+
+.field input[data-invalid="true"] {
+  border-color: var(--state-danger, #b42318);
+}
+
+.fieldHint {
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--ink-hint);
+}
+
+.fieldError {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--state-danger, #b42318);
+}
+
+.models {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.modelsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.modelRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-micro);
+  background: var(--bg-paper);
+}
+
+.modelMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  grid-column: 1 / -1;
+}
+
+.ctxField {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ctxField input {
+  width: 96px;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.check input {
+  width: 12px;
+  height: 12px;
+  accent-color: var(--ink-primary);
+}
+
+.modelMeta .iconButton {
+  margin-left: auto;
+}
+
+.probe {
+  padding: 5px 9px;
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-micro);
+  background: var(--bg-recessed);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  word-break: break-word;
+}
+
+.probe[data-ok="true"] {
+  border-color: var(--line-mid);
+  color: var(--ink-secondary);
+}
+
+.probe[data-ok="false"] {
+  border-color: var(--state-danger, #b42318);
+  color: var(--state-danger, #b42318);
+}
+
+.files {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-hairline);
+}
+
+.pathsBox {
+  width: 100%;
+  color: var(--ink-hint);
+}
+
+.filesSummary {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+}
+
+.paths {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 6px 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.paths code {
+  color: var(--ink-secondary);
+  word-break: break-all;
+}
+
+/* Narrow screens: two input columns leave every field too small to read or type in. */
+@media (max-width: 700px) {
+  .panel {
+    padding: 10px 12px 16px;
+  }
+
+  .grid,
+  .modelRow {
+    grid-template-columns: 1fr;
+  }
+
+  .ctxField input {
+    width: 78px;
+  }
+
+  .field input,
+  .modelRow input {
+    height: 34px;
+  }
+
+  .field > span:first-child,
+  .ctxField > span,
+  .check,
+  .fieldHint {
+    font-size: 11px;
+  }
+}

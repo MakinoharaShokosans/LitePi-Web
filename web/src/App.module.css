@@ -1,0 +1,22 @@
+.shell {
+  display: flex;
+  width: 100%;
+  /* dvh follows the visual viewport when the on-screen keyboard opens; vh is the
+     fallback for browsers without it. */
+  height: 100vh;
+  height: 100dvh;
+  /* Only non-zero when the page runs standalone under a notch or gesture bar. */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  overflow: hidden;
+  background: var(--bg-paper);
+  color: var(--ink-primary);
+}
+
+.centerCol {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}

@@ -1,0 +1,503 @@
+.container {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-paper);
+}
+
+.streamArea {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  /* No gutter here: the column below is centred, so its own margin is the gutter and
+     the composer can compute the same width from the same box. */
+  padding: 0;
+}
+
+.scrollHost {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/*
+ * The transcript is a readable column, not the full pane: at 70% the eye tracks a line
+ * of prose without chasing it across the window, and code blocks keep room for a diff.
+ * The composer uses the same width, so field and answer share both edges.
+ */
+.turnList {
+  width: 70%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px 0 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+@media (max-width: 1200px) {
+  .turnList,
+  .viewBar {
+    width: 84%;
+  }
+}
+
+@media (max-width: 900px) {
+  .turnList,
+  .viewBar {
+    width: 96%;
+  }
+}
+
+.turnBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.userPromptRow {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.turnHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+.userPromptBox {
+  max-width: 80%;
+  padding: 10px 14px;
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+  border: none;
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.thinkingBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid var(--line-hairline);
+}
+
+.thinkingToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 2px 6px;
+  margin-left: -6px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+  transition:
+    background-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical);
+}
+
+.thinkingToggle:hover {
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+}
+
+.thinkingTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.thinkingPulse {
+  animation: eng-pulse-ring 1.5s ease-in-out infinite;
+}
+
+.thinkingGlyph {
+  font-size: 10px;
+}
+
+.thinkingMeta {
+  opacity: 0.75;
+}
+
+.thinkingBody {
+  max-height: 220px;
+  overflow-y: auto;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink-muted);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.compactionRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+.compactionRow::before,
+.compactionRow::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line-hairline);
+  margin: 0 10px;
+}
+
+.noticeRow {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--bg-recessed);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+.noticeRow[data-level="warn"] {
+  border-left: 2px solid var(--ink-secondary);
+}
+
+.noticeRow[data-level="error"] {
+  border-left: 2px solid var(--ink-primary);
+  color: var(--ink-primary);
+  animation: eng-micro-shake 180ms var(--ease-mechanical);
+}
+
+/* Centred over the column: the pane's edges are margin, not reading area. */
+.jumpBottomBtn {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 12px;
+  padding: 5px 11px;
+  border: 1px solid var(--line-hairline);
+  border-radius: 99px;
+  background: var(--bg-panel);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  box-shadow: var(--shadow-hard-sm);
+  z-index: var(--z-sticky);
+  transition: background-color var(--duration-fast) var(--ease-mechanical);
+}
+
+.jumpBottomBtn:hover {
+  background: var(--bg-recessed);
+}
+
+/* Touch: a 30px pill under a thumb, and it must not sit under the gesture bar. */
+@media (hover: none) {
+  .jumpBottomBtn {
+    min-height: 36px;
+    padding: 8px 16px;
+    font-size: 12px;
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.streamingLoader {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+  align-self: flex-start;
+}
+
+.loaderRing {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--ink-secondary);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: eng-rotate-slow 0.9s linear infinite;
+}
+
+.nodeRail {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: var(--z-sticky);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 4px 0;
+  background: transparent;
+  border: none;
+  pointer-events: none;
+}
+
+.nodeRailRange {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--ink-faint);
+  padding-right: 4px;
+  margin-bottom: 2px;
+  pointer-events: none;
+}
+
+.nodeItem {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 14px;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.nodeDot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--line-mid);
+  transition:
+    width var(--duration-fast) var(--ease-mechanical),
+    height var(--duration-fast) var(--ease-mechanical),
+    background-color var(--duration-fast) var(--ease-mechanical),
+    transform var(--duration-fast) var(--ease-mechanical);
+}
+
+.nodeItem:hover .nodeDot {
+  width: 8px;
+  height: 8px;
+  background: var(--ink-primary);
+}
+
+.nodeItem[data-active="true"] .nodeDot {
+  width: 12px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--ink-primary);
+}
+
+.nodeItem[data-status="streaming"] .nodeDot {
+  width: 7px;
+  height: 7px;
+  background: var(--ink-primary);
+  animation: eng-pulse-ring 1.4s ease-in-out infinite;
+}
+
+.nodeItem[data-status="suspended"] .nodeDot,
+.nodeItem[data-status="error"] .nodeDot {
+  width: 6px;
+  height: 6px;
+  background: transparent;
+  border: 1.5px solid var(--ink-primary);
+}
+
+.nodeTooltip {
+  position: absolute;
+  right: 26px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: max-content;
+  max-width: 240px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--line-hairline);
+  background: var(--bg-panel);
+  box-shadow: var(--shadow-hard-sm);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+  z-index: var(--z-dropdown);
+}
+
+.nodeTooltipHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+
+.nodeTooltipTitle {
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.nodeTooltipSnippet {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--ink-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+@media (max-width: 640px) {
+  .nodeRail {
+    display: none;
+  }
+}
+
+.bashRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border-left: 2px solid var(--line-hairline);
+}
+
+.bashHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--ink-secondary);
+}
+
+.bashOutput {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--bg-recessed);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink-primary);
+  white-space: pre-wrap;
+  word-break: break-all;
+  overflow-x: auto;
+}
+
+/* View preference for thinking blocks: belongs to the transcript, not the monitor. */
+/* Shares the transcript column, so its control sits over the text it configures. */
+.viewBar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 70%;
+  max-width: 1100px;
+  height: 30px;
+  margin: 0 auto;
+  padding: 4px 10px 0 0;
+  flex-shrink: 0;
+}
+
+.viewLabel {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--ink-hint);
+}
+
+/* Compaction seam: a rule across the transcript with the summary behind it. */
+.compactionRow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.compactionToggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink-hint);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.compactionToggle:disabled {
+  cursor: default;
+}
+
+.compactionRule {
+  flex: 1;
+  height: 1px;
+  background: var(--line-mid);
+}
+
+.compactionText {
+  flex-shrink: 0;
+  max-width: 78%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compactionToggle:hover:not(:disabled) .compactionText {
+  color: var(--ink-primary);
+}
+
+.compactionSummary {
+  padding: 10px 12px;
+  border: 1px dashed var(--line-mid);
+  border-radius: var(--radius-micro);
+  background: var(--bg-recessed);
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.bashCancelled {
+  padding: 0 5px;
+  border: 1px solid var(--line-mid);
+  border-radius: var(--radius-micro);
+  font-size: 9.5px;
+  color: var(--state-warn);
+}
+
+.bashExit {
+  font-variant-numeric: tabular-nums;
+  font-size: 9.5px;
+  color: var(--ink-muted);
+}
+
+.bashExit[data-error="true"] {
+  color: var(--state-danger);
+}

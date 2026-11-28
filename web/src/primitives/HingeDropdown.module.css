@@ -1,0 +1,117 @@
+.root {
+  position: relative;
+  display: inline-block;
+  min-width: 0;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 9px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-secondary);
+  transition:
+    border-color var(--duration-fast) var(--ease-mechanical),
+    background-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical);
+}
+
+/* A long model id truncates instead of wrapping into a block of text. */
+.triggerLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.triggerPrefix {
+  flex-shrink: 0;
+}
+
+/* Narrow: the prefix would eat the whole trigger, leaving "MODEL: …". The value is the
+   informative half, and the trigger keeps its accessible name through the tip label. */
+@media (max-width: 700px) {
+  .triggerPrefix {
+    display: none;
+  }
+}
+
+.trigger:hover:not(:disabled) {
+  color: var(--ink-primary);
+  background: var(--bg-recessed);
+}
+
+.trigger[data-open="true"] {
+  background: var(--bg-recessed);
+  border-color: var(--line-hairline);
+  color: var(--ink-primary);
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  width: max-content;
+  min-width: 100%;
+  max-width: 300px;
+  padding: 4px;
+  background: var(--bg-panel);
+  border: 1px solid var(--line-hairline);
+  border-radius: 8px;
+  box-shadow: var(--shadow-hard-md);
+  z-index: var(--z-dropdown);
+  animation: eng-hinge-drop var(--duration-normal) var(--ease-mechanical) both;
+}
+
+.menu[data-align="right"] {
+  left: auto;
+  right: 0;
+}
+
+.menu[data-drop-up="true"] {
+  top: auto;
+  bottom: calc(100% + 2px);
+  transform-origin: bottom center;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 5px;
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  border-bottom: none;
+  transition: background-color var(--duration-fast) var(--ease-mechanical);
+}
+
+.option:hover,
+.option[data-focused="true"] {
+  background: var(--bg-recessed);
+}
+
+.option[data-selected="true"] {
+  background: var(--ink-primary);
+  color: var(--ink-inverse);
+}
+
+.optionMeta {
+  font-size: 9px;
+  opacity: 0.7;
+  text-transform: uppercase;
+}

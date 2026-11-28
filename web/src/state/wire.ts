@@ -1,0 +1,215 @@
+/**
+ * Pure conversions between pi's wire shapes and the console's view model.
+ *
+ * Pi streams messages and tool executions; the console groups them into turns
+ * so every prompt gets a numbered block with its own tool cards, mirroring the
+ * agent loop (user message, assistant response, tools, assistant response...).
+ */
+
+import type {
+	CompactionRecord,
+	ContentBlock,
+	PiMessage,
+	PiToolResultMessage,
+	TimelineEntry,
+	ToolCallBlock,
+	ToolCallView,
+	Turn,
+} from "../api/types.ts";
+import { toolArgumentView, toolPaths } from "./tool-view.ts";
+
+export function textFromContent(content: string | ContentBlock[] | undefined): string {
+	if (content === undefined) return "";
+	if (typeof content === "string") return content;
+	return content
+		.map((block) => (block.type === "text" ? block.text : ""))
+		.filter((text) => text.length > 0)
+		.join("\n");
+}
+
+/** One line that tells the operator what the tool call is doing. */
+export function toolSummary(args: unknown): string {
+	if (typeof args === "object" && args !== null) {
+		const record = args as Record<string, unknown>;
+		for (const key of ["command", "filePath", "path", "pattern", "query", "url"]) {
+			const value = record[key];
+			if (typeof value === "string" && value.length > 0) {
+				return value.length > 120 ? `${value.slice(0, 120)}...` : value;
+			}
+		}
+	}
+	const json = safeJson(args);
+	return json.length > 120 ? `${json.slice(0, 120)}...` : json;
+}
+
+export function safeJson(value: unknown): string {
+	try {
+		return JSON.stringify(value, null, 2) ?? String(value);
+	} catch {
+		return String(value);
+	}
+}
+
+/** Tool output travels as `{ content: [...] }`; accept plain strings too. */
+export function toolOutputText(result: unknown): string {
+	if (typeof result === "string") return result;
+	if (typeof result === "object" && result !== null) {
+		const content = (result as { content?: unknown }).content;
+		if (Array.isArray(content)) return textFromContent(content as ContentBlock[]);
+	}
+	return "";
+}
+
+/** One call as the transcript renders it: summary, JSON, and the structured view. */
+export function toolEntry(
+	id: string,
+	name: string,
+	args: unknown,
+	status: ToolCallView["status"],
+): ToolCallView {
+	const view = toolArgumentView(name, args);
+	const paths = toolPaths(name, args);
+	return {
+		id,
+		name,
+		summary: toolSummary(args),
+		argumentsText: safeJson(args),
+		output: "",
+		status,
+		...(view === undefined ? {} : { view }),
+		...(paths.length === 0 ? {} : { paths }),
+	};
+}
+
+function toolEntryFromCall(call: ToolCallBlock, status: ToolCallView["status"]): ToolCallView {
+	return toolEntry(call.id, call.name, call.arguments, status);
+}
+
+/** Rebuild numbered turns from the session's message history (bootstrap path). */
+export function turnsFromMessages(messages: PiMessage[], compactions: CompactionRecord[] = []): Turn[] {
+	const turns: Turn[] = [];
+	const tools = new Map<string, ToolCallView>();
+	let current: Turn | null = null;
+
+	const openTurn = (userPrompt: string, startedAt?: number): Turn => {
+		const turn: Turn = {
+			id: `turn_${turns.length + 1}`,
+			index: turns.length + 1,
+			userPrompt,
+			entries: [],
+			status: "streaming",
+			elapsedMs: 0,
+			startedAt: startedAt ?? Date.now(),
+		};
+		turns.push(turn);
+		current = turn;
+		return turn;
+	};
+
+	for (const message of messages) {
+		if (message.role === "user") {
+			openTurn(textFromContent(message.content), message.timestamp);
+			continue;
+		}
+
+		if (message.role === "bashExecution") {
+			const turn = current ?? openTurn("");
+			turn.entries.push({
+				id: `${turn.id}_bash_${turn.entries.length}`,
+				kind: "bash",
+				command: message.command,
+				output: message.output,
+				...(message.exitCode !== undefined ? { exitCode: message.exitCode } : {}),
+				...(message.cancelled ? { cancelled: true } : {}),
+			});
+			continue;
+		}
+
+		if (message.role === "toolResult") {
+			applyToolResult(tools, message);
+			continue;
+		}
+
+		if (message.role === "assistant") {
+			const turn = current ?? openTurn("");
+			turn.model = message.model;
+			for (const block of message.content) {
+				if (block.type === "thinking") {
+					if (block.redacted || block.thinking.length === 0) continue;
+					turn.entries.push({
+						id: `${turn.id}_thinking_${turn.entries.length}`,
+						kind: "thinking",
+						text: block.thinking,
+					});
+				} else if (block.type === "text") {
+					if (block.text.trim().length === 0) continue;
+					turn.entries.push({
+						id: `${turn.id}_text_${turn.entries.length}`,
+						kind: "markdown",
+						text: block.text,
+					});
+				} else if (block.type === "toolCall") {
+					const tool = toolEntryFromCall(block, "ok");
+					tools.set(block.id, tool);
+					turn.entries.push({ id: `${turn.id}_tool_${block.id}`, kind: "tool", tool });
+				}
+			}
+			continue;
+		}
+	}
+
+	for (const turn of turns) {
+		turn.status = "done";
+	}
+	return withCompactions(turns, compactions);
+}
+
+/**
+ * Puts the compaction seams back where pi cut them.
+ *
+ * A compaction is a session entry, not a message: pi folds earlier turns away and writes a
+ * summary. Replaying only the surviving messages would show a conversation that silently
+ * lost its beginning, so each seam goes on the turn that was last written before it.
+ */
+export function withCompactions(turns: Turn[], compactions: CompactionRecord[]): Turn[] {
+	if (compactions.length === 0) return turns;
+	const next = turns.map((turn) => ({ ...turn, entries: [...turn.entries] }));
+	for (const compaction of [...compactions].sort((left, right) => left.at - right.at)) {
+		const entry: TimelineEntry = {
+			id: `compaction_${compaction.at}`,
+			kind: "compaction",
+			reason: "history",
+			...(compaction.tokensBefore !== undefined ? { tokensBefore: compaction.tokensBefore } : {}),
+			summary: compaction.summary,
+		};
+		let target: Turn | undefined;
+		for (const turn of next) {
+			if (turn.startedAt <= compaction.at) target = turn;
+		}
+		if (target !== undefined) {
+			target.entries.push(entry);
+		} else if (next.length > 0) {
+			// Older than every surviving message: the seam belongs before the first turn.
+			next[0]?.entries.unshift(entry);
+		} else {
+			next.push({
+				id: "turn_compaction",
+				index: 1,
+				userPrompt: "",
+				entries: [entry],
+				status: "done",
+				elapsedMs: 0,
+				startedAt: compaction.at,
+			});
+		}
+	}
+	return next;
+}
+
+/** Tool results arrive after the assistant message that requested them. */
+export function applyToolResult(tools: Map<string, ToolCallView>, message: PiToolResultMessage): void {
+	const tool = tools.get(message.toolCallId);
+	if (!tool) return;
+	tool.output = textFromContent(message.content);
+	tool.status = message.isError ? "error" : "ok";
+}

@@ -1,0 +1,154 @@
+/* Turn footer: what changed, and the actions on this turn. */
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 22px;
+  margin: 2px 0 2px 2px;
+}
+
+.files {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-hint);
+}
+
+.filesLabel {
+  flex-shrink: 0;
+}
+
+/* Paths wrap mid-name; each one is a copy target. */
+.file {
+  min-width: 0;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: copy;
+}
+
+.file:hover {
+  color: var(--ink-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.more {
+  flex-shrink: 0;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-mechanical);
+}
+
+/* Actions stay out of the way until the row is hovered or focused by keyboard. */
+.footer:hover .actions,
+.footer:focus-within .actions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .actions {
+    opacity: 1;
+  }
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* The glyphs only replace the words on a phone; wide screens keep the labels, which say
+   more than four different pictures ever could. */
+.actionIcon {
+  display: none;
+}
+
+.action:hover {
+  color: var(--ink-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/*
+ * Touch: a 10px label with no padding is a 40x15 target, which cannot be hit reliably.
+ * The row wraps so four padded targets still fit above the composer.
+ */
+@media (hover: none) {
+  .footer {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+
+  .actions {
+    gap: 2px;
+    margin-left: auto;
+  }
+
+  .action {
+    min-height: 32px;
+    padding: 0 8px;
+    border-radius: 6px;
+    font-size: 11px;
+  }
+
+  .action:hover {
+    background: var(--bg-recessed);
+    text-decoration: none;
+  }
+
+  .file {
+    min-height: 24px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+/* A phone has no room for four two-word labels above the composer: an icon says the same
+   thing, and 32x32 is a hittable target where a 40x15 label was not. */
+@media (max-width: 700px) {
+  .label {
+    display: none;
+  }
+
+  .actionIcon {
+    display: inline-flex;
+  }
+
+  .action {
+    min-width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .actions {
+    gap: 4px;
+  }
+}

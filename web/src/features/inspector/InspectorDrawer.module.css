@@ -1,0 +1,185 @@
+.drawer {
+  display: flex;
+  flex-direction: column;
+  width: 296px;
+  flex-shrink: 0;
+  height: 100%;
+  background: var(--bg-paper);
+  border-left: 1px solid var(--line-hairline);
+  z-index: var(--z-drawer);
+}
+
+.backdrop {
+  display: none;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 46px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line-hairline);
+  flex-shrink: 0;
+}
+
+.headerTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.headerText {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--ink-secondary);
+}
+
+.body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sectionTitle {
+  margin: 0 0 2px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--ink-muted);
+}
+
+.metricRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 0;
+  border-bottom: 1px dashed var(--line-hairline);
+}
+
+.metricLabel {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+.metricValue {
+  /* Without min-width:0 a long project name pushes past the drawer's edge. */
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-primary);
+  text-align: right;
+  word-break: break-all;
+}
+
+/* One line either way: the log path lives behind 复制路径, not on four wrapped rows. */
+.copyRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px dashed var(--line-hairline);
+}
+
+.copyText {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-secondary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.copyButton {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-micro);
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  cursor: pointer;
+}
+
+.copyButton:hover {
+  border-color: var(--line-mid);
+  color: var(--ink-primary);
+}
+
+/* A 0% bar still has to read as a track: dashed hairline plus a 8px rail. */
+.usageBar {
+  position: relative;
+  height: 8px;
+  border: 1px solid var(--line-mid);
+  border-radius: 2px;
+  background: var(--bg-recessed);
+  overflow: hidden;
+}
+
+.usageFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  min-width: 0;
+  background: var(--ink-primary);
+  transition: width var(--duration-normal) var(--ease-mechanical);
+}
+
+@media (max-width: 1099px) {
+  /* Narrow screens: the drawer floats over the transcript instead of shrinking it to a
+     sliver of wrapped text. */
+  .drawer {
+    position: fixed;
+    top: env(safe-area-inset-top);
+    right: env(safe-area-inset-right);
+    bottom: env(safe-area-inset-bottom);
+    width: min(320px, 86vw);
+    box-shadow: var(--shadow-hard-md);
+  }
+
+  .backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-drawer) - 1);
+    background-color: var(--bg-scrim);
+  }
+
+  /* 10px labels are unreadable at arm's length. */
+  .metricLabel,
+  .sectionTitle {
+    font-size: 11px;
+  }
+
+  .metricValue,
+  .copyText {
+    font-size: 12px;
+  }
+
+  .copyButton {
+    padding: 4px 9px;
+    font-size: 11px;
+  }
+
+  .header {
+    height: 42px;
+  }
+}

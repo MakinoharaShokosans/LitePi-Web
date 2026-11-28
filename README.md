@@ -1,0 +1,359 @@
+# pi-web
+
+A browser console for pi. The UI follows the "engineering instrument" look of the
+PanicLess frontend (hairline borders, mono labels, paper/blueprint themes); the data
+comes from real `pi --mode rpc` processes through a small HTTP bridge.
+
+```
+browser ──HTTP+SSE──> bridge (node) ──JSONL──> pi --mode rpc (one per session)
+```
+
+## Run
+
+```bash
+npm install                 # from the repo root; this app is a workspace
+npm run build               # web/dist/web
+npm start                   # bridge as `bridge.config.json` says, serves the built UI
+```
+
+`bridge.config.json` next to this file holds `host` and `port` (currently `0.0.0.0:4319`,
+so a phone on the same network reaches it at `<this machine's LAN address>:4319`). An
+environment variable still wins for a one-off run: `PI_WEB_HOST=127.0.0.1 npm start`
+keeps it on this machine. The bridge has no login, so anyone on the network can drive pi
+as you.
+
+Start it anywhere: the directory you run it from is only the workspace it opens
+first, and you can add more from the UI.
+
+
+Development, two processes:
+
+```bash
+npm run dev:server          # bridge on :4319
+npm run dev                 # Vite on :5174, proxies /api to the bridge
+npm test                    # vitest, server and web logic
+npm run check               # type check + provider table is current
+```
+
+Without a bridge the UI falls back to an in-browser demo transport
+(`web/src/api/mock-transport.ts`) so the layout stays explorable offline; the top bar
+shows `DEMO TRANSPORT` when that happens.
+
+## Sessions and processes
+
+A session is one pi process. Switching sessions in the sidebar only changes which
+process the view talks to, so a turn started in one session keeps running while you read
+another — nothing is aborted and nothing is re-read from disk. The alternative, pi's own
+`switch_session` RPC, replaces the session inside a process and aborts the outgoing turn,
+so the bridge never sends it.
+
+Sessions of one directory share nothing but the directory: two of them can run at the
+same time, in this tab or another, and a session running elsewhere spins on its own row
+while a finished one leaves a dot, shown on the project row as well while the group is
+collapsed. A project row never shows a run state: one directory can hold many sessions,
+so a spinner there would not say which one is working. The
+bridge sets no limit on how many run; each costs the memory of one node process, and one
+that has been idle for an hour is stopped and restarted from its file on the next click.
+
+A session has no `.jsonl` before its first message, so a process alone is the only trace
+of a session you just created: the rail lists it anyway (dated from the process start),
+which keeps it reachable — and stoppable — instead of running invisibly. The top bar adds
+a `BG` readout (count, tokens, cost) for every session outside the painted one, since
+their spend would otherwise only appear when you opened them. The session a workspace was
+last painted at is remembered in `localStorage`, so returning to a project lands on the
+session you left rather than on whichever is newest.
+
+Stop is per session (`■ 停止这个会话的 pi 进程` in a session's `⋯` menu) and per project;
+both ask first, and both leave the session file alone.
+
+The sidebar is a single project tree: one row per directory, whether the bridge has a
+process for it or only found sessions on disk. `＋` in the section header adds any
+existing directory (`~` allowed); a project row carries its sessions under a chevron, and
+its hover actions are `＋` (new session there) and `⋯` (copy path, stop the processes, or
+drop the project from the list).
+
+The directory list lives in `<agentDir>/pi-web/workspaces.json` (its own directory: the
+bridge never touches pi's settings, models or sessions). Restarting the bridge resumes
+the directory you were last in, at its newest session; the others come back as remembered
+entries with no process and start one when you click them. Removal is split on purpose:
+`关闭 pi 进程` stops the processes of that directory and keeps the entry, `从侧栏移除` drops
+a stopped entry from the list. A project that still has session files stays visible either
+way, because the tree is built from both sources.
+
+## Providers and keys
+
+The plug button in the top bar edits the two files pi reads for model access:
+
+- `models.json` — providers (`baseUrl`, `api`, `models[]`) and, optionally, their keys.
+  Adding one here is how you point the console at an OpenAI-compatible endpoint.
+- `auth.json` — the keys `pi auth login` stores, one `{type: "api_key", key}` per
+  provider. The panel can also write these, for a builtin provider or any id you type.
+
+Keys are **write-only**: the bridge stores them and never sends one back to the
+browser, so a saved key only shows as text naming its source (`密钥 · models.json`,
+`密钥 · auth.json`, `密钥 · 环境变量 NAME`, `账号已登录 · auth.json`). Omitted means
+"leave it", empty means "clear it". Files are written atomically with mode `0600`.
+
+The panel is one list, not one tab per file: every provider pi can use appears once,
+whether it comes from `models.json`, from a key in `auth.json`, or from the environment.
+A row is quiet while it works and only colours its state when something needs a
+decision (`未配置密钥`, `pi 没有加载它，配置可能有误`). Its actions are 编辑, 设置/更新密钥,
+移除密钥, 注销账号, and removing a `models.json` entry. A built-in provider is added by
+pasting a key — no `models.json` entry is needed.
+
+The form validates in place: an empty or malformed id, a `baseUrl` that is not
+`http(s)://`, an empty `api`, or a missing/repeated model id says why next to the field
+and blocks the save; 保存 stays clickable so pressing it is what reveals the hints.
+
+Editing a provider rewrites only the fields the panel shows: an existing entry keeps
+its `headers`, `compat`, `modelOverrides` and any per-model metadata (`cost`,
+`inputLimits`, ...) under the same model id. A model id you remove loses its row.
+
+pi reads these files once at startup, so a save restarts the workspace's process: the
+bridge stops it, starts it again and switches back to the same session, model and
+thinking level. Nothing else is lost — sessions are on disk. When a turn is running the
+restart would abort it, so the panel only offers the **重载 pi** button and says why.
+Files edited by hand are picked up by **重新读取配置** at the bottom of the list, which
+restarts pi without writing anything.
+
+pi's answer is not proof that the endpoint works, so the panel has **测试连接**: the
+bridge sends one `GET` to the provider's model list (`/models`, or `/v1/models` for
+Anthropic, `?key=` for Google) with the configured key and reports the status, the model
+count, or the reason (refused connection, DNS failure, expired certificate, HTTP body).
+It reads only, so a wrong URL cannot send a billable request. `!command` keys are never
+executed by the probe.
+
+An `oauth` credential is never overwritten here; the bridge refuses and says to run
+`pi auth logout <provider>` first.
+
+## Configuration
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `PI_WEB_HOST` | `127.0.0.1` | bridge bind address |
+| `PI_WEB_PORT` | `4319` | bridge port |
+| `PI_WEB_CWD` | `process.cwd()` | workspace opened first, and the default for requests without `cwd` |
+| `PI_WEB_PI_BIN` | `pi` | pi executable |
+| `PI_WEB_PI_ARGS` | empty | extra args before the per-session `--session <file>` and `--mode rpc` |
+| `PI_CODING_AGENT_DIR` | `~/.pi/agent` | where sessions are listed from |
+| `PI_WEB_STATE_FILE` | `<agentDir>/pi-web/workspaces.json` | remembered workspaces and the last active one |
+
+## Bridge API
+
+All responses are JSON; `/api/events` is SSE carrying pi's session events, each frame
+tagged with the `workspace` and the `session` it came from. Every request names its
+workspace — `?cwd=` for GET, `cwd` in the JSON body for POST, omitted means
+`PI_WEB_CWD` — and the session it acts on, in the `X-Pi-Session` header. The header value
+is percent-encoded, because header values are ISO-8859-1 and a session path can hold any
+Unicode the file system allows (pi names its session directories after the working
+directory). Without that header the bridge uses the newest session of the directory,
+starting a conversation only when it has none.
+
+A failed request says whose fault it was: `400` for a body the bridge cannot use, `403`
+for a path outside the workspace or session tree, `404` for a name that does not exist,
+`409` for a stale one, `413` for a payload over a cap, and `502` when the pi process
+behind the request failed. The error body is always `{error}`.
+
+| Method | Path | Body |
+| --- | --- | --- |
+| GET | `/api/bootstrap` | project, workspaces, projects, session state, models, thinking levels, commands, stats, messages |
+| GET | `/api/workspaces` | workspaces: `running`, `busy`, and their live `sessions[]`, plus remembered ones with `running: false` |
+| GET | `/api/files` | `@` completion list for the workspace (`{files, truncated}`) |
+| GET | `/api/sessions` | project/session list read from the session directory |
+| GET | `/api/state` | current state plus stats |
+| GET | `/api/health` | startup cwd, agent dir, open workspaces |
+| POST | `/api/workspace` | `{path}`: validate the directory, start its pi process, return its bootstrap |
+| POST | `/api/workspace/close` | `{cwd}`: stop every process of that workspace, keep it in the list |
+| POST | `/api/workspace/forget` | `{cwd}`: stop it and drop it from the list |
+| POST | `/api/prompt` | `{message, images?, files?, behavior?}` (`behavior` = `steer` \| `followUp`) |
+| POST | `/api/abort` | |
+| POST | `/api/queue/clear` | drops every queued steer and follow-up message (`clear_queue`) |
+| POST | `/api/model` | `{provider, id}` |
+| POST | `/api/thinking` | `{level}` |
+| POST | `/api/compact` | |
+| POST | `/api/session/new` | |
+| POST | `/api/session/stop` | `{path}`: stop that one session's process, keep the file |
+| POST | `/api/session/rename` | `{path, name}` |
+| POST | `/api/session/delete` | `{path}` |
+| POST | `/api/extension-ui` | `{id, value?, confirmed?, cancelled?, session?}` |
+| GET | `/api/providers` | `models.json` providers, their credential source, and `catalog`: every built-in provider |
+| POST | `/api/providers` | `{id, name?, baseUrl, api, apiKey?, models[]}`: upsert one provider |
+| POST | `/api/providers/remove` | `{id}`: delete it from `models.json` |
+| POST | `/api/providers/key` | `{provider, key}` or `{provider, clear: true}`: write or clear an `auth.json` key |
+| POST | `/api/providers/signout` | `{provider}`: delete that provider's `auth.json` entry, including OAuth logins |
+| POST | `/api/providers/probe` | `{provider}`: one read-only `GET` on that provider's model list |
+| POST | `/api/models/reload` | restart the session's pi so it re-reads both files; returns its bootstrap |
+
+`images` is pi's `ImageContent` minus the `type` field: `{data: <base64>, mimeType}`.
+The composer downscales to a 1568px long edge before sending and forwards the base64
+untouched, so what reaches the model is what you saw attached. At most eight images
+per prompt; a paste with more says how many were dropped.
+
+`files` is a list of workspace-relative paths. The bridge reads each one and appends it
+to the message as `<file name="/abs/path">…</file>`, the same shape pi's CLI uses for
+`@file` arguments, so the model sees one format either way. Text files are capped at
+200 KB and refused if they look binary; image files are sniffed by magic bytes, sent as
+image content instead, and capped at 4 MB. Paths are confined to the workspace: `..`
+and symlink escapes are refused rather than read.
+
+`/api/events` also carries two bridge frames, so several tabs cannot drift apart:
+`{type: "sessions_changed", workspace}` when a session was created, renamed or deleted
+(the tab refetches every workspace's list, and picks another session if the one it paints
+is gone), and `{type: "workspaces_changed"}` when the process list changes (the tab
+refetches it, which is also how a session running in another tab gets its dot, its spend
+and its run state).
+
+An extension dialog names the session that raised it: `pi` sends a request once, so a
+`confirm` from a session the tab is not painting is still queued and answered on the
+session it came from (`session` in the `/api/extension-ui` body), instead of stalling
+that turn forever.
+
+Rename goes through `set_session_name` when that session has a process, and appends a
+`session_info` entry otherwise. Deleting a session stops its process first. The bridge
+reads the session directory itself (`server/sessions.ts`) so it never imports
+coding-agent internals.
+
+## Composer
+
+- `Enter` sends, `Shift+Enter` adds a line, `Esc` aborts the running turn.
+- Model and reasoning strength live on the composer's left corner; `THINK` shows a
+  locked label when the model has a single level instead of a one-item menu.
+- `＋` on the right opens a labelled menu (附加图片 / 引用工作区文件 / 快捷指令 /
+  压缩上下文) instead of sending the draft; new sessions are in the sidebar and on
+  `Ctrl+N`. The row holds only three controls, so no glyph has to be guessed.
+- `/` completes commands: local `new` / `compact` / `clear` plus pi's own commands and
+  skills. A command that goes to pi keeps a row of its own in the transcript even though pi
+  answers with the text the skill or template expanded to; a command the bridge refuses
+  takes that row back off.
+- `@` completes file paths from the workspace (heavy directories such as
+  `node_modules` are skipped). `Tab` inserts `@path` as text, exactly like the TUI does;
+  `Shift+Tab` (or the `内联` button on the row) attaches the file's content instead — the
+  hint under the composer says 把文件内容附进消息 rather than naming the mechanism — and
+  the bridge reads it when the message is sent. Chips above the textarea show what is
+  attached, and a refusal — too large, binary, outside the workspace — appears above the
+  input rather than in the transcript.
+- Images: paste, drop, or pick a file. Up to 8 per prompt, shown as chips with a
+  thumbnail and a remove button.
+
+## Transcript
+
+A turn renders as one block: what you asked, what pi did, and what it answered. The
+column is 70% of the pane and centred (84% below 1200px, 96% below 900px), and the
+composer and the 思考 control use the same width, so field, code blocks and answer share
+both edges instead of stretching to the window.
+
+- **Tool calls fold.** A run of read-only calls (`read`, `grep`, `find`, `ls`) becomes one
+  row — `已检查 读取 4 个文件 · 搜索 2 次` — that opens into the individual calls. Anything
+  else (text, thinking, `edit`, `bash`) breaks the run.
+- **`edit` shows a diff.** The replaced lines come from `edits[].oldText`, the new ones
+  from `newText`; `write` shows what it wrote and `bash` its command, exit state, and
+  output. Every other tool falls back to arguments JSON plus output.
+- **Output is bounded.** Tool and terminal output scroll inside a 320px box, so a build log
+  cannot stretch the transcript. ANSI colour codes are parsed into readable colours
+  instead of being printed as escape sequences: the 16 basic colours follow the theme,
+  and the 256-colour cube and truecolor (`38;5;n`, `38;2;r;g;b`) keep their exact value.
+- **A turn ends with what it changed**: `本轮改动 3 个文件` plus the paths, each clickable
+  to copy. Finished turns also offer 复制提问 / 编辑重发 / 复制回答 / 重新生成.
+- **Failures are cards.** The message is reduced to a headline (`请求被供应商拒绝 (400)`),
+  URLs become real links, `查看原始错误` unfolds the raw text, and 重试 / 换个模型重试 are
+  one click. Compaction failures drop those two actions: there is no prompt to resend.
+- **Compaction leaves a seam.** `以上对话已压缩为摘要 · N → M tokens（点击查看）` unfolds
+  the summary pi substituted for the earlier turns. Compaction is not a turn — a manual
+  `/compact` runs on an idle session and a threshold check folds the context before the
+  next prompt — so the seam lands on the last turn, or on a turn of its own in a session
+  that has none. Seams also come back from the session file: every bootstrap replays them
+  onto the message history, so a reload does not silently lose where the context was cut.
+  A compaction in progress shows as `上下文压缩中…` in the transcript and 压缩中 in the
+  status pill; aborting it (`Esc` or 中止) replaces both with `压缩已中止` and draws no
+  seam, because the earlier turns are still there.
+- **File paths in prose are copy targets**: clicking an inline `code` span that names a
+  file copies it and shows 已复制.
+- **Streaming stays cheap.** While a message grows its Markdown is re-parsed at most every
+  60ms instead of per token, and each turn is memoized on its own object, so a new delta
+  never re-renders the turns above it. Bridge events are queued and applied once per
+  animation frame rather than once per token, and the sidebar's project rows are memoized
+  on the state they read, so a delta repaints the transcript and the counters — not the
+  project tree, the composer, or the inspector.
+
+## Runtime control
+
+- While a turn runs the send button becomes 中止 (or press `Esc`), and during a compaction
+  the same control appears in the top bar. pi sends no result for a tool that was cut off,
+  so the card is closed as `已手动中止` instead of spinning forever, and the turn header
+  says the same.
+- A message sent during a turn is either **立即插入** (steer: pi inserts it into the running
+  turn) or **等本轮结束** (follow-up). The queue strip above the composer names each queued
+  message and clears them all; the choice is a toggle in the same strip.
+- `CTX` turns amber at 70% and red at 85% of the window, with the reason in its tooltip.
+- If the stream to the bridge drops, a `LINK LOST` bar appears with 重连; the browser's own
+  retry repaints from the bridge when it comes back, so a restarted process does not leave
+  a stale transcript behind. A session running in another workspace spins in the sidebar,
+  and a finished one leaves a green (or red) dot until you open it.
+
+## Layout
+
+```
+shared/types.ts        wire contract shared by the bridge and the browser
+server/               bridge: config, workspace pool, pi child process, provider and
+                      key files, file listing, session listing, routes, http
+web/src/api/          browser client, demo transport, view types
+web/src/state/        reducer that turns pi events into turns and timeline entries,
+                      plus pure helpers for tool arguments, failures and file paths
+web/src/primitives/   design-system pieces (modals, dropdowns, tip layer, cursor)
+web/src/features/     sidebar, telemetry bar, stream, composer, inspector, extension prompts
+web/src/tokens/       design tokens and global resets
+```
+
+## Narrow screens
+
+Below 1100px the rail is a drawer: collapsed it keeps its own 40px column so the
+transcript is never covered, expanded it floats over the content behind a scrim. Below
+700px the top bar drops the workspace chip and the provider label to a glyph, the model
+name drops its `MODEL:` prefix and truncates instead of wrapping, the keyboard hint line
+and the CTX/USD meter go away, and controls grow to thumb sizes (32px icon buttons, 36px
+rows, 32px turn actions, 34px form fields). Buttons keep their glyph and drop their word
+below 700px — the turn actions, the rail's footer toggles and the stop control are all
+icon-only, so four controls fit on one line where four two-word labels wrapped. The
+inspector becomes a 320px overlay with its
+own scrim instead of squeezing the transcript into a column of wrapped text, and the
+provider form drops to one field per row: inputs cannot shrink below their intrinsic
+width, which used to push the model fields out of the dialog.
+
+The drawer opens in one frame rather than sliding: animating a 300px width repaints the
+whole page on every frame, which a phone cannot afford over a long transcript.
+
+`interactive-widget=resizes-content` plus `100dvh` keeps the composer above the on-screen
+keyboard, and `viewport-fit=cover` with `env(safe-area-inset-*)` keeps the shell clear of
+the notch and the gesture bar when the page is added to the home screen.
+
+## Keyboard
+
+`Ctrl+B` toggles the sidebar, `Ctrl+I` the inspector (closed by default: it is a
+read-only monitor and the transcript gets the width), `Ctrl+N` starts a session,
+`Ctrl+K` focuses search, `Esc` stops the running turn. The 思考 display mode lives above
+the transcript, not in the inspector.
+
+## Notes
+
+- SSE streams every workspace; the browser drops frames from workspaces it is not
+  showing, so an agent running in the background cannot corrupt the painted session.
+- Session files are only written once they have a first entry, so a brand new session
+  is absent from the sidebar until you send something.
+- POSTs carrying an `Origin` from another host are refused. A script or `curl` sends
+  no `Origin` and is served, so only a browser page you visit cannot rewrite your config.
+- Markdown is sanitized with DOMPurify. A remote image in model output is shown as a
+  placeholder with a link, not loaded: an image is the one thing markdown can make the
+  browser fetch without a click, which would tell the sender the console is open.
+- The provider table (`server/catalog.generated.ts`) is generated from pi's own provider
+  definitions, which carry the display name and OAuth support, plus pi's env lookup, so a
+  hint here cannot disagree with what pi reads. `npm run generate-catalog` rewrites it and
+  `npm run check` fails while it is stale; the bridge still does not import pi.
+- `npm run check` here runs the type check and the provider table check; the repo-wide
+  Biome config excludes `apps/`.
+  `npm test` runs the vitest suite: the request guard and status codes, the session fence
+  and summary cache, file inlining, markdown sanitizing, ANSI colour parsing, the modal
+  focus trap, the frame coalescing event queue, the sidebar's project rows, the adaptive
+  client's transport forwarding, the provider list against pi's model catalog, the
+  session pool against a stand-in pi (one process per session, never a `switch_session`),
+  the session header round trip, the sidebar's row merging for file-less sessions, and the
+  reducer that turns events into the transcript.

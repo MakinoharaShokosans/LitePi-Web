@@ -1,0 +1,396 @@
+/**
+ * Wire types shared by the browser console and its pi bridge.
+ *
+ * Everything here is JSON that crosses a process boundary (bridge → browser),
+ * so optional fields are everywhere and neither side trusts a field beyond the
+ * guards in `client.ts` and `state/wire.ts`.
+ */
+
+export type ThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
+
+export type Theme = "light" | "dark";
+
+export interface ProjectInfo {
+	/** Absolute working directory a session runs in. */
+	cwd: string;
+	/** Display name: the last path segment. */
+	name: string;
+}
+
+export interface SessionSummary {
+	path: string;
+	id: string;
+	cwd: string;
+	name?: string;
+	/** First user message, trimmed for the sidebar. */
+	preview: string;
+	messageCount: number;
+	/** ISO timestamp of the newest entry. */
+	updatedAt: string;
+}
+
+export interface ProjectSessions extends ProjectInfo {
+	/** False when the working directory no longer exists, so it cannot be opened. */
+	exists: boolean;
+	sessions: SessionSummary[];
+}
+
+/** What a session has spent so far, per its own pi process. */
+export interface SessionUsage {
+	tokens: number;
+	cost: number;
+}
+
+/** A session that has a pi process of its own behind it right now. */
+export interface LiveSession {
+	/** Absolute session file, the key every browser request carries. */
+	path: string;
+	/** True while that session is mid-turn, in any tab. */
+	busy: boolean;
+	/** When the process started; a session with no file yet is dated from here. */
+	startedAt: number;
+	/** Absent until the process reported its first stats. */
+	usage?: SessionUsage;
+}
+
+/** A workspace the console knows about: running, or remembered from an earlier run. */
+export interface WorkspaceInfo extends ProjectInfo {
+	/** True while any of its sessions is mid-turn, so it must not be reaped. */
+	busy: boolean;
+	/** False for a remembered workspace that has no pi process yet. */
+	running: boolean;
+	/** The sessions of this workspace that have a process; empty when not running. */
+	sessions: LiveSession[];
+}
+
+/** One entry of the `@` completion list, relative to the workspace root. */
+export interface FileEntry {
+	path: string;
+	isDir: boolean;
+}
+
+/** An image attached to a prompt; `data` is base64 without the data URL prefix. */
+export interface ImageAttachment {
+	data: string;
+	mimeType: string;
+	name: string;
+}
+
+/** One model row of a provider in `models.json`, as the settings panel edits it. */
+export interface ProviderModelInput {
+	id: string;
+	name?: string;
+	contextWindow?: number;
+	maxTokens?: number;
+	reasoning?: boolean;
+	image?: boolean;
+}
+
+/** What the settings panel writes for one provider; `apiKey` omitted keeps the stored one. */
+export interface ProviderInput {
+	id: string;
+	name?: string;
+	baseUrl: string;
+	api: string;
+	/** Empty string clears the stored key; `undefined` keeps it. */
+	apiKey?: string;
+	models: ProviderModelInput[];
+}
+
+/** A provider as the settings panel lists it. Keys are never included. */
+export interface ProviderView {
+	id: string;
+	name?: string;
+	baseUrl?: string;
+	api?: string;
+	models: {
+		id: string;
+		name?: string;
+		contextWindow?: number;
+		reasoning?: boolean;
+		/** True when the entry accepts image input. */
+		image?: boolean;
+	}[];
+	/** Where a usable credential comes from; `null` means the provider is not configured. */
+	credential: CredentialSource;
+	/** True when pi ships this provider, so it needs no `models.json` entry. */
+	builtin: boolean;
+	/** True when pi can sign in to it with an account instead of an API key. */
+	oauth: boolean;
+	/** True when the stored `auth.json` credential is an account login, not an API key. */
+	oauthCredential: boolean;
+	/** Environment variables pi reads a key from; names only, never values. */
+	env: string[];
+	/** True when `models.json` defines it, so the panel may edit or remove it. */
+	fromConfig: boolean;
+	/** Models pi currently reports for this provider; 0 means pi does not see it. */
+	liveModels: number;
+}
+
+/**
+ * `config`: a key written in `models.json`; `auth`: a credential in `auth.json`;
+ * `env`: an environment variable of the bridge, which pi inherits.
+ */
+export type CredentialSource = "config" | "auth" | "env" | null;
+
+/** One row of the provider picker: every provider pi knows, configured or not. */
+export interface ProviderCatalogEntry {
+	id: string;
+	name: string;
+	credential: CredentialSource;
+	/** True for the account-login kind of credential in `auth.json`. */
+	oauthCredential: boolean;
+	builtin: boolean;
+	oauth: boolean;
+	env: string[];
+}
+
+/** Result of one reachability probe against a configured provider's `baseUrl`. */
+export interface ProviderProbe {
+	ok: boolean;
+	/** One line for the panel: status, model count, or the failure reason. */
+	detail: string;
+	status?: number;
+	ms: number;
+}
+
+export interface ProviderSnapshot {
+	modelsFile: string;
+	authFile: string;
+	providers: ProviderView[];
+	/** Every provider the picker offers: pi's built-ins plus `models.json` entries. */
+	catalog: ProviderCatalogEntry[];
+}
+
+export interface ModelChoice {
+	provider: string;
+	id: string;
+	name: string;
+	api: string;
+	contextWindow: number;
+	reasoning: boolean;
+}
+
+export interface ContextUsage {
+	tokens: number | null;
+	contextWindow: number;
+	percent: number | null;
+}
+
+export interface SessionStats {
+	sessionFile?: string;
+	sessionId: string;
+	userMessages: number;
+	assistantMessages: number;
+	toolCalls: number;
+	toolResults: number;
+	totalMessages: number;
+	tokens: { input: number; output: number; cacheRead: number; cacheWrite: number; total: number };
+	cost: number;
+	contextUsage?: ContextUsage;
+}
+
+export interface SessionState {
+	sessionId: string;
+	sessionFile?: string;
+	sessionName?: string;
+	model?: ModelChoice;
+	thinkingLevel: ThinkingLevel;
+	isStreaming: boolean;
+	isCompacting: boolean;
+	autoCompactionEnabled: boolean;
+	messageCount: number;
+	pendingMessageCount: number;
+}
+
+export interface CommandInfo {
+	name: string;
+	description?: string;
+	source: "extension" | "prompt" | "skill";
+}
+
+// ---------------------------------------------------------------------------
+// Messages (subset of AgentMessage that the console renders)
+// ---------------------------------------------------------------------------
+
+export interface TextBlock {
+	type: "text";
+	text: string;
+}
+
+export interface ThinkingBlock {
+	type: "thinking";
+	thinking: string;
+	redacted?: boolean;
+}
+
+export interface ToolCallBlock {
+	type: "toolCall";
+	id: string;
+	name: string;
+	arguments: Record<string, unknown>;
+}
+
+export type ContentBlock = TextBlock | ThinkingBlock | ToolCallBlock | { type: "image"; mimeType?: string };
+
+export interface PiUserMessage {
+	role: "user";
+	content: string | ContentBlock[];
+	timestamp: number;
+}
+
+export interface PiAssistantMessage {
+	role: "assistant";
+	content: ContentBlock[];
+	provider?: string;
+	model?: string;
+	stopReason?: string;
+	errorMessage?: string;
+	usage?: PiUsage;
+	timestamp: number;
+}
+
+export interface PiToolResultMessage {
+	role: "toolResult";
+	toolCallId: string;
+	toolName: string;
+	content: ContentBlock[];
+	isError?: boolean;
+	timestamp: number;
+}
+
+export interface PiBashExecutionMessage {
+	role: "bashExecution";
+	command: string;
+	output: string;
+	exitCode?: number;
+	cancelled?: boolean;
+	timestamp: number;
+}
+
+export type PiMessage = PiUserMessage | PiAssistantMessage | PiToolResultMessage | PiBashExecutionMessage;
+
+export interface PiUsage {
+	input: number;
+	output: number;
+	cacheRead: number;
+	cacheWrite: number;
+	totalTokens: number;
+	cost: { total: number };
+}
+
+// ---------------------------------------------------------------------------
+// Events streamed by pi's RPC mode (only the shapes the console consumes)
+// ---------------------------------------------------------------------------
+
+export type AssistantEvent =
+	| { type: "start" }
+	| { type: "text_start"; contentIndex: number }
+	| { type: "text_delta"; contentIndex: number; delta: string }
+	| { type: "text_end"; contentIndex: number; content: string }
+	| { type: "thinking_start"; contentIndex: number }
+	| { type: "thinking_delta"; contentIndex: number; delta: string }
+	| { type: "thinking_end"; contentIndex: number; content: string }
+	| { type: "toolcall_start"; contentIndex: number; id: string; toolName: string }
+	| { type: "toolcall_delta"; contentIndex: number; delta: string }
+	| { type: "toolcall_end"; contentIndex: number }
+	| { type: "done"; reason: string }
+	| { type: "error"; reason: string };
+
+export type PiEvent =
+	| { type: "agent_start" }
+	| { type: "agent_end"; messages: PiMessage[]; willRetry: boolean }
+	| { type: "agent_settled"; aborted: boolean }
+	| { type: "turn_start" }
+	| { type: "turn_end"; message: PiMessage; toolResults: PiToolResultMessage[] }
+	| { type: "message_start"; message: PiMessage }
+	| { type: "message_update"; usage: PiUsage; assistantMessageEvent: AssistantEvent }
+	| { type: "message_end"; message: PiMessage }
+	| {
+			type: "tool_execution_start";
+			toolCallId: string;
+			toolName: string;
+			args: unknown;
+	  }
+	| {
+			type: "tool_execution_update";
+			toolCallId: string;
+			toolName: string;
+			partialResult: unknown;
+	  }
+	| {
+			type: "tool_execution_end";
+			toolCallId: string;
+			toolName: string;
+			result: unknown;
+			isError: boolean;
+			durationMs?: number;
+	  }
+	| { type: "queue_update"; steering: string[]; followUp: string[] }
+	| { type: "compaction_start"; reason: string }
+	| {
+			type: "compaction_end";
+			reason: string;
+			result?: { tokensBefore?: number; tokensAfter?: number; estimatedTokensAfter?: number; summary?: string };
+			aborted: boolean;
+			willRetry: boolean;
+			errorMessage?: string;
+	  }
+	| { type: "auto_retry_start"; attempt: number; maxAttempts: number; delayMs: number; errorMessage: string }
+	| { type: "auto_retry_end"; success: boolean; attempt: number; finalError?: string }
+	| { type: "session_info_changed"; name?: string }
+	| { type: "thinking_level_changed"; level: ThinkingLevel }
+	| { type: "bash_execution_update"; id?: string; delta: string }
+	| ({ type: "extension_ui_request" } & ExtensionRequest);
+
+export type ExtensionRequest = (
+	| { id: string; method: "select"; title: string; options: string[]; timeout?: number }
+	| { id: string; method: "confirm"; title: string; message: string; timeout?: number }
+	| { id: string; method: "input"; title: string; placeholder?: string; timeout?: number }
+	| { id: string; method: "editor"; title: string; prefill?: string }
+	| { id: string; method: "notify"; message: string; notifyType?: "info" | "warning" | "error" }
+) & {
+	/** Session that raised it; a dialog from a session on screen leaves this unset. */
+	session?: string;
+};
+
+export interface ExtensionResponse {
+	id: string;
+	value?: string;
+	confirmed?: boolean;
+	cancelled?: true;
+	/** Session that asked, so an answer reaches it even when another one is on screen. */
+	session?: string;
+}
+
+/**
+ * Frames the bridge itself emits alongside pi's session events, so several
+ * browser tabs showing the same workspace cannot drift apart.
+ */
+export type BridgeEvent =
+	/** The session list of a workspace changed: one was created, renamed or deleted. */
+	| { type: "sessions_changed"; workspace: string }
+	| { type: "workspaces_changed" };
+
+/** A compaction that already happened: the seam pi cut between earlier turns and now. */
+export interface CompactionRecord {
+	/** Epoch milliseconds of the entry that folded the context. */
+	at: number;
+	summary: string;
+	tokensBefore?: number;
+}
+
+export interface BootstrapPayload {
+	project: ProjectInfo;
+	/** Every workspace with a running pi process, in the order they were opened. */
+	workspaces: WorkspaceInfo[];
+	projects: ProjectSessions[];
+	state: SessionState;
+	models: ModelChoice[];
+	thinkingLevels: ThinkingLevel[];
+	commands: CommandInfo[];
+	stats: SessionStats;
+	messages: PiMessage[];
+	/** Compactions in this session's history, so a reload still shows where it was cut. */
+	compactions: CompactionRecord[];
+}

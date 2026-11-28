@@ -1,0 +1,413 @@
+/**
+ * Browser-side transport: an HTTP/SSE client for the pi bridge, with an
+ * in-browser demo transport that takes over when the bridge is not running.
+ *
+ * Every call is scoped to one workspace. The bridge keeps a pi process per
+ * working directory, so the client only has to say which directory it means.
+ */
+
+import { MockClient } from "./mock-transport.ts";
+import type {
+	BootstrapPayload,
+	BridgeEvent,
+	ExtensionResponse,
+	FileEntry,
+	ImageAttachment,
+	ModelChoice,
+	PiEvent,
+	PiMessage,
+	ProjectSessions,
+	ProviderInput,
+	ProviderProbe,
+	ProviderSnapshot,
+	SessionState,
+	SessionStats,
+	ThinkingLevel,
+	WorkspaceInfo,
+} from "./types.ts";
+
+export interface PromptOptions {
+	images?: ImageAttachment[];
+	/** Workspace-relative files the bridge reads and appends as `<file>` blocks. */
+	files?: string[];
+	behavior?: "steer" | "followUp";
+}
+
+export interface FileListing {
+	files: FileEntry[];
+	truncated: boolean;
+}
+
+export interface ConsoleApi {
+	readonly mode: "bridge" | "demo";
+	/** Selects the workspace that every later call acts on. */
+	setWorkspace(cwd: string | null): void;
+	/** Selects the session that every later call acts on; null means the newest one. */
+	setSession(sessionFile: string | null): void;
+	bootstrap(): Promise<BootstrapPayload>;
+	workspaces(): Promise<WorkspaceInfo[]>;
+	openWorkspace(path: string): Promise<BootstrapPayload>;
+	closeWorkspace(cwd: string): Promise<WorkspaceInfo[]>;
+	forgetWorkspace(cwd: string): Promise<WorkspaceInfo[]>;
+	files(): Promise<FileListing>;
+	sessions(): Promise<ProjectSessions[]>;
+	prompt(text: string, options?: PromptOptions): Promise<void>;
+	abort(): Promise<void>;
+	/** Drops every queued steer and follow-up message. */
+	clearQueue(): Promise<void>;
+	setModel(provider: string, id: string): Promise<ModelChoice>;
+	setThinking(level: ThinkingLevel): Promise<void>;
+	compact(): Promise<void>;
+	liveState(): Promise<{ state: SessionState; stats: SessionStats }>;
+	newSession(): Promise<BootstrapPayload>;
+	/** Stops one session's pi process; the session file stays. */
+	stopSession(path: string): Promise<WorkspaceInfo[]>;
+	renameSession(path: string, name: string): Promise<ProjectSessions[]>;
+	deleteSession(path: string): Promise<ProjectSessions[]>;
+	respondExtension(response: ExtensionResponse): Promise<void>;
+	providers(): Promise<ProviderSnapshot>;
+	saveProvider(input: ProviderInput): Promise<ProviderSnapshot>;
+	/** Read-only reachability check against a saved provider's endpoint. */
+	probeProvider(provider: string): Promise<ProviderProbe>;
+	removeProvider(id: string): Promise<ProviderSnapshot>;
+	/** `null` clears the stored key for `provider`. */
+	setProviderKey(provider: string, key: string | null): Promise<ProviderSnapshot>;
+	/** Removes a stored credential, including an account login. */
+	signOutProvider(provider: string): Promise<ProviderSnapshot>;
+	/** Restarts pi so it re-reads the config files, then resolves with the reloaded session. */
+	reloadModels(): Promise<BootstrapPayload>;
+	/**
+	 * Streams pi's session events plus the bridge's own bookkeeping frames. Session
+	 * events carry the workspace they came from; the demo transport omits it.
+	 */
+	subscribe(
+		onEvent: (event: PiEvent | BridgeEvent, workspace?: string, session?: string) => void,
+		onLink?: (up: boolean) => void,
+	): () => void;
+}
+
+/** A helper for the bridge's JSON responses. */
+async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
+	const response = await fetch(path, init);
+	if (!response.ok) {
+		let message = `HTTP ${response.status} on ${path}`;
+		try {
+			const body = (await response.json()) as { error?: unknown };
+			if (typeof body.error === "string" && body.error.length > 0) message = body.error;
+		} catch {
+			// Non-JSON error body; keep the HTTP status message.
+		}
+		throw new Error(message);
+	}
+	return (await response.json()) as T;
+}
+
+function postJson<T>(path: string, body: unknown, headers?: Record<string, string>): Promise<T> {
+	return fetchJson<T>(path, {
+		method: "POST",
+		headers: { "Content-Type": "application/json", ...headers },
+		body: JSON.stringify(body),
+	});
+}
+
+class BridgeClient implements ConsoleApi {
+	readonly mode = "bridge" as const;
+	private cwd: string | null = null;
+	private session: string | null = null;
+
+	setWorkspace(cwd: string | null): void {
+		this.cwd = cwd;
+	}
+
+	setSession(sessionFile: string | null): void {
+		this.session = sessionFile;
+	}
+
+	/**
+	 * The session every call carries. It is a header rather than a body field so the
+	 * bridge resolves it in one place, for reads and writes alike.
+	 *
+	 * Percent-encoded because header values are ISO-8859-1 and a path may be any
+	 * Unicode the file system allows.
+	 */
+	private headers(): Record<string, string> {
+		return this.session === null ? {} : { "X-Pi-Session": encodeURIComponent(this.session) };
+	}
+
+	/** Appends the active workspace to a GET path. */
+	private scoped(path: string): string {
+		return this.cwd === null ? path : `${path}?cwd=${encodeURIComponent(this.cwd)}`;
+	}
+
+	/** Adds the active workspace to a POST body. */
+	private withCwd(body: Record<string, unknown>): Record<string, unknown> {
+		return this.cwd === null ? body : { ...body, cwd: this.cwd };
+	}
+
+	private get<T>(path: string): Promise<T> {
+		return fetchJson<T>(this.scoped(path), { headers: this.headers() });
+	}
+
+	private post<T>(path: string, body: Record<string, unknown>): Promise<T> {
+		return postJson<T>(path, this.withCwd(body), this.headers());
+	}
+
+	bootstrap(): Promise<BootstrapPayload> {
+		return this.get<BootstrapPayload>("/api/bootstrap");
+	}
+
+	async workspaces(): Promise<WorkspaceInfo[]> {
+		const data = await this.get<{ workspaces: WorkspaceInfo[] }>("/api/workspaces");
+		return data.workspaces;
+	}
+
+	async openWorkspace(path: string): Promise<BootstrapPayload> {
+		return this.post<BootstrapPayload>("/api/workspace", { path });
+	}
+
+	closeWorkspace(cwd: string): Promise<WorkspaceInfo[]> {
+		return postJson<{ workspaces: WorkspaceInfo[] }>("/api/workspace/close", { cwd }, this.headers()).then(
+			(data) => data.workspaces,
+		);
+	}
+
+	forgetWorkspace(cwd: string): Promise<WorkspaceInfo[]> {
+		return postJson<{ workspaces: WorkspaceInfo[] }>("/api/workspace/forget", { cwd }, this.headers()).then(
+			(data) => data.workspaces,
+		);
+	}
+
+	files(): Promise<FileListing> {
+		return this.get<FileListing>("/api/files");
+	}
+
+	sessions(): Promise<ProjectSessions[]> {
+		return this.get<{ projects: ProjectSessions[] }>("/api/sessions").then((data) => data.projects);
+	}
+
+	async prompt(text: string, options?: PromptOptions): Promise<void> {
+		const images = options?.images ?? [];
+		const files = options?.files ?? [];
+		await this.post<{ ok: true }>(
+			"/api/prompt",
+			{
+				message: text,
+				...(options?.behavior !== undefined ? { behavior: options.behavior } : {}),
+				...(images.length > 0
+					? { images: images.map((image) => ({ data: image.data, mimeType: image.mimeType })) }
+					: {}),
+				...(files.length > 0 ? { files } : {}),
+			},
+		);
+	}
+
+	async abort(): Promise<void> {
+		await this.post<{ ok: true }>("/api/abort", {});
+	}
+
+	async clearQueue(): Promise<void> {
+		await this.post<{ ok: true }>("/api/queue/clear", {});
+	}
+
+	setModel(provider: string, id: string): Promise<ModelChoice> {
+		return this.post<ModelChoice>("/api/model", { provider, id });
+	}
+
+	async setThinking(level: ThinkingLevel): Promise<void> {
+		await this.post<{ ok: true }>("/api/thinking", { level });
+	}
+
+	async compact(): Promise<void> {
+		await this.post<{ ok: true }>("/api/compact", {});
+	}
+
+	providers(): Promise<ProviderSnapshot> {
+		return this.get<ProviderSnapshot>("/api/providers");
+	}
+
+	saveProvider(input: ProviderInput): Promise<ProviderSnapshot> {
+		return this.post<ProviderSnapshot>("/api/providers", { ...input });
+	}
+
+	removeProvider(id: string): Promise<ProviderSnapshot> {
+		return this.post<ProviderSnapshot>("/api/providers/remove", { id });
+	}
+
+	probeProvider(provider: string): Promise<ProviderProbe> {
+		return this.post<ProviderProbe>("/api/providers/probe", { provider });
+	}
+
+	signOutProvider(provider: string): Promise<ProviderSnapshot> {
+		return this.post<ProviderSnapshot>("/api/providers/signout", { provider });
+	}
+
+	setProviderKey(provider: string, key: string | null): Promise<ProviderSnapshot> {
+		return this.post<ProviderSnapshot>("/api/providers/key", key === null ? { provider, clear: true } : { provider, key });
+	}
+
+	reloadModels(): Promise<BootstrapPayload> {
+		return this.post<BootstrapPayload>("/api/models/reload", {});
+	}
+
+	liveState(): Promise<{ state: SessionState; stats: SessionStats }> {
+		return this.get<{ state: SessionState; stats: SessionStats }>("/api/state");
+	}
+
+	newSession(): Promise<BootstrapPayload> {
+		return this.post<BootstrapPayload>("/api/session/new", {});
+	}
+
+	async stopSession(path: string): Promise<WorkspaceInfo[]> {
+		const data = await this.post<{ workspaces: WorkspaceInfo[] }>("/api/session/stop", { path });
+		return data.workspaces;
+	}
+
+	async renameSession(path: string, name: string): Promise<ProjectSessions[]> {
+		const data = await this.post<{ projects: ProjectSessions[] }>("/api/session/rename", { path, name });
+		return data.projects;
+	}
+
+	async deleteSession(path: string): Promise<ProjectSessions[]> {
+		const data = await this.post<{ projects: ProjectSessions[] }>("/api/session/delete", { path });
+		return data.projects;
+	}
+
+	async respondExtension(response: ExtensionResponse): Promise<void> {
+		await this.post<{ ok: true }>("/api/extension-ui", { ...response });
+	}
+
+	subscribe(
+		onEvent: (event: PiEvent | BridgeEvent, workspace?: string, session?: string) => void,
+		onLink?: (up: boolean) => void,
+	): () => void {
+		const source = new EventSource("/api/events");
+		// EventSource reconnects by itself; the browser must still say when the link is down.
+		source.onopen = () => onLink?.(true);
+		source.onerror = () => onLink?.(false);
+		source.onmessage = (frame) => {
+			try {
+				const raw: unknown = JSON.parse(frame.data);
+				if (typeof raw !== "object" || raw === null) return;
+				const record = raw as { type?: unknown; workspace?: unknown; session?: unknown };
+				if (typeof record.type !== "string") return;
+				// pi controls the session frames; the bridge adds its own tagged bookkeeping frames.
+				const workspace = typeof record.workspace === "string" ? record.workspace : undefined;
+				const session = typeof record.session === "string" ? record.session : undefined;
+				onEvent(raw as PiEvent | BridgeEvent, workspace, session);
+			} catch {
+				// A malformed frame is not worth tearing the stream down for.
+			}
+		};
+		return () => source.close();
+	}
+}
+
+/** The transport members the adaptive client forwards; the rest it implements itself. */
+type ForwardedMember = Exclude<keyof ConsoleApi, "mode" | "setWorkspace" | "setSession" | "subscribe">;
+
+/** What the app needs from a transport: the console API plus the ability to re-probe. */
+export interface ConsoleTransport extends ConsoleApi {
+	/** Forgets the transport choice, so the next call looks for the bridge again. */
+	reset(): void;
+}
+
+/**
+ * Talks to the local bridge when it answers and to the demo transport otherwise. The
+ * choice is made by the first call and kept until `reset()`.
+ *
+ * The transports are parameters so the forwarding can be tested without a server.
+ */
+export function createAdaptiveClient(bridge: ConsoleApi, demo: ConsoleApi): ConsoleTransport {
+	let active: ConsoleApi | null = null;
+
+	/** The bridge answers a cheap GET when it is up; otherwise the demo takes over. */
+	const resolve = async (): Promise<ConsoleApi> => {
+		if (active !== null) return active;
+		try {
+			await bridge.workspaces();
+			active = bridge;
+		} catch {
+			active = demo;
+		}
+		return active;
+	};
+
+	/** One forwarding member: resolve the transport, then call the same member on it. */
+	const forward = <M extends ForwardedMember>(member: M): ConsoleApi[M] => {
+		const call = async (...args: unknown[]): Promise<unknown> => {
+			const transport = await resolve();
+			// The member is chosen at runtime, so its signature is checked at the call sites
+			// of `forward` below, not here.
+			const method = transport[member] as (...callArgs: unknown[]) => unknown;
+			return method.apply(transport, args);
+		};
+		return call as ConsoleApi[M];
+	};
+
+	return {
+		get mode(): "bridge" | "demo" {
+			return active === demo ? "demo" : "bridge";
+		},
+		reset(): void {
+			active = null;
+		},
+		// The bridge keeps the workspace and the session so its calls can target both.
+		setWorkspace(cwd: string | null): void {
+			bridge.setWorkspace(cwd);
+		},
+		setSession(sessionFile: string | null): void {
+			bridge.setSession(sessionFile);
+		},
+		subscribe(onEvent, onLink) {
+			return (active ?? bridge).subscribe(onEvent, onLink);
+		},
+		bootstrap: forward("bootstrap"),
+		workspaces: forward("workspaces"),
+		openWorkspace: forward("openWorkspace"),
+		closeWorkspace: forward("closeWorkspace"),
+		forgetWorkspace: forward("forgetWorkspace"),
+		files: forward("files"),
+		sessions: forward("sessions"),
+		prompt: forward("prompt"),
+		abort: forward("abort"),
+		setModel: forward("setModel"),
+		setThinking: forward("setThinking"),
+		compact: forward("compact"),
+		clearQueue: forward("clearQueue"),
+		providers: forward("providers"),
+		saveProvider: forward("saveProvider"),
+		probeProvider: forward("probeProvider"),
+		removeProvider: forward("removeProvider"),
+		setProviderKey: forward("setProviderKey"),
+		signOutProvider: forward("signOutProvider"),
+		reloadModels: forward("reloadModels"),
+		liveState: forward("liveState"),
+		newSession: forward("newSession"),
+		stopSession: forward("stopSession"),
+		renameSession: forward("renameSession"),
+		deleteSession: forward("deleteSession"),
+		respondExtension: forward("respondExtension"),
+	};
+}
+
+/** The one client the app uses; it probes the bridge on its first call. */
+export const apiClient: ConsoleTransport = createAdaptiveClient(new BridgeClient(), new MockClient());
+
+/** Message history arrives as JSON; only the shapes the console renders are kept. */
+export function normalizeMessages(raw: unknown): PiMessage[] {
+	if (!Array.isArray(raw)) return [];
+	const kept: PiMessage[] = [];
+	for (const item of raw) {
+		if (typeof item !== "object" || item === null) continue;
+		const role = (item as { role?: unknown }).role;
+		if (
+			role === "user" ||
+			role === "assistant" ||
+			role === "toolResult" ||
+			role === "bashExecution"
+		) {
+			kept.push(item as PiMessage);
+		}
+	}
+	return kept;
+}
