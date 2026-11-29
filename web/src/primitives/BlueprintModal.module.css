@@ -51,7 +51,7 @@
 
 .codeTag {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   padding: 1px 5px;
   background: var(--ink-primary);
   color: var(--ink-inverse);
@@ -85,7 +85,7 @@
 
 .confirmBody {
   padding: 16px 18px;
-  font-size: 13px;
+  font-size: var(--fs-body);
   color: var(--ink-secondary);
 }
 
@@ -98,7 +98,7 @@
   border: 1px dashed var(--line-strong);
   background: var(--bg-recessed);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-label);
   color: var(--ink-primary);
   word-break: break-all;
 }
@@ -111,7 +111,7 @@
   background: var(--ink-primary);
   color: var(--ink-inverse);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   letter-spacing: 0.04em;
 }
 
@@ -136,6 +136,7 @@
   .confirmAction {
     height: 36px;
     padding: 0 14px;
-    font-size: 12px;
+    /* The phone target keeps one step of type over the 28px desktop button. */
+    font-size: var(--fs-body);
   }
 }

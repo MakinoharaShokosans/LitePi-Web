@@ -33,6 +33,17 @@ All notable changes are listed here. The format follows
 - `GET /api/skills` and `GET /api/skill` on the bridge: the agent directory, `~/.agents` and
   the project's `.pi/skills` and `.agents/skills` scanned the way pi scans them, with the
   reason any entry would not load, and one file's text read back behind a containment check.
+- **Every size is a whole pixel now.** The console had eight type steps between 8px and
+  13.5px, half of them fractional — 9.5px, 10.5px, 11.5px — and a fractional size lands its
+  glyph stems between pixels, which is what "jagged" looks like. There are five steps now
+  (`--fs-micro` 11 / `--fs-label` 12 / `--fs-body` 13 / `--fs-title` 14 / `--fs-code` 12),
+  the smallest text in the app is 11px instead of 8px, hierarchy is carried by weight, case,
+  tracking and colour, and `-webkit-font-smoothing: antialiased` is gone: it thins every
+  stem, and a thinned stem at 11px is a grey smear.
+- **A stored default that the list does not offer still shows.** With no pi process there is
+  no model list, so a `settings.json` naming `anthropic` used to render a select reading
+  「不指定」: a select whose value matches no option displays the first one. The stored value
+  is now its own option, marked 当前列表里没有.
 - **Skills and MCP are one list each, and a row opens a dialog.** They were master-detail
   panes with a 220px column of names; the column was a second navigation the operator never
   asked for. Now each pane is a single full-width list, a row opens the same detail in a

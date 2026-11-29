@@ -51,7 +51,7 @@
 
 .brandText {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.1em;
   color: var(--ink-primary);
@@ -67,8 +67,8 @@
 
 .sectionTitle {
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
+  font-size: var(--fs-label);
+  letter-spacing: 0.04em;
   color: var(--ink-muted);
 }
 
@@ -93,7 +93,7 @@
   border-radius: 6px;
   background: var(--bg-recessed);
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: var(--fs-label);
   color: var(--ink-primary);
 }
 
@@ -174,7 +174,7 @@
 .treeEmpty {
   padding: 8px 6px;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   line-height: 1.5;
   color: var(--ink-hint);
 }
@@ -194,7 +194,7 @@
 .wsName {
   flex: 1;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: var(--fs-body);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -204,7 +204,7 @@
 .wsStatus {
   flex-shrink: 0;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--fs-micro);
   color: var(--ink-hint);
   white-space: nowrap;
 }
@@ -294,7 +294,7 @@
 .emptySessionBtn {
   align-self: flex-start;
   padding: 5px 8px;
-  font-size: 11.5px;
+  font-size: var(--fs-label);
   color: var(--ink-muted);
   border-radius: 6px;
 }
@@ -341,17 +341,16 @@
 }
 
 .sessionGlyph {
-  width: 10px;
+  width: 12px;
   text-align: center;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-micro);
   color: var(--ink-faint);
   flex-shrink: 0;
 }
 
 .sessionGlyph[data-active="true"] {
   color: var(--ink-primary);
-  font-size: 8px;
 }
 
 .sessionGlyph[data-pending="true"] {
@@ -362,7 +361,7 @@
 .sessionTitle {
   flex: 1;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: var(--fs-body);
   font-weight: 400;
   white-space: nowrap;
   overflow: hidden;
@@ -399,7 +398,7 @@
 .sessionMeta {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   color: var(--ink-hint);
   transition: opacity var(--duration-fast) var(--ease-mechanical);
 }
@@ -471,7 +470,7 @@
   width: 100%;
   padding: 6px 10px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--fs-label);
   text-align: left;
   color: var(--ink-primary);
   transition: background-color var(--duration-fast) var(--ease-mechanical);
@@ -539,7 +538,7 @@
   border-radius: 4px;
   color: var(--ink-muted);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   cursor: pointer;
 }
 
@@ -552,8 +551,8 @@
 .footerCode {
   margin-left: auto;
   color: var(--ink-faint);
-  font-size: 9.5px;
-  letter-spacing: 0.04em;
+  font-size: var(--fs-micro);
+  letter-spacing: 0.02em;
 }
 
 /* Configuration written but not loaded: amber, and gone once pi reloads. */
@@ -580,12 +579,12 @@
   border-radius: 6px;
   background: var(--bg-paper);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-label);
 }
 
 .modalError {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--ink-primary);
   padding: 6px 8px;
   border-left: 2px solid var(--ink-primary);
@@ -615,13 +614,13 @@
 }
 
 .suggestName {
-  font-size: 12px;
+  font-size: var(--fs-label);
   color: var(--ink-primary);
 }
 
 .suggestPath {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   color: var(--ink-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -635,7 +634,7 @@
 
 .suggestStale {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   color: var(--ink-muted);
   white-space: nowrap;
 }
@@ -703,7 +702,7 @@
 
   .wsName,
   .sessionTitle {
-    font-size: 13px;
+    font-size: var(--fs-body);
   }
 }
 
@@ -720,8 +719,8 @@
 
 .brandMeta {
   font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.14em;
+  font-size: var(--fs-micro);
+  letter-spacing: 0.08em;
   color: var(--ink-faint);
   text-transform: uppercase;
 }

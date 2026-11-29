@@ -17,7 +17,7 @@
   border: 1px solid transparent;
   border-radius: 6px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--ink-secondary);
   transition:
     border-color var(--duration-fast) var(--ease-mechanical),
@@ -102,7 +102,7 @@
   border-radius: 5px;
   text-align: left;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--ink-primary);
   white-space: nowrap;
   border-bottom: none;
@@ -120,7 +120,7 @@
 }
 
 .optionMeta {
-  font-size: 9px;
+  font-size: var(--fs-micro);
   opacity: 0.7;
   text-transform: uppercase;
 }

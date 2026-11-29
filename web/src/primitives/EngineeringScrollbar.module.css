@@ -39,10 +39,10 @@
   position: absolute;
   right: 8px;
   bottom: 4px;
-  padding: 0 3px;
+  padding: 0 4px;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 9px;
+  font-size: var(--fs-micro);
   line-height: 1.2;
   color: var(--ink-muted);
   background: var(--bg-paper);

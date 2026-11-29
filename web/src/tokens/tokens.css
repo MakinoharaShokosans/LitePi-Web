@@ -65,7 +65,16 @@
   --z-modal: 90;
   --z-tips: 999;
 
-  /* Typography */
+  /* Typography
+     Every step is a whole pixel. A fractional size — 9.5px, 10.5px — is rasterised at
+     0.5 of a pixel in the em box, so stems land between pixels and the glyph reads as a
+     stair-step. That is what "jagged" looks like. Hierarchy is carried by weight, case,
+     letter-spacing and colour instead of by half-pixels. */
+  --fs-micro: 11px; /* rail codes, badges, column headers, timestamps */
+  --fs-label: 12px; /* row labels, hints, mono paths */
+  --fs-body: 13px; /* prose, fields, buttons */
+  --fs-title: 14px; /* pane titles, group titles */
+  --fs-code: 12px; /* file bodies, diff lines, traces */
   --font-sans: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono:
     "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace;

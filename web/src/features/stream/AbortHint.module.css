@@ -15,7 +15,7 @@
   background: var(--bg-panel);
   box-shadow: var(--shadow-hard-md);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--ink-primary);
   white-space: nowrap;
   animation: eng-two-stroke-in var(--duration-fast) var(--ease-mechanical) both;
@@ -25,8 +25,8 @@
   padding: 1px 5px;
   background: var(--ink-primary);
   color: var(--ink-inverse);
-  font-size: 9.5px;
-  letter-spacing: 0.06em;
+  font-size: var(--fs-micro);
+  letter-spacing: 0.04em;
 }
 
 .cost {

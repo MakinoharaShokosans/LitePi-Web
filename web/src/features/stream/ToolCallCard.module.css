@@ -26,7 +26,7 @@
   padding: 0 5px;
   border: 1px solid var(--line-mid);
   border-radius: var(--radius-micro);
-  font-size: 9.5px;
+  font-size: var(--fs-micro);
   color: var(--state-warn);
 }
 
@@ -37,7 +37,7 @@
   width: 100%;
   padding: 0 4px 0 0;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--ink-secondary);
 }
 
@@ -165,7 +165,7 @@
   gap: 8px;
   margin-bottom: 4px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   color: var(--ink-muted);
 }
 
@@ -177,7 +177,7 @@
 
 .exitCode {
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--fs-micro);
   color: var(--ink-muted);
 }
 
@@ -192,7 +192,7 @@
   background: var(--bg-panel);
   border: 1px solid var(--line-hairline);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-code);
   line-height: 1.5;
   color: var(--ink-primary);
   white-space: pre-wrap;
@@ -203,14 +203,15 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  max-height: 320px;
+  /* 18px per line at --fs-code: the cap keeps the ~20 rows it showed at 10.5px. */
+  max-height: 350px;
   overflow: auto;
   padding: 6px 8px;
   border-radius: var(--radius-micro);
   background: var(--bg-panel);
   border: 1px solid var(--line-hairline);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-code);
   line-height: 1.5;
 }
 
@@ -252,7 +253,7 @@
   gap: 8px;
   padding: 4px 8px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--ink-muted);
 }
 
@@ -270,14 +271,15 @@
  */
 .outputBox {
   margin: 0;
-  max-height: 320px;
+  /* 18px per line at --fs-code: the cap keeps the ~20 rows it showed at 11px. */
+  max-height: 350px;
   overflow: auto;
   padding: 8px 10px;
   background: var(--bg-recessed);
   border: none;
   border-radius: 6px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-code);
   line-height: 1.5;
   color: var(--ink-primary);
   white-space: pre-wrap;
@@ -289,6 +291,6 @@
   border-radius: 6px;
   background: var(--bg-recessed);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--ink-muted);
 }

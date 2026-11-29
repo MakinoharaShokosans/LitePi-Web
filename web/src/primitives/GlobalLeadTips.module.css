@@ -49,15 +49,16 @@
   border: none;
   border-radius: 5px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-micro);
   line-height: 1.25;
   white-space: nowrap;
   box-shadow: var(--shadow-hard-sm);
 }
 
 .shortcut {
-  padding: 0 4px;
+  padding: 0 5px;
   border: 1px solid var(--ink-inverse);
-  font-size: 9px;
+  /* The chip is the tag's own size: it reads as a key, not as a smaller footnote. */
+  font-size: var(--fs-micro);
   opacity: 0.85;
 }

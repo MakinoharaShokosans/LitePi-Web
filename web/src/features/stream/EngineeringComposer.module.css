@@ -63,7 +63,7 @@
 
 .attachmentName {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   color: var(--ink-secondary);
   white-space: nowrap;
   overflow: hidden;
@@ -93,7 +93,7 @@
   padding: 12px 14px 6px;
   resize: none;
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: var(--fs-body);
   line-height: 1.5;
   color: var(--ink-primary);
 }
@@ -101,7 +101,7 @@
 .textarea::placeholder {
   color: var(--ink-hint);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-label);
 }
 
 /* The demo transport cannot send: the field says so instead of swallowing keystrokes. */
@@ -132,7 +132,7 @@
 
 .mutedLabel {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--ink-muted);
 }
 
@@ -145,8 +145,8 @@
   border: 1px solid var(--line-hairline);
   border-radius: var(--radius-micro);
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.04em;
+  font-size: var(--fs-micro);
+  letter-spacing: 0.02em;
   color: var(--ink-hint);
   opacity: 0.75;
   cursor: default;
@@ -177,7 +177,7 @@
 
 .sendLabel {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   white-space: nowrap;
 }
 
@@ -206,7 +206,7 @@
   background: transparent;
   color: var(--ink-secondary);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   text-align: left;
   cursor: pointer;
 }
@@ -235,8 +235,8 @@
   gap: 14px;
   padding-top: 6px;
   font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.03em;
+  font-size: var(--fs-micro);
+  letter-spacing: 0.01em;
   color: var(--ink-hint);
 }
 
@@ -265,7 +265,7 @@
   padding: 6px 10px;
   border-radius: 6px;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--fs-label);
   color: var(--ink-secondary);
 }
 
@@ -281,6 +281,7 @@
 }
 
 .completionDesc {
+  /* Stays a step under the title it sits beside: at --fs-label the pair reads as one run. */
   font-size: 11px;
   color: var(--ink-muted);
 }
@@ -304,8 +305,8 @@
   background: transparent;
   color: var(--ink-secondary);
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.04em;
+  font-size: var(--fs-micro);
+  letter-spacing: 0.02em;
   cursor: pointer;
 }
 
@@ -318,7 +319,7 @@
   padding: 5px 10px 6px;
   border-top: 1px solid var(--line-hairline);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   color: var(--ink-muted);
 }
 
@@ -333,7 +334,7 @@
   background: var(--surface-sunken);
   color: var(--ink-secondary);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
 }
 
 .noticeDismiss {
@@ -363,7 +364,7 @@
 .fileChipHint {
   align-self: center;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   color: var(--ink-muted);
 }
 

@@ -55,8 +55,8 @@
 
 .headerText {
   font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
+  font-size: var(--fs-label);
+  letter-spacing: 0.04em;
   color: var(--ink-secondary);
 }
 
@@ -93,9 +93,9 @@
 .sectionTitle {
   margin: 0 0 2px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   color: var(--ink-muted);
 }
 
@@ -111,8 +111,8 @@
 .metricLabel {
   flex-shrink: 0;
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.06em;
+  font-size: var(--fs-micro);
+  letter-spacing: 0.04em;
   color: var(--ink-muted);
 }
 
@@ -121,7 +121,7 @@
   flex: 1;
   min-width: 0;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--ink-primary);
   text-align: right;
   word-break: break-all;
@@ -139,7 +139,7 @@
 
 .copyText {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   color: var(--ink-secondary);
   min-width: 0;
   overflow: hidden;
@@ -155,7 +155,7 @@
   background: transparent;
   color: var(--ink-muted);
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--fs-micro);
   cursor: pointer;
 }
 
@@ -225,20 +225,15 @@
     pointer-events: auto;
   }
 
-  /* 10px labels are unreadable at arm's length. */
+  /* At arm's length the labels take one step up over the drawer's own scale. */
   .metricLabel,
   .sectionTitle {
-    font-size: 11px;
+    font-size: var(--fs-label);
   }
 
-  .metricValue,
-  .copyText {
-    font-size: 12px;
-  }
-
+  /* Values already sit at --fs-label; only the copy button needs a finger's padding. */
   .copyButton {
     padding: 4px 9px;
-    font-size: 11px;
   }
 
   .header {
@@ -260,7 +255,7 @@
   height: 26px;
   padding: 0 8px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--ink-primary);
   background: var(--bg-recessed);
   border: 1px solid var(--line-hairline);
@@ -279,7 +274,7 @@
 .hint {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   line-height: 1.6;
   color: var(--ink-muted);
 }
@@ -300,7 +295,7 @@
   border-radius: 4px;
   color: var(--ink-secondary);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   text-align: left;
 }
 
@@ -383,23 +378,17 @@
   padding-top: 6px;
   border-top: 1px dashed var(--line-hairline);
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--fs-micro);
   color: var(--ink-muted);
 }
 
 @media (max-width: 1099px) {
+  /* Touch: 30px fields and rows. The type keeps the drawer's scale instead of shrinking. */
   .filterInput {
     height: 30px;
-    font-size: 12px;
   }
 
   .treeRow {
     height: 30px;
-    font-size: 12px;
-  }
-
-  .hint,
-  .filesFooter {
-    font-size: 11px;
   }
 }

@@ -13,7 +13,7 @@
   background: var(--bg-recessed);
   border-bottom: 1px solid var(--line-hairline);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   color: var(--ink-secondary);
 }
 
@@ -27,7 +27,7 @@
   background: transparent;
   color: var(--ink-primary);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   cursor: pointer;
 }
 
@@ -41,7 +41,7 @@
   background: var(--ink-primary);
   color: var(--ink-inverse);
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
 }
 
 .bar {
@@ -75,23 +75,23 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 20px;
+  height: 22px;
   padding: 0 7px;
   flex-shrink: 0;
   border: 1px solid var(--line-hairline);
   border-radius: 4px;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   color: var(--ink-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 180px;
+  max-width: 200px;
 }
 
 .titleText {
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--ink-primary);
   white-space: nowrap;
@@ -108,7 +108,7 @@
   border-radius: 6px;
   background: var(--bg-panel);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-label);
 }
 
 .center {
@@ -127,7 +127,7 @@
   border-radius: 6px;
   background: var(--bg-recessed);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   color: var(--ink-secondary);
 }
 
@@ -147,7 +147,7 @@
   border-radius: 6px;
   background: var(--bg-recessed);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   color: var(--ink-secondary);
   white-space: nowrap;
   cursor: pointer;
@@ -205,7 +205,7 @@
   border-bottom: 1px solid var(--state-danger);
   background: color-mix(in srgb, var(--state-danger) 10%, var(--bg-paper));
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   color: var(--ink-primary);
 }
 
@@ -214,8 +214,8 @@
   padding: 1px 5px;
   background: var(--state-danger);
   color: var(--ink-inverse);
-  font-size: 9px;
-  letter-spacing: 0.08em;
+  font-size: var(--fs-micro);
+  letter-spacing: 0.05em;
 }
 
 .offlineAction {
@@ -228,7 +228,7 @@
   background: transparent;
   color: var(--ink-primary);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   cursor: pointer;
 }
 
@@ -249,7 +249,7 @@
   background: color-mix(in srgb, var(--state-danger) 12%, transparent);
   color: var(--state-danger);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   cursor: pointer;
 }
 
@@ -270,7 +270,7 @@
   border: 1px solid var(--line-hairline);
   border-radius: 6px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   color: var(--ink-muted);
   white-space: nowrap;
 }
@@ -282,12 +282,12 @@
   gap: 4px;
   flex-shrink: 0;
   padding: 0 6px;
-  height: 20px;
+  height: 22px;
   border: 1px solid var(--state-warn);
   border-radius: 4px;
   color: var(--state-warn);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   white-space: nowrap;
 }
 
@@ -303,7 +303,7 @@
   border-radius: 6px;
   background: var(--bg-recessed);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   white-space: nowrap;
 }
 
@@ -378,7 +378,6 @@
   /* The run pill says what the abort button already says. */
   .statusPill {
     padding: 2px 7px;
-    font-size: 9.5px;
   }
 }
 

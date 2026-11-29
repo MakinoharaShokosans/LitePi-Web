@@ -71,7 +71,7 @@
   justify-content: space-between;
   gap: 10px;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   color: var(--ink-muted);
 }
 
@@ -82,7 +82,7 @@
   color: var(--ink-primary);
   border: none;
   border-radius: 10px;
-  font-size: 13.5px;
+  font-size: var(--fs-title);
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-word;
@@ -105,7 +105,7 @@
   margin-left: -6px;
   border-radius: 5px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--ink-muted);
   transition:
     background-color var(--duration-fast) var(--ease-mechanical),
@@ -128,7 +128,7 @@
 }
 
 .thinkingGlyph {
-  font-size: 10px;
+  font-size: var(--fs-micro);
 }
 
 .thinkingMeta {
@@ -139,7 +139,7 @@
   max-height: 220px;
   overflow-y: auto;
   font-family: var(--font-sans);
-  font-size: 12.5px;
+  font-size: var(--fs-body);
   line-height: 1.6;
   color: var(--ink-muted);
   white-space: pre-wrap;
@@ -152,7 +152,7 @@
   justify-content: center;
   padding: 4px 0;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   color: var(--ink-muted);
 }
 
@@ -170,7 +170,7 @@
   border-radius: 8px;
   background: var(--bg-recessed);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--fs-label);
   color: var(--ink-secondary);
 }
 
@@ -196,7 +196,7 @@
   background: var(--bg-panel);
   color: var(--ink-primary);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   box-shadow: var(--shadow-hard-sm);
   z-index: var(--z-sticky);
   transition: background-color var(--duration-fast) var(--ease-mechanical);
@@ -211,7 +211,6 @@
   .jumpBottomBtn {
     min-height: 36px;
     padding: 8px 16px;
-    font-size: 12px;
   }
 }
 
@@ -238,7 +237,7 @@
   border-bottom: 1px solid var(--line-hairline);
   background: var(--bg-recessed);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   color: var(--ink-secondary);
 }
 
@@ -247,8 +246,8 @@
   padding: 1px 5px;
   border: 1px solid var(--line-mid);
   border-radius: var(--radius-micro);
-  font-size: 9px;
-  letter-spacing: 0.08em;
+  font-size: var(--fs-micro);
+  letter-spacing: 0.06em;
   color: var(--ink-muted);
 }
 
@@ -262,14 +261,14 @@
 /* Older turns: the button is the page boundary, so it sits above the first turn. */
 .loadOlder {
   align-self: flex-start;
-  height: 24px;
+  height: 26px;
   padding: 0 10px;
   border: 1px solid var(--line-hairline);
   border-radius: 999px;
   background: var(--bg-panel);
   color: var(--ink-secondary);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
 }
 
 .loadOlder:hover:not(:disabled) {
@@ -283,7 +282,7 @@
 
 .loadOlderDone {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   color: var(--ink-faint);
 }
 
@@ -295,7 +294,7 @@
   border: none;
   background: transparent;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--ink-muted);
   align-self: flex-start;
 }
@@ -327,7 +326,7 @@
 
 .nodeRailRange {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: var(--fs-micro);
   color: var(--ink-faint);
   padding-right: 4px;
   margin-bottom: 2px;
@@ -410,7 +409,7 @@
   align-items: center;
   gap: 6px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   color: var(--ink-muted);
 }
 
@@ -420,7 +419,7 @@
 }
 
 .nodeTooltipSnippet {
-  font-size: 11.5px;
+  font-size: var(--fs-label);
   line-height: 1.4;
   color: var(--ink-secondary);
   display: -webkit-box;
@@ -449,7 +448,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--ink-secondary);
 }
 
@@ -459,7 +458,7 @@
   border-radius: 6px;
   background: var(--bg-recessed);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-code);
   line-height: 1.5;
   color: var(--ink-primary);
   white-space: pre-wrap;
@@ -484,8 +483,8 @@
 
 .viewLabel {
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.04em;
+  font-size: var(--fs-micro);
+  letter-spacing: 0.02em;
   color: var(--ink-hint);
 }
 
@@ -507,7 +506,7 @@
   background: transparent;
   color: var(--ink-hint);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.02em;
   cursor: pointer;
 }
@@ -539,7 +538,7 @@
   border: 1px dashed var(--line-mid);
   border-radius: var(--radius-micro);
   background: var(--bg-recessed);
-  font-size: 12px;
+  font-size: var(--fs-label);
   color: var(--ink-secondary);
 }
 
@@ -547,13 +546,13 @@
   padding: 0 5px;
   border: 1px solid var(--line-mid);
   border-radius: var(--radius-micro);
-  font-size: 9.5px;
+  font-size: var(--fs-micro);
   color: var(--state-warn);
 }
 
 .bashExit {
   font-variant-numeric: tabular-nums;
-  font-size: 9.5px;
+  font-size: var(--fs-micro);
   color: var(--ink-muted);
 }
 

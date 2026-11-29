@@ -18,7 +18,7 @@
   padding: 4px 6px 4px 8px;
   text-align: left;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--ink-secondary);
   border-radius: 0 6px 6px 0;
   transition: background-color var(--duration-fast) var(--ease-mechanical);
@@ -69,7 +69,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--ink-hint);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
 }
 
 .right {

@@ -30,6 +30,16 @@ interface Defaults {
 
 const EMPTY: Defaults = { provider: "", model: "", thinking: "" };
 
+/**
+ * A stored value that the running bridge does not offer — no pi process means no model
+ * list at all — still has to be shown. A select whose value has no matching option silently
+ * displays the first one, which would say "unset" about a file that says otherwise.
+ */
+function StoredOption({ value, known }: { value: string; known: boolean }) {
+	if (value === "" || known) return null;
+	return <option value={value}>{`${value}（当前列表里没有）`}</option>;
+}
+
 /** A settings value may be a number or a list; this section only ever reads strings. */
 function textOf(values: Record<string, unknown>, key: string): string {
 	const raw = values[key];
@@ -149,6 +159,7 @@ export function EndpointsSection() {
 						}}
 					>
 						<option value="">（不指定）</option>
+						<StoredOption value={draft.provider} known={providers.includes(draft.provider)} />
 						{providers.map((provider) => (
 							<option key={provider} value={provider}>
 								{provider}
@@ -171,6 +182,10 @@ export function EndpointsSection() {
 						onChange={(event) => setDraft((current) => ({ ...current, model: event.target.value }))}
 					>
 						<option value="">（不指定）</option>
+						<StoredOption
+							value={draft.model}
+							known={models.some((model) => model.id === draft.model)}
+						/>
 						{models.map((model) => (
 							<option key={`${model.provider}/${model.id}`} value={model.id}>
 								{draft.provider === "" ? `${model.provider} / ${model.name}` : model.name}
@@ -191,6 +206,7 @@ export function EndpointsSection() {
 						onChange={(event) => setDraft((current) => ({ ...current, thinking: event.target.value }))}
 					>
 						<option value="">（不指定）</option>
+						<StoredOption value={draft.thinking} known={state.thinkingLevels.some((level) => level === draft.thinking)} />
 						{state.thinkingLevels.map((level) => (
 							<option key={level} value={level}>
 								{level}

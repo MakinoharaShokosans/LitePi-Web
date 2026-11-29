@@ -6,7 +6,7 @@
   gap: 8px;
   min-width: 0;
   padding: 14px 16px;
-  font-size: 12px;
+  font-size: var(--fs-label);
   color: var(--ink-secondary);
 }
 
@@ -26,7 +26,7 @@
   border-radius: var(--radius-micro);
   background: var(--bg-recessed);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   line-height: 1.45;
   color: var(--ink-secondary);
   overflow-wrap: anywhere;
@@ -41,7 +41,7 @@
   border-radius: var(--radius-micro);
   background: none;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   color: var(--ink-secondary);
 }
 
@@ -72,14 +72,14 @@
   display: inline-flex;
   align-items: center;
   max-width: 160px;
-  height: 20px;
+  height: 22px;
   padding: 0 7px;
   overflow: hidden;
   border: 1px solid var(--line-hairline);
   border-radius: var(--radius-micro);
   background: none;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--ink-muted);
@@ -96,7 +96,7 @@
   margin: 0;
   padding-left: 9px;
   border-left: 2px solid var(--state-warn);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   line-height: 1.5;
   color: var(--ink-secondary);
 }
@@ -117,7 +117,7 @@
   border-radius: var(--radius-micro);
   background: var(--bg-paper);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--fs-label);
   color: var(--ink-primary);
 }
 
@@ -133,7 +133,7 @@
   flex-shrink: 0;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   color: var(--ink-muted);
 }
 
@@ -143,7 +143,7 @@
   gap: 5px;
   flex-shrink: 0;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   color: var(--ink-muted);
   cursor: pointer;
   user-select: none;
@@ -181,7 +181,7 @@
   border-radius: var(--radius-micro);
   background: none;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--fs-label);
   text-align: left;
   color: var(--ink-secondary);
 }
@@ -216,15 +216,15 @@
 
 .hiddenTag {
   flex-shrink: 0;
-  font-size: 9px;
-  letter-spacing: 0.04em;
+  font-size: var(--fs-micro);
+  letter-spacing: 0.02em;
   color: var(--ink-faint);
 }
 
 .note {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   line-height: 1.5;
   color: var(--ink-hint);
 }
@@ -233,14 +233,14 @@
   margin: 12px 0;
   text-align: center;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--ink-faint);
 }
 
 .errorText {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   line-height: 1.5;
   color: var(--ink-secondary);
 }
@@ -260,7 +260,7 @@
   border-radius: var(--radius-micro);
   background: var(--ink-primary);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--ink-inverse);
 }
 

@@ -37,28 +37,28 @@
   background: var(--ink-primary);
   color: var(--ink-inverse);
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.06em;
+  font-size: var(--fs-micro);
+  letter-spacing: 0.03em;
 }
 
 .title {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--fs-body);
   font-weight: 600;
   letter-spacing: 0.02em;
 }
 
 .lead {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-label);
   line-height: 1.6;
   color: var(--ink-secondary);
 }
 
 .lead code {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-code);
   padding: 0 3px;
   background: var(--bg-recessed);
 }
@@ -71,8 +71,8 @@
 
 .fieldLabel {
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.06em;
+  font-size: var(--fs-micro);
+  letter-spacing: 0.03em;
   color: var(--ink-hint);
 }
 
@@ -101,7 +101,7 @@
   min-width: 0;
   height: 100%;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--fs-body);
   color: var(--ink-primary);
 }
 
@@ -110,7 +110,7 @@
   align-items: center;
   gap: 6px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--ink-secondary);
   cursor: pointer;
   user-select: none;
@@ -131,7 +131,7 @@
   border-left: 2px solid var(--state-danger);
   background: var(--bg-recessed);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--ink-primary);
   animation: eng-micro-shake 180ms var(--ease-mechanical);
 }
@@ -146,7 +146,7 @@
   border: 1px solid var(--state-danger);
   border-radius: 50%;
   color: var(--state-danger);
-  font-size: 9px;
+  font-size: var(--fs-micro);
 }
 
 .submit {
@@ -157,7 +157,7 @@
   background: var(--ink-primary);
   color: var(--ink-inverse);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-label);
   letter-spacing: 0.06em;
 }
 
@@ -172,7 +172,7 @@
 .warn {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   line-height: 1.6;
   color: var(--ink-hint);
 }
@@ -183,7 +183,7 @@
   align-items: center;
   gap: 8px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   letter-spacing: 0.04em;
   color: var(--ink-muted);
   animation: eng-two-stroke-in var(--duration-blueprint) var(--ease-mechanical) both;
