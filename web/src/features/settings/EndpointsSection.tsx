@@ -8,8 +8,9 @@
  * second one that would drift.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SettingsSnapshot } from "../../api/types.ts";
+import { SaveButton } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
 import { ProvidersPanel } from "../providers/ProvidersPanel.tsx";
 import styles from "./SettingsDialog.module.css";
@@ -43,6 +44,9 @@ export function EndpointsSection() {
 	const [error, setError] = useState<string | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
+	/** The button's check mark is a moment, not a state: the truth is `dirty` right after. */
+	const [justSaved, setJustSaved] = useState(false);
+	const savedTimerRef = useRef<number | null>(null);
 
 	const load = useCallback(async () => {
 		try {
@@ -65,6 +69,13 @@ export function EndpointsSection() {
 	useEffect(() => {
 		void load();
 	}, [load]);
+
+	useEffect(
+		() => () => {
+			if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current);
+		},
+		[],
+	);
 
 	/** One row per provider the picker offers, in the order the picker shows them. */
 	const providers = useMemo(() => {
@@ -102,6 +113,9 @@ export function EndpointsSection() {
 			};
 			setSaved(written);
 			setDraft(written);
+			setJustSaved(true);
+			if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current);
+			savedTimerRef.current = window.setTimeout(() => setJustSaved(false), 1400);
 			setNotice("已写入 settings.json；pi 下次启动时生效（在上面的供应商面板里可以现在重载）。");
 			setError(null);
 		} catch (failure) {
@@ -201,9 +215,15 @@ export function EndpointsSection() {
 						>
 							放弃改动
 						</button>
-						<button type="button" className={styles.primaryButton} disabled={!dirty || busy} onClick={() => void save()}>
-							{busy ? "写入中…" : "保存"}
-						</button>
+						<SaveButton
+							dirty={dirty}
+							busy={busy}
+							saved={justSaved}
+							onSave={() => {
+								setJustSaved(false);
+								void save();
+							}}
+						/>
 					</div>
 				</div>
 			</section>

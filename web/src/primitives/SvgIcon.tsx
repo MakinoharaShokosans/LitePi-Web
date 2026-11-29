@@ -38,7 +38,8 @@ export type SvgIconName =
   | "plug"
   | "chip"
   | "queue"
-  | "image";
+  | "image"
+  | "save";
 
 export interface SvgIconProps {
   name: SvgIconName;
@@ -354,6 +355,14 @@ function renderIconPaths(name: SvgIconName) {
           <rect x="4" y="5" width="16" height="14" />
           <circle cx="9" cy="10" r="1.5" />
           <polyline points="5 17 11 12 15 15 17 13 20 16" />
+        </>
+      );
+    case "save":
+      return (
+        <>
+          <path d="M12 3.5v10" />
+          <polyline points="7.5 9.5 12 14 16.5 9.5" />
+          <path d="M4.5 15.5v4.5h15v-4.5" />
         </>
       );
     case "note":

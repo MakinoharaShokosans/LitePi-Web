@@ -1,0 +1,147 @@
+/* The save glyph is two path groups on SvgIcon's 24-unit grid — the three strokes of the
+   `save` glyph, and a check that draws on over them — sharing one 1.4s timeline, so the
+   arrow has always retracted by the time the check is whole. One gesture, not two.
+
+   The button's face belongs to `.eng-icon-btn`: border, radius, hover tone, the emphasis
+   fill that `data-active="true"` turns on and the veil a disabled button wears. This
+   module only adds what the five states need beyond that. */
+
+.button {
+  /* In a save bar the action stays its own size: the label beside it takes the slack. */
+  flex-shrink: 0;
+}
+
+/* Nothing to write: the glyph steps back so the bar's own state line carries the message. */
+.button[data-state="clean"] {
+  color: var(--ink-faint);
+}
+
+/* A write in flight: the tray the arrow points into breathes, 1.8s a cycle. Rotating the
+   glyph instead would read as the sidebar's spinner ring, and this console has exactly one
+   spinner — it means "a turn is running", not "a file is being written". */
+.button[data-state="busy"] {
+  cursor: progress;
+}
+
+.button[data-state="busy"] .tray {
+  animation: save-tray-breathe 1800ms ease-in-out infinite;
+}
+
+/* The pulse is the entire signal; the base disabled veil would dim it to a rumour. */
+.button[data-state="busy"]:disabled {
+  opacity: 1;
+}
+
+@keyframes save-tray-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+
+/* A write landed. 14% of 1400ms retracts the save strokes while the check draws on, 86%
+   (1204ms) ends the hold, and the last 196ms puts the save glyph back. Nothing scales and
+   nothing bounces: the only thing that moves is ink.
+
+   The dash budgets are deliberately longer than the strokes they hide — 40 units covers
+   the longest one (the 24-unit tray), 24 covers the 23.35-unit check — so offset 0 is a
+   solid stroke and offset = budget is nothing at all. */
+.button[data-state="saved"] .saveGlyph {
+  animation: save-glyph-cycle 1400ms var(--ease-draw) both;
+}
+
+.button[data-state="saved"] .checkGlyph {
+  animation: check-glyph-cycle 1400ms var(--ease-draw) both;
+}
+
+@keyframes save-glyph-cycle {
+  0% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  14% {
+    stroke-dashoffset: 40;
+    opacity: 0;
+  }
+  86% {
+    stroke-dashoffset: 40;
+    opacity: 0;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes check-glyph-cycle {
+  0% {
+    stroke-dashoffset: 24;
+    opacity: 1;
+  }
+  14% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  86% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+.saveGlyph {
+  stroke-dasharray: 40;
+  stroke-dashoffset: 0;
+}
+
+.checkGlyph {
+  opacity: 0;
+  stroke-dasharray: 24;
+  stroke-dashoffset: 0;
+}
+
+/* Reduced motion: no drawing and no breathing, but the same window. The check is simply
+   there for 1.2s and the save glyph is back the moment that ends — the state change still
+   reads, it just does not move.
+
+   This block is required rather than decorative: the global reduced-motion rule compresses
+   every animation to 1ms, which would run the whole 1.4s timeline inside a single frame and
+   show no check at all. Both holds deliberately carry no fill mode, so when they end the
+   glyphs fall back to their base opacity — which is exactly the settled face. */
+@media (prefers-reduced-motion: reduce) {
+  .button[data-state="busy"] .tray {
+    animation: none;
+  }
+
+  .button[data-state="saved"] .saveGlyph {
+    animation: save-glyph-yield 1200ms;
+  }
+
+  .button[data-state="saved"] .checkGlyph {
+    animation: check-glyph-show 1200ms;
+  }
+}
+
+@keyframes save-glyph-yield {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes check-glyph-show {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+  }
+}
