@@ -58,9 +58,12 @@ export function GlobalLeadTipsProvider({ children }: { children: ReactNode }) {
     (el: HTMLElement, label: string, shortcut?: string) => {
       clearHideTimer();
       clearDwellTimer();
-      // Inside a dialog the bubble covers the field the pointer is on its way to, which is
-      // the one place a hint costs more than it tells. Dialog controls are labelled text.
+      // Two places where a bubble costs more than it tells. Inside a dialog it covers the
+      // field the pointer is on its way to, and dialog controls are labelled text anyway.
+      // In a marked region — the composer, whose buttons sit under the thing you type in —
+      // it covers the box itself: a hint drawn on top of the input is an obstruction.
       if (el.closest('[role="dialog"]') !== null) return;
+      if (el.closest("[data-lead-tip='off']") !== null) return;
       const rect = el.getBoundingClientRect();
       setTip({ label, shortcut, rect });
       dwellTimerRef.current = window.setTimeout(() => {

@@ -402,7 +402,10 @@ export function EngineeringComposer() {
 	}));
 
 	return (
-		<div className={styles.composerWrap}>
+		// No lead tips in here: the toolbar sits under the field, so every bubble the
+		// buttons raise would be drawn across the line the operator is typing. The buttons
+		// keep the same words as aria-labels, and the row under the box spells the keys out.
+		<div className={styles.composerWrap} data-lead-tip="off">
 			{mentionCandidates.length > 0 ? (
 				<div className={styles.completionPopover} role="listbox" aria-label="文件补全">
 					{mentionCandidates.map((candidate, index) => (

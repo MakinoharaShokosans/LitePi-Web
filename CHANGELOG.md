@@ -47,8 +47,11 @@ All notable changes are listed here. The format follows
 - **A save button that draws its own check.** The default-model pane saves through an icon
   button: the save glyph retracts and a check draws on for 1.2s, and the whole thing holds
   still under `prefers-reduced-motion`.
-- **Lead tips stay out of dialogs.** A bubble anchored to a button inside a dialog landed on
-  the field under the pointer, which is the one place a hint costs more than it tells.
+- **Lead tips stay off the text you are typing.** A bubble anchored to a button inside a
+  dialog landed on the field under the pointer, and the composer's toolbar sits under the
+  field, so every one of its six hints was drawn across the line being typed. Tips are
+  suppressed in dialogs and in any region marked `data-lead-tip="off"` — the composer is
+  one; its buttons keep the same words as `aria-label`s.
 - **添加项目 browses the bridge's filesystem.** The dialog opens a directory browser — home,
   `..` through 上级, a filter, and one chip per root — instead of asking for a typed path. The
   listing is produced by the bridge, which knows its own separators: Fedora gets `/`, the

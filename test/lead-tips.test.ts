@@ -22,9 +22,17 @@ function Button() {
 
 let unmount: (() => void) | null = null;
 
-function mount(): HTMLButtonElement {
+/**
+ * `zone` wraps the button in the kind of container the tip refuses to draw in: a dialog, or
+ * a region that opted out because a bubble there would cover the thing you type in.
+ */
+function mount(zone?: { role?: string; leadTip?: string }): HTMLButtonElement {
 	const host = document.createElement("div");
-	document.body.append(host);
+	const wrapper = document.createElement("div");
+	if (zone?.role !== undefined) wrapper.setAttribute("role", zone.role);
+	if (zone?.leadTip !== undefined) wrapper.setAttribute("data-lead-tip", zone.leadTip);
+	wrapper.append(host);
+	document.body.append(wrapper);
 	const root = createRoot(host);
 	act(() => {
 		root.render(createElement(GlobalLeadTipsProvider, null, createElement(Button)));
@@ -92,5 +100,17 @@ describe("a lead tip", () => {
 		const button = mount();
 		hover(button);
 		expect(tipText()).toContain("Ctrl+N");
+	});
+
+	it("is not drawn inside a dialog", () => {
+		const button = mount({ role: "dialog" });
+		hover(button);
+		expect(tipText()).toBeNull();
+	});
+
+	it("is not drawn inside a region that opted out, such as the composer", () => {
+		const button = mount({ leadTip: "off" });
+		hover(button);
+		expect(tipText()).toBeNull();
 	});
 });
