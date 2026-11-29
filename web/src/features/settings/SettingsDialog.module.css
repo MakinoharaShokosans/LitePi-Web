@@ -53,6 +53,9 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  /* The save bar is sticky inside this column: reserve the room it covers, or the last
+     row's hint scrolls under it and reads as cut off. */
+  padding-bottom: 44px;
 }
 
 .group {
@@ -459,9 +462,22 @@
 }
 
 @media (max-width: 560px) {
+  /* A grid row has five cells and a phone has room for two, so the row becomes a line:
+     the name takes the width, and the size, 查看 and 复制路径 share the next line. */
   .fileRow {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    row-gap: 2px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    row-gap: 4px;
+  }
+
+  .fileName {
+    flex: 1 1 100%;
+  }
+
+  .fileMeta {
+    margin-right: auto;
   }
 
   .fileWhen {

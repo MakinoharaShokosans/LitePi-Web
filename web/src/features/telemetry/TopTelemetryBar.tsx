@@ -160,6 +160,7 @@ export function TopTelemetryBar() {
 						{/* Written to disk but not loaded by the running process: amber, not silent. */}
 						{state.configStale ? <span className={styles.staleDot} title="配置待生效" /> : null}
 					</button>
+					{/* The tip carries the name: on a phone the label collapses to the glyph. */}
 					<button
 						type="button"
 						className={styles.providersEntry}
