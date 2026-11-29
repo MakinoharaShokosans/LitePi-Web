@@ -54,7 +54,9 @@ export function SettingsDialog() {
 			title="设置"
 			codeTag="SETTINGS"
 			maxWidth={1040}
-			minHeight={520}
+			// One size for all seven panes: the rail is the navigation, and a dialog that
+			// re-measures itself on every click moves the next row out from under the pointer.
+			height={720}
 		>
 			<div className={styles.shell}>
 				<nav className={styles.rail} aria-label="设置分区">

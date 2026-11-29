@@ -25,6 +25,13 @@
   animation: eng-blueprint-open var(--duration-blueprint) var(--ease-mechanical) both;
 }
 
+/* The dialog is focused on open so the keyboard is inside it, but a ring around the
+   entire sheet is not an affordance: every control in here draws its own. */
+.dialog:focus,
+.dialog:focus-visible {
+  outline: none;
+}
+
 .header {
   display: flex;
   align-items: center;

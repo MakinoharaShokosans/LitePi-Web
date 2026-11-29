@@ -13,6 +13,12 @@ export interface BlueprintModalProps {
   maxWidth?: number;
   /** Height floor, so a short form does not open as a wide letterbox. */
   minHeight?: number;
+  /**
+   * A height to hold, rather than one to grow from. Settings switches panes of very
+   * different lengths; a dialog that resizes on every click moves the rail under the
+   * pointer that is clicking it.
+   */
+  height?: number;
   children: ReactNode;
   footer?: ReactNode;
 }
@@ -24,6 +30,7 @@ export function BlueprintModal({
   codeTag = "BLUEPRINT",
   maxWidth = 780,
   minHeight,
+  height,
   children,
   footer,
 }: BlueprintModalProps) {
@@ -82,7 +89,11 @@ export function BlueprintModal({
         tabIndex={-1}
         className={styles.dialog}
         onKeyDown={onKeyDown}
-        style={{ maxWidth: `${maxWidth}px`, ...(minHeight === undefined ? {} : { minHeight: `${minHeight}px` }) }}
+        style={{
+          maxWidth: `${maxWidth}px`,
+          ...(minHeight === undefined ? {} : { minHeight: `${minHeight}px` }),
+          ...(height === undefined ? {} : { height: `min(${height}px, calc(100dvh - 40px))` }),
+        }}
       >
         <div className={styles.header}>
           <div className={styles.titleGroup}>

@@ -58,6 +58,9 @@ export function GlobalLeadTipsProvider({ children }: { children: ReactNode }) {
     (el: HTMLElement, label: string, shortcut?: string) => {
       clearHideTimer();
       clearDwellTimer();
+      // Inside a dialog the bubble covers the field the pointer is on its way to, which is
+      // the one place a hint costs more than it tells. Dialog controls are labelled text.
+      if (el.closest('[role="dialog"]') !== null) return;
       const rect = el.getBoundingClientRect();
       setTip({ label, shortcut, rect });
       dwellTimerRef.current = window.setTimeout(() => {
