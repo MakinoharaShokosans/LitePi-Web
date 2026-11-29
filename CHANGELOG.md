@@ -24,6 +24,21 @@ All notable changes are listed here. The format follows
 
 ### Changed
 
+- **pnpm is the package manager.** `pnpm-lock.yaml` is the only lockfile; `packageManager`
+  pins the version and CI installs with `--frozen-lockfile`, so a lockfile that disagrees
+  with `package.json` fails instead of being silently regenerated.
+- **`pnpm dev` starts both halves.** `vite` alone proxies `/api` to a bridge it does not
+  start, so every request came back `ECONNREFUSED` and the console looked broken rather
+  than unstarted. The script reuses a bridge that already answers, starts both otherwise,
+  and stops the other half if either one exits.
+- **The dev proxy can POST.** `Origin` (the Vite port) and `Host` (the bridge's) disagree
+  behind a proxy, so the request guard refused every POST in `pnpm dev` — logins and the
+  first session open included — while GETs worked. `LITEPI_ALLOW_ORIGINS` names the dev
+  origin; the Host check still applies.
+- **A busy port says so.** `EADDRINUSE` is now a one-line message naming the host, port and
+  `LITEPI_PORT` escape hatch instead of Node's unhandled `error` event stack trace.
+
+
 - `litepi.config.json` that is not valid JSON is now fatal: the bridge refuses to start and
   says why, instead of running on defaults that may differ in every field. A value it cannot
   use is still ignored, but with a warning that names the key, and an unknown key is reported
@@ -54,4 +69,4 @@ First public release.
 - Cascade project deletion, "stop all", and a background-session panel.
 - `bin/litepi-web` launcher, `litepi.config.json` with environment overrides, and a demo
   transport so the UI stays explorable with no bridge.
-- 300+ tests; `npm run check` also verifies the generated provider catalog is current.
+- 300+ tests; `pnpm run check` also verifies the generated provider catalog is current.

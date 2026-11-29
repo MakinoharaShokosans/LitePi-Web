@@ -6,5 +6,6 @@
 	},
 	"session": {
 		"idleTimeoutMs": 3600000
-	}
+	},
+	"allowOrigins": []
 }

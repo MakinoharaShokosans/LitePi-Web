@@ -240,6 +240,7 @@ function contextOf(bench: Bench, pool: SessionPool = bench.pool): api.BridgeCont
 			agentDir: bench.agentDir,
 			piBin: process.execPath,
 			piArgs: [FAKE_PI],
+			allowOrigins: [],
 			webRoot: bench.root,
 			stateFile: join(bench.root, "state.json"),
 			cwdFromEnv: false,

@@ -21,10 +21,10 @@ internals.
 ## Setup
 
 ```bash
-npm install
+pnpm install
 cp litepi.config.example.json litepi.config.json   # optional
-npm run dev:server &   # bridge on :4319
-npm run dev            # Vite on :5174, proxies /api
+pnpm dev:server &   # bridge on :4319
+pnpm dev               # Vite on :5174, proxies /api
 ```
 
 Without a bridge the UI falls back to an in-browser demo transport, which is enough for
@@ -33,9 +33,9 @@ layout work and for screenshots.
 ## Before you open a pull request
 
 ```bash
-npm run typecheck   # tsc --noEmit
-npm test            # vitest; please add a test for the behaviour you changed
-npm run build       # the bridge serves dist/web
+pnpm run typecheck   # tsc --noEmit
+pnpm test           # vitest; please add a test for the behaviour you changed
+pnpm run build      # the bridge serves dist/web
 ```
 
 - **Behaviour changes need a test.** The suite is 300+ tests and it is the only reason a

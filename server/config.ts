@@ -32,6 +32,8 @@ export interface BridgeConfig {
 	startupOpenSession: boolean;
 	/** Idle milliseconds before a session's pi process is stopped; 0 never reclaims. */
 	idleTimeoutMs: number;
+	/** Origins allowed besides the bridge's own — a development proxy, normally empty. */
+	allowOrigins: string[];
 }
 
 /** The values the file may set; everything else comes from the environment. */
@@ -41,6 +43,7 @@ interface BridgeFile {
 	password?: string;
 	startup?: { openSession?: boolean };
 	session?: { idleTimeoutMs?: number };
+	allowOrigins?: string[];
 }
 
 const DEFAULT_PORT = 4319;
@@ -63,6 +66,26 @@ export interface BridgeFileRead {
 const FILE_KEYS = new Set(["host", "port", "password", "startup", "session"]);
 const STARTUP_KEYS = new Set(["openSession"]);
 const SESSION_KEYS = new Set(["idleTimeoutMs"]);
+
+/**
+ * Origins, normalized the way a browser writes them, or `null` for an entry that is not one.
+ * The comparison in the request guard is against `URL.origin`, so `http://x:5174/` and
+ * `http://x:5174` have to mean the same thing here too.
+ */
+function parseOrigins(values: readonly string[]): { origins: string[]; bad: string[] } {
+	const origins: string[] = [];
+	const bad: string[] = [];
+	for (const value of values) {
+		try {
+			const url = new URL(value.trim());
+			if (url.origin === "null" || !/^https?:$/.test(url.protocol)) bad.push(value);
+			else origins.push(url.origin);
+		} catch {
+			bad.push(value);
+		}
+	}
+	return { origins: [...new Set(origins)], bad };
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -125,6 +148,20 @@ export function readBridgeFileDetailed(path: string = DEFAULT_CONFIG_PATH): Brid
 		}
 	}
 
+	const allowRaw = parsed.allowOrigins;
+	let allowOrigins: string[] | undefined;
+	if (allowRaw !== undefined) {
+		if (!Array.isArray(allowRaw) || !allowRaw.every((entry) => typeof entry === "string")) {
+			notes.push('ignored "allowOrigins": expected an array of origins such as ["http://127.0.0.1:5174"]');
+		} else {
+			const parsedOrigins = parseOrigins(allowRaw);
+			for (const entry of parsedOrigins.bad) {
+				notes.push(`ignored "allowOrigins" entry ${JSON.stringify(entry)}: expected an http(s) origin`);
+			}
+			allowOrigins = parsedOrigins.origins;
+		}
+	}
+
 	const sessionRaw = parsed.session;
 	const session = isRecord(sessionRaw) ? sessionRaw : undefined;
 	if (sessionRaw !== undefined && session === undefined) {
@@ -151,6 +188,7 @@ export function readBridgeFileDetailed(path: string = DEFAULT_CONFIG_PATH): Brid
 			...(session !== undefined && typeof session.idleTimeoutMs === "number" && session.idleTimeoutMs >= 0
 				? { session: { idleTimeoutMs: session.idleTimeoutMs } }
 				: {}),
+			...(allowOrigins !== undefined ? { allowOrigins } : {}),
 		},
 		notes,
 	};
@@ -211,5 +249,11 @@ export function loadConfig(
 		startupOpenSession: env.LITEPI_STARTUP_OPEN === "1" || file.startup?.openSession === true,
 		idleTimeoutMs:
 			Number.isFinite(idleTimeoutMs) && idleTimeoutMs >= 0 ? idleTimeoutMs : (file.session?.idleTimeoutMs ?? 3_600_000),
+		// The environment wins as a whole, the way the other settings work: one place to look.
+		allowOrigins: parseOrigins(
+			env.LITEPI_ALLOW_ORIGINS !== undefined
+				? env.LITEPI_ALLOW_ORIGINS.split(",").filter((entry) => entry.trim().length > 0)
+				: (file.allowOrigins ?? []),
+		).origins,
 	};
 }

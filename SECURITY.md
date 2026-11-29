@@ -37,6 +37,7 @@ Out of scope:
 | `startup.openSession` | off | starting the bridge spawns no agent |
 | session idle timeout | 1 hour | a forgotten process stops itself |
 | `auth-secret` | `0600`, regenerated when shorter than 32 characters | the cookie's HMAC key: readable by another local user, it forges a session |
+| `allowOrigins` | empty | extra origins that may POST to the bridge; only a dev proxy needs it, and it widens nothing else — the Host check still runs |
 
 `/api/health`, `/api/auth` and `/api/auth/status` are the only endpoints reachable without
 the cookie, and `/api/health` answers `{"ok":true}` and nothing else — no version, no

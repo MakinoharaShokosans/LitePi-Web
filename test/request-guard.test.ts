@@ -61,6 +61,33 @@ describe("requestRefusal", () => {
 		expect(requestRefusal({ host: "127.0.0.1:4319", origin: "http://127.0.0.1:4319" }, loopback)).toBeNull();
 	});
 
+	it("serves an allowlisted origin, which is how a dev proxy reaches the bridge", () => {
+		// The page is on :5174 and its POSTs arrive here through the proxy with that Origin
+		// while Host is the bridge's own: the equality check alone would refuse them.
+		const allow = ["http://127.0.0.1:5174"];
+		expect(requestRefusal({ host: "127.0.0.1:4319", origin: "http://127.0.0.1:5174" }, loopback, allow)).toBeNull();
+	});
+
+	it("keeps refusing an origin that is not allowlisted", () => {
+		const allow = ["http://127.0.0.1:5174"];
+		expect(
+			requestRefusal({ host: "127.0.0.1:4319", origin: "http://127.0.0.1:5175" }, loopback, allow),
+		).toContain("cross-origin");
+		expect(requestRefusal({ host: "127.0.0.1:4319", origin: "https://evil.com" }, loopback, allow)).toContain(
+			"cross-origin",
+		);
+	});
+
+	it("still checks Host when an origin is allowlisted", () => {
+		// The allowlist widens which page may talk, never which address answers: a rebound
+		// name would still be refused by the Host comparison below it.
+		expect(
+			requestRefusal({ host: "evil.com:4319", origin: "http://127.0.0.1:5174" }, loopback, [
+				"http://127.0.0.1:5174",
+			]),
+		).toContain("Host evil.com:4319");
+	});
+
 	it("serves requests without an Origin, which a script sends", () => {
 		expect(requestRefusal({ host: "127.0.0.1:4319" }, loopback)).toBeNull();
 	});

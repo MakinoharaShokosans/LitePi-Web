@@ -17,6 +17,17 @@ export interface BridgeBinding {
 	port: number;
 }
 
+/**
+ * Origins allowed to talk to this bridge besides the ones that equal its own Host.
+ *
+ * A development proxy is the case: the page is served by Vite on :5174 and `/api` is
+ * forwarded to the bridge, so every POST carries `Origin: http://127.0.0.1:5174` while
+ * `Host` is the bridge's own — a mismatch the equality check would refuse, which shows up
+ * as the console's first action (`POST /api/session/open`) failing with 403 while every
+ * GET works. An empty list is the normal case.
+ */
+export type AllowedOrigins = readonly string[];
+
 /** Bound to every interface: which addresses reach it is not knowable before a request. */
 function wildcardBind(binding: BridgeBinding): boolean {
 	return binding.host === "0.0.0.0" || binding.host === "::";
@@ -33,16 +44,29 @@ function ownHosts(binding: BridgeBinding): Set<string> {
  * Requests without an Origin are allowed: curl and scripts are not subject to a
  * browser's ambient authority, so there is no other site to protect them from.
  */
-export function requestRefusal(headers: IncomingHttpHeaders, binding: BridgeBinding): string | null {
+export function requestRefusal(
+	headers: IncomingHttpHeaders,
+	binding: BridgeBinding,
+	allowOrigins: AllowedOrigins = [],
+): string | null {
 	const origin = headers.origin;
 	if (origin !== undefined) {
 		let originHost: string | null;
+		let normalized: string | null;
 		try {
-			originHost = new URL(origin).host;
+			const url = new URL(origin);
+			originHost = url.host;
+			normalized = url.origin;
 		} catch {
 			originHost = null;
+			normalized = null;
 		}
-		if (originHost === null || originHost !== headers.host) return "cross-origin requests are refused";
+		// An allowlisted origin is an explicit decision by the operator; the Host check below
+		// still has to pass for a loopback bind, so this cannot be an open door.
+		const allowed = normalized !== null && allowOrigins.includes(normalized);
+		if (!allowed && (originHost === null || originHost !== headers.host)) {
+			return "cross-origin requests are refused";
+		}
 	}
 
 	// A wildcard bind accepts the machine's every address, so there is no name to compare

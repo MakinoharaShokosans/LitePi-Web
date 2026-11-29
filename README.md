@@ -42,18 +42,20 @@ pi's agent directory, not in this app.
 ## Run
 
 ```bash
-npm install                                       # from the repo root
+pnpm install                                       # from the repo root; pnpm is the package
+                                                   # manager (pnpm-lock.yaml, packageManager)
 cp litepi.config.example.json litepi.config.json   # optional: the defaults already work
-npm run build                                     # dist/web
-npm start                                         # bridge + built UI on http://127.0.0.1:4319
+pnpm run build                                     # dist/web
+pnpm start                                         # bridge + built UI on http://127.0.0.1:4319
 ./bin/litepi-web doctor                           # startup check, report only, starts nothing
 ```
 
-`litepi.config.json` next to this file holds `host`, `port`, `password` and two behaviour
-switches (`startup.openSession`, `session.idleTimeoutMs`). The example ships loopback-only
+`litepi.config.json` next to this file holds `host`, `port`, `password` and three behaviour
+switches (`startup.openSession`, `session.idleTimeoutMs`, `allowOrigins` — an origin list
+only a development proxy needs). The example ships loopback-only
 and without a password; the file itself is gitignored, because once it holds a password it
 is a secret. An environment variable still wins for a one-off run:
-`LITEPI_HOST=0.0.0.0 LITEPI_PASSWORD=... npm start` exposes it to the network with a gate.
+`LITEPI_HOST=0.0.0.0 LITEPI_PASSWORD=... pnpm start` exposes it to the network with a gate.
 
 `./bin/litepi-web` is the launcher: a POSIX `sh` script that resolves its own path (through
 symlinks), reads `port` from `litepi.config.json`, probes `/api/health` so that starting it
@@ -80,18 +82,29 @@ other `/api/*` call, including the event stream, needs the cookie. Passwords tra
 bridge behind TLS or a private overlay network instead of trusting the password alone.
 
 
-Development, two processes:
+Development:
 
 ```bash
-npm run dev:server          # bridge on :4319
-npm run dev                 # Vite on :5174, proxies /api to the bridge
-npm test                    # vitest, server and web logic
-npm run check               # type check + provider table is current
+pnpm dev                    # bridge on :4319 and Vite on :5174, together
+pnpm test                   # vitest, server and web logic
+pnpm run check              # type check + provider table is current
 ```
+
+`pnpm dev` starts both halves, because they are one page: Vite serves the UI and proxies
+`/api` to the bridge, so a Vite server without a bridge answers every request with
+`ECONNREFUSED` and the console looks broken rather than unstarted. Ctrl-C stops both, and if
+either exits the other is stopped instead of being left to serve proxy errors. The halves can
+still be run alone with `pnpm dev:web` and `pnpm dev:server`; the proxy reads
+`LITEPI_PORT` and `litepi.config.json` like the bridge does, so a moved bridge needs no
+second edit here. It also names its own origin in `LITEPI_ALLOW_ORIGINS`, because the page
+arrives from Vite's port while `/api` lands on the bridge's — without that the request guard
+sees `Origin` and `Host` disagree and refuses every POST, which is what a login attempt and
+the first session open are.
 
 Without a bridge the UI falls back to an in-browser demo transport
 (`web/src/api/mock-transport.ts`) so the layout stays explorable offline; the top bar
-shows `DEMO TRANSPORT` when that happens.
+shows `DEMO TRANSPORT` when that happens. That is what a `vite` server on its own looks
+like, and the fixture paths in its sidebar (`/home/dev/…`) are demo data, not your disk.
 
 ## Sessions and processes
 
@@ -238,6 +251,7 @@ An `oauth` credential is never overwritten here; the bridge refuses and says to 
 | `LITEPI_STARTUP_OPEN` | `0` | `1` starts the resumed workspace's pi process at boot |
 | `LITEPI_IDLE_TIMEOUT_MS` | `3600000` | idle budget before a process is stopped; `0` never reclaims |
 | `LITEPI_OPEN` | `0` | `1` makes `bin/litepi-web` open the URL in a browser |
+| `LITEPI_ALLOW_ORIGINS` | empty | comma-separated origins allowed besides the bridge's own; `pnpm dev` sets the Vite origin |
 | `PI_CODING_AGENT_DIR` | `~/.pi/agent` | where sessions are listed from |
 | `LITEPI_STATE_FILE` | `<agentDir>/litepi-web/workspaces.json` | remembered workspaces and the last active one |
 
@@ -476,11 +490,11 @@ the transcript, not in the inspector.
   browser fetch without a click, which would tell the sender the console is open.
 - The provider table (`server/catalog.generated.ts`) is generated from pi's own provider
   definitions, which carry the display name and OAuth support, plus pi's env lookup, so a
-  hint here cannot disagree with what pi reads. `npm run generate-catalog` rewrites it and
-  `npm run check` fails while it is stale; the bridge still does not import pi.
-- `npm run check` runs the type check and the provider table check (it skips that check,
+  hint here cannot disagree with what pi reads. `pnpm run generate-catalog` rewrites it and
+  `pnpm run check` fails while it is stale; the bridge still does not import pi.
+- `pnpm run check` runs the type check and the provider table check (it skips that check,
   and says so, when no local pi is installed).
-  `npm test` runs the vitest suite: the request guard and status codes, the session fence
+  `pnpm test` runs the vitest suite: the request guard and status codes, the session fence
   and summary cache, file inlining, markdown sanitizing, ANSI colour parsing, the modal
   focus trap, the frame coalescing event queue, the sidebar's project rows, the adaptive
   client's transport forwarding, the provider list against pi's model catalog, the

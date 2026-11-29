@@ -73,6 +73,7 @@ function config(overrides: Partial<BridgeConfig> = {}): BridgeConfig {
 		webRoot: "/app/web",
 		stateFile: STATE_FILE,
 		cwdFromEnv: false,
+		allowOrigins: [],
 		startupOpenSession: false,
 		idleTimeoutMs: 3_600_000,
 		...overrides,

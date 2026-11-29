@@ -30,15 +30,17 @@
 	"engines": {
 		"node": ">=22.18.0"
 	},
+	"packageManager": "pnpm@12.9.1",
 	"scripts": {
-		"dev": "vite",
+		"dev": "node scripts/dev.mjs",
 		"dev:server": "node server/main.ts",
 		"build": "vite build",
 		"start": "node server/main.ts",
 		"typecheck": "tsc --noEmit",
 		"test": "vitest --run",
 		"check": "npm run typecheck && node scripts/generate-provider-catalog.mjs --check",
-		"generate-catalog": "node scripts/generate-provider-catalog.mjs"
+		"generate-catalog": "node scripts/generate-provider-catalog.mjs",
+		"dev:web": "vite"
 	},
 	"dependencies": {
 		"dompurify": "3.4.18",

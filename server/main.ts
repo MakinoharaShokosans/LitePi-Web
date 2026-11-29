@@ -297,7 +297,7 @@ const server = createServer((request, response) => {
 		// Every API call, not just the writes: a GET with side effects (bootstrap starts a
 		// pi process, so it can, and writes the state file) is worth as much as a POST.
 		if (url.pathname.startsWith("/api/")) {
-			const refusal = requestRefusal(request.headers, binding);
+			const refusal = requestRefusal(request.headers, binding, config.allowOrigins);
 			if (refusal !== null) {
 				sendJson(response, 403, { error: refusal });
 				return;
@@ -425,6 +425,32 @@ async function shutdown(): Promise<void> {
 
 process.on("SIGINT", () => void shutdown());
 process.on("SIGTERM", () => void shutdown());
+
+/**
+ * A port that is taken is the most likely reason a bridge fails to start, and Node's default
+ * is an unhandled `error` event: a stack trace that never says which port or what to do.
+ */
+server.on("error", (error: NodeJS.ErrnoException) => {
+	if (error.code === "EADDRINUSE") {
+		process.stderr.write(
+			[
+				`[bridge] cannot listen on ${config.host}:${config.port}: the port is taken.`,
+				`[bridge] another bridge is probably running: open http://127.0.0.1:${config.port} instead,`,
+				`         or start this one elsewhere with LITEPI_PORT=4400.`,
+				"",
+			].join("\n"),
+		);
+		process.exit(1);
+	}
+	if (error.code === "EACCES") {
+		process.stderr.write(
+			`[bridge] cannot listen on ${config.host}:${config.port}: ports below 1024 need privileges.\n`,
+		);
+		process.exit(1);
+	}
+	process.stderr.write(`[bridge] cannot listen on ${config.host}:${config.port}: ${error.message}\n`);
+	process.exit(1);
+});
 
 server.listen(config.port, config.host, () => {
 	process.stdout.write(
