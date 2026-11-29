@@ -112,14 +112,28 @@ workspace tree — a click appends the file's `@path` to the composer.
 
 More screenshots: [项目目录](docs/drawer-files.png) · [a phone](docs/narrow.png).
 
-**Settings.** The gear button (or `Ctrl+,`) opens a three-tab dialog: 这个会话 holds the
-switches a running pi can take on the spot (auto-compaction, auto-retry, both queue modes,
-the session name); 设置 edits the agent directory's `settings.json` field by field and saves
-only what changed, leaving keys it does not show untouched; 项目 shows what the directory
-carries (`.pi` files, MCP servers, prompt files) and what project trust decides about it.
-The split is the point — one lands immediately, one needs a restart, one is read-only.
+**Settings.** 设置 sits at the bottom of the sidebar (`Ctrl+,`) and opens a rail, one subject
+per row, because what a save costs differs by subject and the console should not imply
+otherwise:
 
-![The settings dialog: the file tab reports an unsaved field before it writes anything](docs/settings.png)
+- **会话** — the switches a running pi takes on the spot: auto-compaction, auto-retry, both
+  queue modes, the session name. No restart.
+- **Skills** — every skill pi would advertise here, from the agent directory, `~/.agents`
+  and the project, each with the description it routes on, a badge for the location, and
+  the full `SKILL.md` on click. A skill pi would skip says why.
+- **MCP** — the servers `mcp.json` declares, loaded or blocked, with the trust decision
+  that decides it and the exact command each one runs.
+- **API 端点** — the default model (provider, model, thinking level, written to
+  `settings.json`) and the providers themselves: `models.json` and `auth.json`, keys
+  write-only.
+- **外观** — paper or blueprint, this browser only.
+- **设置文件** — the agent directory's `settings.json` field by field, saving only what
+  changed and leaving keys it does not show untouched.
+- **项目** — what the directory carries (`.pi` files, MCP declarations, prompt files) and
+  what project trust decides about it. Read-only.
+- **账户** — whether the bridge wants a password, and the door out.
+
+![The settings dialog: the rail, with a skill's SKILL.md beside the list it came from](docs/settings.png)
 
 **Keyboard.** `Ctrl+B` sidebar, `Ctrl+I` session panel, `Ctrl+N` new session, `Ctrl+K`
 sidebar search, `Ctrl+,` settings, `Esc` stop (twice). Below 1100px the sidebar becomes a drawer and the right
