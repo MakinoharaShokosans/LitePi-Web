@@ -409,7 +409,17 @@ function messageOf(cause: unknown): string {
 	return cause instanceof Error ? cause.message : String(cause);
 }
 
-export function ProvidersPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function ProvidersPanel({
+	open = true,
+	onClose = () => {},
+	embedded = false,
+}: {
+	/** Embedded sections are always open: there is no close button of their own. */
+	open?: boolean;
+	onClose?: () => void;
+	/** Rendered as a section of another dialog: no frame, no title bar. */
+	embedded?: boolean;
+}) {
 	const {
 		state,
 		providers,
@@ -697,590 +707,599 @@ export function ProvidersPanel({ open, onClose }: { open: boolean; onClose: () =
 			</div>
 		) : null;
 
-	return (
-		<>
-			<BlueprintModal
-				open={open}
-				onClose={onClose}
-				title="供应商与模型"
-				codeTag="PROVIDERS"
-				maxWidth={720}
-				minHeight={440}
-			>
-				<div className={styles.panel}>
-					{/* Written to disk, not yet loaded: a state, so it survives closing the panel. */}
-					{stale ? (
-						<div className={styles.staleBar} role="status">
-							<span className={styles.staleTag}>配置待生效</span>
-							<span className={styles.staleText}>
-								{reloadBlocked ? "回合运行中，结束后再重载 pi（现在重载会丢弃未完成的输出）" : "pi 还在用旧配置"}
-							</span>
+	const panelBody = (
+		<div className={styles.panel} data-embedded={embedded ? "true" : undefined}>
+			{/* Written to disk, not yet loaded: a state, so it survives closing the panel. */}
+			{stale ? (
+				<div className={styles.staleBar} role="status">
+					<span className={styles.staleTag}>配置待生效</span>
+					<span className={styles.staleText}>
+						{reloadBlocked ? "回合运行中，结束后再重载 pi（现在重载会丢弃未完成的输出）" : "pi 还在用旧配置"}
+					</span>
+					<button
+						type="button"
+						className={styles.staleAction}
+						disabled={busy || reloadBlocked}
+						title={reloadHint}
+						onClick={() => void reload()}
+					>
+						现在重载
+					</button>
+				</div>
+			) : null}
+
+			{error !== null ? (
+				<div className={styles.error}>
+					<span>{error}</span>
+					<button type="button" onClick={() => setError(null)} aria-label="关闭错误">
+						<SvgIcon name="close" size={10} />
+					</button>
+				</div>
+			) : null}
+
+			{notice !== null ? (
+				<div className={styles.notice}>
+					<span>{notice}</span>
+					<button type="button" onClick={() => setNotice(null)} aria-label="关闭提示">
+						<SvgIcon name="close" size={10} />
+					</button>
+				</div>
+			) : null}
+
+			<section className={styles.section}>
+				<div className={styles.sectionHead}>
+					<span className={styles.sectionTitle}>
+						供应商
+						<span className={styles.sectionCount}>{rows.length}</span>
+					</span>
+					<span className={styles.sectionHint}>内置的和自定义的都在这里</span>
+					<button type="button" className={styles.actionButton} onClick={addProvider} {...addTip}>
+						<SvgIcon name="plus" size={11} />
+						添加供应商
+					</button>
+				</div>
+
+				{rows.length === 0 ? (
+					<p className={styles.empty}>
+						还没有配置任何供应商。点「添加供应商」填一个 baseUrl 和模型 id，就能接入任何 OpenAI
+						兼容端点；pi 内置的供应商只要粘一把密钥，不用新建。
+					</p>
+				) : (
+					<div className={styles.list}>
+						{rows.map((provider) => {
+							const attention = needsAttention(provider.credential);
+							return (
+								<div
+									key={provider.id}
+									className={styles.row}
+									data-active={draft?.id === provider.id ? "true" : "false"}
+								>
+									<div className={styles.rowMain}>
+										<span className={styles.rowTitle}>
+											<span className={styles.rowName}>{provider.name ?? provider.id}</span>
+											{/* No name means the id is already the title. */}
+											{provider.name === undefined ? null : (
+												<span className={styles.rowId}>{provider.id}</span>
+											)}
+										</span>
+										<span className={styles.rowMeta}>
+											{provider.models.length === 0
+												? "使用 pi 内置的模型定义"
+												: describeModels(provider.models)}
+										</span>
+										<span className={styles.rowMeta} data-warn={attention ? "true" : "false"}>
+											{credentialLine(provider)}
+										</span>
+										{/* A missing key already explains why nothing loaded, so only say it once. */}
+										{!attention && provider.fromConfig && provider.liveModels === 0 ? (
+											<span className={styles.rowMeta} data-warn="true">
+												pi 没有加载它，配置可能有误
+											</span>
+										) : null}
+										{keyEditor(provider)}
+									</div>
+
+									<div className={styles.rowActions}>
+										{provider.fromConfig ? (
+											<button type="button" className={styles.textButton} onClick={() => edit(provider)}>
+												编辑
+											</button>
+										) : null}
+										{provider.oauthCredential ? (
+											<button
+												type="button"
+												className={styles.textButton}
+												onClick={() => setSigningOut(provider)}
+											>
+												注销账号
+											</button>
+										) : null}
+										{provider.credential !== "env" && !provider.oauthCredential ? (
+											<button
+												type="button"
+												className={styles.textButton}
+												onClick={() => {
+													setKeyTarget(provider.id);
+													setKeyValue("");
+												}}
+											>
+												{provider.credential === null ? "设置密钥" : "更新密钥"}
+											</button>
+										) : null}
+										{provider.credential === "auth" && !provider.oauthCredential ? (
+											<button
+												type="button"
+												className={styles.textButton}
+												disabled={busy}
+												onClick={() => void clearKey(provider.id)}
+											>
+												移除密钥
+											</button>
+										) : null}
+										{provider.fromConfig ? (
+											<button
+												type="button"
+												className={styles.iconButton}
+												aria-label={`移除 ${provider.id}`}
+												onClick={() => setRemoving(provider)}
+											>
+												<SvgIcon name="trash" size={11} />
+											</button>
+										) : null}
+									</div>
+								</div>
+							);
+						})}
+					</div>
+				)}
+			</section>
+
+			{draft !== null ? (
+				<section className={styles.section} data-editing="true">
+					<div className={styles.sectionHead}>
+						<span className={styles.sectionTitle}>
+							{draft.existing ? `编辑 ${draft.id}` : "接入新供应商"}
+						</span>
+						<div className={styles.sectionActions}>
+							{draft.existing ? (
+								<button
+									type="button"
+									className={styles.textButton}
+									onClick={checkEndpoint}
+									disabled={busy || probe.kind === "busy"}
+									{...checkTip}
+								>
+									检查端点
+								</button>
+							) : null}
+							<button type="button" className={styles.textButton} onClick={() => setDraft(null)}>
+								取消
+							</button>
 							<button
 								type="button"
-								className={styles.staleAction}
-								disabled={busy || reloadBlocked}
-								title={reloadHint}
-								onClick={() => void reload()}
+								className={styles.actionButton}
+								data-primary="true"
+								onClick={save}
+								// Enabled on purpose: pressing it is what reveals the field hints.
+								disabled={busy}
 							>
-								现在重载
+								保存
 							</button>
+						</div>
+					</div>
+
+					{probe.kind === "busy" ? <div className={styles.probe}>正在探测模型列表 …</div> : null}
+					{probe.kind === "done" ? (
+						<div className={styles.probe} data-level={probeResult(probe.result).level}>
+							<span className={styles.probeHeadline}>{probeResult(probe.result).headline}</span>
+							<span className={styles.probeDetail}>{probe.result.detail}</span>
+							<span className={styles.probeMs}>{probe.result.ms}ms</span>
 						</div>
 					) : null}
+					{/* Said every time: "可达" is not "能对话", and the difference costs money. */}
+					<span className={styles.probeNote}>
+						只验证地址与密钥能读到模型列表，不验证能否完成一次对话。
+					</span>
 
-					{error !== null ? (
-						<div className={styles.error}>
-							<span>{error}</span>
-							<button type="button" onClick={() => setError(null)} aria-label="关闭错误">
-								<SvgIcon name="close" size={10} />
-							</button>
-						</div>
-					) : null}
-
-					{notice !== null ? (
-						<div className={styles.notice}>
-							<span>{notice}</span>
-							<button type="button" onClick={() => setNotice(null)} aria-label="关闭提示">
-								<SvgIcon name="close" size={10} />
-							</button>
-						</div>
-					) : null}
-
-					<section className={styles.section}>
-						<div className={styles.sectionHead}>
-							<span className={styles.sectionTitle}>
-								供应商
-								<span className={styles.sectionCount}>{rows.length}</span>
-							</span>
-							<span className={styles.sectionHint}>内置的和自定义的都在这里</span>
-							<button type="button" className={styles.actionButton} onClick={addProvider} {...addTip}>
-								<SvgIcon name="plus" size={11} />
-								添加供应商
-							</button>
-						</div>
-
-						{rows.length === 0 ? (
-							<p className={styles.empty}>
-								还没有配置任何供应商。点「添加供应商」填一个 baseUrl 和模型 id，就能接入任何 OpenAI
-								兼容端点；pi 内置的供应商只要粘一把密钥，不用新建。
-							</p>
-						) : (
-							<div className={styles.list}>
-								{rows.map((provider) => {
-									const attention = needsAttention(provider.credential);
-									return (
-										<div
-											key={provider.id}
-											className={styles.row}
-											data-active={draft?.id === provider.id ? "true" : "false"}
-										>
-											<div className={styles.rowMain}>
-												<span className={styles.rowTitle}>
-													<span className={styles.rowName}>{provider.name ?? provider.id}</span>
-													{/* No name means the id is already the title. */}
-													{provider.name === undefined ? null : (
-														<span className={styles.rowId}>{provider.id}</span>
-													)}
-												</span>
-												<span className={styles.rowMeta}>
-													{provider.models.length === 0
-														? "使用 pi 内置的模型定义"
-														: describeModels(provider.models)}
-												</span>
-												<span className={styles.rowMeta} data-warn={attention ? "true" : "false"}>
-													{credentialLine(provider)}
-												</span>
-												{/* A missing key already explains why nothing loaded, so only say it once. */}
-												{!attention && provider.fromConfig && provider.liveModels === 0 ? (
-													<span className={styles.rowMeta} data-warn="true">
-														pi 没有加载它，配置可能有误
-													</span>
-												) : null}
-												{keyEditor(provider)}
-											</div>
-
-											<div className={styles.rowActions}>
-												{provider.fromConfig ? (
-													<button type="button" className={styles.textButton} onClick={() => edit(provider)}>
-														编辑
-													</button>
-												) : null}
-												{provider.oauthCredential ? (
-													<button
-														type="button"
-														className={styles.textButton}
-														onClick={() => setSigningOut(provider)}
-													>
-														注销账号
-													</button>
-												) : null}
-												{provider.credential !== "env" && !provider.oauthCredential ? (
-													<button
-														type="button"
-														className={styles.textButton}
-														onClick={() => {
-															setKeyTarget(provider.id);
-															setKeyValue("");
-														}}
-													>
-														{provider.credential === null ? "设置密钥" : "更新密钥"}
-													</button>
-												) : null}
-												{provider.credential === "auth" && !provider.oauthCredential ? (
-													<button
-														type="button"
-														className={styles.textButton}
-														disabled={busy}
-														onClick={() => void clearKey(provider.id)}
-													>
-														移除密钥
-													</button>
-												) : null}
-												{provider.fromConfig ? (
-													<button
-														type="button"
-														className={styles.iconButton}
-														aria-label={`移除 ${provider.id}`}
-														onClick={() => setRemoving(provider)}
-													>
-														<SvgIcon name="trash" size={11} />
-													</button>
-												) : null}
-											</div>
-										</div>
-									);
-								})}
-							</div>
-						)}
-					</section>
-
-					{draft !== null ? (
-						<section className={styles.section} data-editing="true">
-							<div className={styles.sectionHead}>
-								<span className={styles.sectionTitle}>
-									{draft.existing ? `编辑 ${draft.id}` : "接入新供应商"}
-								</span>
-								<div className={styles.sectionActions}>
-									{draft.existing ? (
-										<button
-											type="button"
-											className={styles.textButton}
-											onClick={checkEndpoint}
-											disabled={busy || probe.kind === "busy"}
-											{...checkTip}
-										>
-											检查端点
-										</button>
-									) : null}
-									<button type="button" className={styles.textButton} onClick={() => setDraft(null)}>
-										取消
-									</button>
-									<button
-										type="button"
-										className={styles.actionButton}
-										data-primary="true"
-										onClick={save}
-										// Enabled on purpose: pressing it is what reveals the field hints.
-										disabled={busy}
-									>
-										保存
-									</button>
-								</div>
-							</div>
-
-							{probe.kind === "busy" ? <div className={styles.probe}>正在探测模型列表 …</div> : null}
-							{probe.kind === "done" ? (
-								<div className={styles.probe} data-level={probeResult(probe.result).level}>
-									<span className={styles.probeHeadline}>{probeResult(probe.result).headline}</span>
-									<span className={styles.probeDetail}>{probe.result.detail}</span>
-									<span className={styles.probeMs}>{probe.result.ms}ms</span>
-								</div>
+					<div className={styles.grid}>
+						<label className={styles.field}>
+							<span>供应商 id</span>
+							{draft.existing ? (
+								<input value={draft.id} readOnly />
+							) : (
+								<Combobox
+									value={draft.id}
+									options={catalogOptions}
+									onChange={(id) => patch({ id })}
+									ariaLabel="供应商 id"
+									placeholder="搜索内置供应商，或输入自定义 id"
+									allowCustom
+								/>
+							)}
+							{draft.existing ? (
+								<span className={styles.fieldHint}>建好后不可改，改名请新建一个</span>
 							) : null}
-							{/* Said every time: "可达" is not "能对话", and the difference costs money. */}
-							<span className={styles.probeNote}>
-								只验证地址与密钥能读到模型列表，不验证能否完成一次对话。
+							{problems.id ? <span className={styles.fieldError}>{problems.id}</span> : null}
+						</label>
+						<label className={styles.field}>
+							<span>显示名（可选）</span>
+							<input
+								value={draft.name}
+								placeholder="我的兼容端点"
+								onChange={(event) => patch({ name: event.target.value })}
+							/>
+						</label>
+						<label className={`${styles.field} ${styles.wide}`}>
+							<span>baseUrl</span>
+							<input
+								value={draft.baseUrl}
+								placeholder="https://api.example.com/v1"
+								data-invalid={problems.baseUrl === undefined ? "false" : "true"}
+								onChange={(event) => patch({ baseUrl: event.target.value })}
+							/>
+							{problems.baseUrl ? <span className={styles.fieldError}>{problems.baseUrl}</span> : null}
+						</label>
+						<label className={styles.field}>
+							<span>api（请求格式）</span>
+							<Combobox
+								value={draft.api}
+								options={apiOptions}
+								onChange={(api) => patch({ api })}
+								ariaLabel="api"
+								placeholder="openai-completions"
+								allowCustom
+							/>
+							{problems.api ? <span className={styles.fieldError}>{problems.api}</span> : null}
+						</label>
+						<label className={styles.field}>
+							<span>API 密钥{draft.existing ? "（已保存则留空）" : ""}</span>
+							<input
+								type="password"
+								autoComplete="off"
+								value={draft.apiKey}
+								placeholder={draft.existing ? "输入以替换已保存的密钥" : "sk-… 或 $ENV_VAR"}
+								onChange={(event) => patch({ apiKey: event.target.value, apiKeyTouched: true })}
+							/>
+						</label>
+					</div>
+
+					{/* 高级: the provider fields most endpoints never need, so they stay below the fold. */}
+					<div className={styles.models}>
+						<div className={styles.modelsHead}>
+							<span className={styles.sectionTitle}>高级</span>
+							<button
+								type="button"
+								className={styles.textButton}
+								onClick={() => patch({ headers: [...draft.headers, { name: "", value: "" }] })}
+							>
+								+ 添加请求头
+							</button>
+						</div>
+						{draft.headers.length === 0 ? (
+							<span className={styles.fieldHint}>
+								请求头随每个请求发送；值可以是字面值、$ENV_VAR 或 !command。
 							</span>
-
-							<div className={styles.grid}>
-								<label className={styles.field}>
-									<span>供应商 id</span>
-									{draft.existing ? (
-										<input value={draft.id} readOnly />
-									) : (
-										<Combobox
-											value={draft.id}
-											options={catalogOptions}
-											onChange={(id) => patch({ id })}
-											ariaLabel="供应商 id"
-											placeholder="搜索内置供应商，或输入自定义 id"
-											allowCustom
-										/>
-									)}
-									{draft.existing ? (
-										<span className={styles.fieldHint}>建好后不可改，改名请新建一个</span>
-									) : null}
-									{problems.id ? <span className={styles.fieldError}>{problems.id}</span> : null}
-								</label>
-								<label className={styles.field}>
-									<span>显示名（可选）</span>
-									<input
-										value={draft.name}
-										placeholder="我的兼容端点"
-										onChange={(event) => patch({ name: event.target.value })}
-									/>
-								</label>
-								<label className={`${styles.field} ${styles.wide}`}>
-									<span>baseUrl</span>
-									<input
-										value={draft.baseUrl}
-										placeholder="https://api.example.com/v1"
-										data-invalid={problems.baseUrl === undefined ? "false" : "true"}
-										onChange={(event) => patch({ baseUrl: event.target.value })}
-									/>
-									{problems.baseUrl ? <span className={styles.fieldError}>{problems.baseUrl}</span> : null}
-								</label>
-								<label className={styles.field}>
-									<span>api（请求格式）</span>
-									<Combobox
-										value={draft.api}
-										options={apiOptions}
-										onChange={(api) => patch({ api })}
-										ariaLabel="api"
-										placeholder="openai-completions"
-										allowCustom
-									/>
-									{problems.api ? <span className={styles.fieldError}>{problems.api}</span> : null}
-								</label>
-								<label className={styles.field}>
-									<span>API 密钥{draft.existing ? "（已保存则留空）" : ""}</span>
-									<input
-										type="password"
-										autoComplete="off"
-										value={draft.apiKey}
-										placeholder={draft.existing ? "输入以替换已保存的密钥" : "sk-… 或 $ENV_VAR"}
-										onChange={(event) => patch({ apiKey: event.target.value, apiKeyTouched: true })}
-									/>
-								</label>
+						) : null}
+						{draft.headers.map((header, index) => (
+							<div key={index} className={styles.headerRow}>
+								<input
+									value={header.name}
+									placeholder="请求头名称，例如 X-Title"
+									onChange={(event) =>
+										patch({
+											headers: draft.headers.map((row, at) =>
+												at === index ? { ...row, name: event.target.value } : row,
+											),
+										})
+									}
+								/>
+								{/* Write-only: a stored value is never sent back, so the box only ever shows a hint. */}
+								<input
+									value={header.value}
+									autoComplete="off"
+									placeholder={header.name.trim().length > 0 ? "已存" : "值"}
+									onChange={(event) =>
+										patch({
+											headers: draft.headers.map((row, at) =>
+												at === index ? { ...row, value: event.target.value } : row,
+											),
+										})
+									}
+								/>
+								<button
+									type="button"
+									className={styles.iconButton}
+									aria-label="删除这个请求头"
+									onClick={() => patch({ headers: draft.headers.filter((_, at) => at !== index) })}
+								>
+									<SvgIcon name="close" size={10} />
+								</button>
 							</div>
+						))}
+						{problems.headers ? <span className={styles.fieldError}>{problems.headers}</span> : null}
+						{jsonField(
+							"compat（JSON，留空表示不改动）",
+							draft.compat,
+							(compat) => patch({ compat }),
+							problems.json?.compat,
+							'{"supportsDeveloperRole": false}',
+						)}
+						<div className={styles.grid}>
+							<label className={styles.field}>
+								<span>登录方式</span>
+								<select
+									value={draft.oauth}
+									onChange={(event) =>
+										patch({ oauth: event.target.value === "radius" ? "radius" : "" })
+									}
+								>
+									<option value="">无</option>
+									<option value="radius">Radius 账号</option>
+								</select>
+								<span className={styles.fieldHint}>需要 baseUrl；保存只新增，不清掉文件里已有的。</span>
+							</label>
+							<label className={styles.check}>
+								<input
+									type="checkbox"
+									checked={draft.authHeader}
+									onChange={(event) => patch({ authHeader: event.target.checked })}
+								/>
+								<span>authHeader（密钥以 Authorization: Bearer 发送）</span>
+							</label>
+						</div>
+					</div>
 
-							{/* 高级: the provider fields most endpoints never need, so they stay below the fold. */}
-							<div className={styles.models}>
-								<div className={styles.modelsHead}>
-									<span className={styles.sectionTitle}>高级</span>
-									<button
-										type="button"
-										className={styles.textButton}
-										onClick={() => patch({ headers: [...draft.headers, { name: "", value: "" }] })}
-									>
-										+ 添加请求头
-									</button>
-								</div>
-								{draft.headers.length === 0 ? (
-									<span className={styles.fieldHint}>
-										请求头随每个请求发送；值可以是字面值、$ENV_VAR 或 !command。
-									</span>
-								) : null}
-								{draft.headers.map((header, index) => (
-									<div key={index} className={styles.headerRow}>
+					<div className={styles.models}>
+						<div className={styles.modelsHead}>
+							<span className={styles.sectionTitle}>模型</span>
+							<button
+								type="button"
+								className={styles.textButton}
+								onClick={() =>
+									patch({
+										models: [
+											...draft.models,
+											{ ...EMPTY_MODEL, contextWindow: "128000", cost: { ...EMPTY_COST } },
+										],
+									})
+								}
+							>
+								+ 添加一行
+							</button>
+							</div>
+							<span className={styles.fieldHint}>
+								价格按 $ / 百万 tokens 填，留空就是不写这一项。
+							</span>
+						{draft.models.map((model, index) => (
+							<div key={index} className={styles.modelRow}>
+								<input
+									value={model.id}
+									placeholder="模型 id（请求里发送的名字）"
+									onChange={(event) => patchModel(index, { id: event.target.value })}
+								/>
+								<input
+									value={model.name}
+									placeholder="显示名（可选）"
+									onChange={(event) => patchModel(index, { name: event.target.value })}
+								/>
+								<div className={styles.modelMeta}>
+									<label className={styles.ctxField}>
+										<span>上下文</span>
 										<input
-											value={header.name}
-											placeholder="请求头名称，例如 X-Title"
-											onChange={(event) =>
-												patch({
-													headers: draft.headers.map((row, at) =>
-														at === index ? { ...row, name: event.target.value } : row,
-													),
-												})
-											}
+											value={model.contextWindow}
+											placeholder="128000"
+											inputMode="numeric"
+											onChange={(event) => patchModel(index, { contextWindow: event.target.value })}
 										/>
-										{/* Write-only: a stored value is never sent back, so the box only ever shows a hint. */}
-										<input
-											value={header.value}
-											autoComplete="off"
-											placeholder={header.name.trim().length > 0 ? "已存" : "值"}
-											onChange={(event) =>
-												patch({
-													headers: draft.headers.map((row, at) =>
-														at === index ? { ...row, value: event.target.value } : row,
-													),
-												})
-											}
-										/>
-										<button
-											type="button"
-											className={styles.iconButton}
-											aria-label="删除这个请求头"
-											onClick={() => patch({ headers: draft.headers.filter((_, at) => at !== index) })}
-										>
-											<SvgIcon name="close" size={10} />
-										</button>
-									</div>
-								))}
-								{problems.headers ? <span className={styles.fieldError}>{problems.headers}</span> : null}
-								{jsonField(
-									"compat（JSON，留空表示不改动）",
-									draft.compat,
-									(compat) => patch({ compat }),
-									problems.json?.compat,
-									'{"supportsDeveloperRole": false}',
-								)}
-								<div className={styles.grid}>
-									<label className={styles.field}>
-										<span>登录方式</span>
-										<select
-											value={draft.oauth}
-											onChange={(event) =>
-												patch({ oauth: event.target.value === "radius" ? "radius" : "" })
-											}
-										>
-											<option value="">无</option>
-											<option value="radius">Radius 账号</option>
-										</select>
-										<span className={styles.fieldHint}>需要 baseUrl；保存只新增，不清掉文件里已有的。</span>
 									</label>
 									<label className={styles.check}>
 										<input
 											type="checkbox"
-											checked={draft.authHeader}
-											onChange={(event) => patch({ authHeader: event.target.checked })}
+											checked={model.reasoning}
+											onChange={(event) => patchModel(index, { reasoning: event.target.checked })}
 										/>
-										<span>authHeader（密钥以 Authorization: Bearer 发送）</span>
+										<span>推理</span>
 									</label>
-								</div>
-							</div>
-
-							<div className={styles.models}>
-								<div className={styles.modelsHead}>
-									<span className={styles.sectionTitle}>模型</span>
+									<label className={styles.check}>
+										<input
+											type="checkbox"
+											checked={model.image}
+											onChange={(event) => patchModel(index, { image: event.target.checked })}
+										/>
+										<span>图片</span>
+									</label>
 									<button
 										type="button"
-										className={styles.textButton}
-										onClick={() =>
-											patch({
-												models: [
-													...draft.models,
-													{ ...EMPTY_MODEL, contextWindow: "128000", cost: { ...EMPTY_COST } },
-												],
-											})
-										}
+										className={styles.iconButton}
+										aria-label="删除这一行模型"
+										disabled={draft.models.length === 1}
+										onClick={() => patch({ models: draft.models.filter((_, at) => at !== index) })}
 									>
-										+ 添加一行
-									</button>
-									</div>
-									<span className={styles.fieldHint}>
-										价格按 $ / 百万 tokens 填，留空就是不写这一项。
-									</span>
-								{draft.models.map((model, index) => (
-									<div key={index} className={styles.modelRow}>
-										<input
-											value={model.id}
-											placeholder="模型 id（请求里发送的名字）"
-											onChange={(event) => patchModel(index, { id: event.target.value })}
-										/>
-										<input
-											value={model.name}
-											placeholder="显示名（可选）"
-											onChange={(event) => patchModel(index, { name: event.target.value })}
-										/>
-										<div className={styles.modelMeta}>
-											<label className={styles.ctxField}>
-												<span>上下文</span>
-												<input
-													value={model.contextWindow}
-													placeholder="128000"
-													inputMode="numeric"
-													onChange={(event) => patchModel(index, { contextWindow: event.target.value })}
-												/>
-											</label>
-											<label className={styles.check}>
-												<input
-													type="checkbox"
-													checked={model.reasoning}
-													onChange={(event) => patchModel(index, { reasoning: event.target.checked })}
-												/>
-												<span>推理</span>
-											</label>
-											<label className={styles.check}>
-												<input
-													type="checkbox"
-													checked={model.image}
-													onChange={(event) => patchModel(index, { image: event.target.checked })}
-												/>
-												<span>图片</span>
-											</label>
-											<button
-												type="button"
-												className={styles.iconButton}
-												aria-label="删除这一行模型"
-												disabled={draft.models.length === 1}
-												onClick={() => patch({ models: draft.models.filter((_, at) => at !== index) })}
-											>
-												<SvgIcon name="close" size={10} />
-											</button>
-										</div>
-										<div className={styles.modelMeta}>
-											{costFields(model.cost, (cost) => patchModel(index, { cost }))}
-										</div>
-										{jsonField(
-											"samplingParams（JSON，OpenAI 兼容端点用）",
-											model.samplingParams,
-											(samplingParams) => patchModel(index, { samplingParams }),
-											problems.json?.[`model.${index}.samplingParams`],
-											'{"temperature": 0.2}',
-										)}
-									</div>
-								))}
-								{problems.models ? <span className={styles.fieldError}>{problems.models}</span> : null}
-								{problems.modelCost ? <span className={styles.fieldError}>{problems.modelCost}</span> : null}
-							</div>
-
-							{/* 模型覆盖: field-wise changes to models pi already ships, keyed by their id. */}
-							<div className={styles.models}>
-								<div className={styles.modelsHead}>
-									<span className={styles.sectionTitle}>模型覆盖</span>
-									<button
-										type="button"
-										className={styles.textButton}
-										onClick={() =>
-											patch({
-												modelOverrides: [
-													...draft.modelOverrides,
-													{ ...EMPTY_OVERRIDE, cost: { ...EMPTY_COST } },
-												],
-											})
-										}
-									>
-										+ 添加覆盖
+										<SvgIcon name="close" size={10} />
 									</button>
 								</div>
-								<span className={styles.fieldHint}>
-									只改 pi 已内置模型的个别字段：价格按 $ / 百万 tokens，留空不改；cost 按数字、
-									thinkingLevelMap 按档位合并，没填的保持文件里的值。
-								</span>
-								{draft.modelOverrides.map((override, index) => (
-									<div key={index} className={styles.overrideRow}>
-										<input
-											value={override.id}
-											readOnly={override.existing}
-											placeholder="模型 id，例如 claude-sonnet-5"
-											onChange={(event) => patchOverride(index, { id: event.target.value })}
-										/>
-										<input
-											value={override.name}
-											placeholder="显示名（可选）"
-											onChange={(event) => patchOverride(index, { name: event.target.value })}
-										/>
-										<div className={styles.overrideMeta}>
-											<label className={styles.ctxField}>
-												<span>推理</span>
-												<select
-													value={override.reasoning}
-													onChange={(event) =>
-														patchOverride(index, {
-															reasoning: event.target.value as OverrideDraft["reasoning"],
-														})
-													}
-												>
-													<option value="">不变</option>
-													<option value="true">支持</option>
-													<option value="false">不支持</option>
-												</select>
-											</label>
-											<label className={styles.numField}>
-												<span>上下文</span>
-												<input
-													value={override.contextWindow}
-													placeholder="不改"
-													inputMode="numeric"
-													onChange={(event) =>
-														patchOverride(index, { contextWindow: event.target.value })
-													}
-												/>
-											</label>
-											<label className={styles.numField}>
-												<span>最大输出</span>
-												<input
-													value={override.maxTokens}
-													placeholder="不改"
-													inputMode="numeric"
-													onChange={(event) =>
-														patchOverride(index, { maxTokens: event.target.value })
-													}
-												/>
-											</label>
-											{override.fields.length > 0 ? (
-												<span className={styles.fieldHint}>已设置：{override.fields.join(" · ")}</span>
-											) : null}
-											<button
-												type="button"
-												className={styles.iconButton}
-												aria-label="移除这条模型覆盖"
-												onClick={() =>
-													patch({
-														modelOverrides: draft.modelOverrides.filter((_, at) => at !== index),
-													})
-												}
-											>
-												<SvgIcon name="close" size={10} />
-											</button>
-										</div>
-										<div className={styles.overrideMeta}>
-											{costFields(override.cost, (cost) => patchOverride(index, { cost }))}
-										</div>
-										{jsonField(
-											"samplingParams（JSON）",
-											override.samplingParams,
-											(samplingParams) => patchOverride(index, { samplingParams }),
-											problems.json?.[`override.${index}.samplingParams`],
-											'{"temperature": 0.2}',
-										)}
-										{jsonField(
-											"thinkingLevelMap（JSON，null 隐藏该档）",
-											override.thinkingLevelMap,
-											(thinkingLevelMap) => patchOverride(index, { thinkingLevelMap }),
-											problems.json?.[`override.${index}.thinkingLevelMap`],
-											'{"off": null, "max": "max"}',
-										)}
-									</div>
-								))}
-								{problems.overrides ? <span className={styles.fieldError}>{problems.overrides}</span> : null}
-								{problems.overrideCost ? (
-									<span className={styles.fieldError}>{problems.overrideCost}</span>
-								) : null}
+								<div className={styles.modelMeta}>
+									{costFields(model.cost, (cost) => patchModel(index, { cost }))}
+								</div>
+								{jsonField(
+									"samplingParams（JSON，OpenAI 兼容端点用）",
+									model.samplingParams,
+									(samplingParams) => patchModel(index, { samplingParams }),
+									problems.json?.[`model.${index}.samplingParams`],
+									'{"temperature": 0.2}',
+								)}
 							</div>
-						</section>
-					) : null}
-
-					<div className={styles.files}>
-						<button
-							type="button"
-							className={styles.textButton}
-							onClick={() => void reload()}
-							disabled={busy || reloadBlocked}
-							title={reloadHint}
-							{...reloadTip}
-						>
-							重新读取配置
-						</button>
-						<span className={styles.fieldHint}>
-							{reloadBlocked
-								? "当前回合运行中，结束后再重载；现在重载会中止回合。"
-								: "与「现在重载」是同一个动作：重启 pi，重新读取两个配置文件。"}
-						</span>
-						<details className={styles.pathsBox}>
-							<summary className={styles.filesSummary}>本地配置文件</summary>
-							<div className={styles.paths}>
-								<span>
-									<code>{snapshot?.modelsFile ?? "--"}</code> 供应商与模型
-								</span>
-								<span>
-									<code>{snapshot?.authFile ?? "--"}</code> 密钥与登录态
-								</span>
-							</div>
-							<span className={styles.fieldHint}>写入按 0600 权限原子替换；密钥不会回传到浏览器。</span>
-						</details>
+						))}
+						{problems.models ? <span className={styles.fieldError}>{problems.models}</span> : null}
+						{problems.modelCost ? <span className={styles.fieldError}>{problems.modelCost}</span> : null}
 					</div>
-				</div>
-			</BlueprintModal>
+
+					{/* 模型覆盖: field-wise changes to models pi already ships, keyed by their id. */}
+					<div className={styles.models}>
+						<div className={styles.modelsHead}>
+							<span className={styles.sectionTitle}>模型覆盖</span>
+							<button
+								type="button"
+								className={styles.textButton}
+								onClick={() =>
+									patch({
+										modelOverrides: [
+											...draft.modelOverrides,
+											{ ...EMPTY_OVERRIDE, cost: { ...EMPTY_COST } },
+										],
+									})
+								}
+							>
+								+ 添加覆盖
+							</button>
+						</div>
+						<span className={styles.fieldHint}>
+							只改 pi 已内置模型的个别字段：价格按 $ / 百万 tokens，留空不改；cost 按数字、
+							thinkingLevelMap 按档位合并，没填的保持文件里的值。
+						</span>
+						{draft.modelOverrides.map((override, index) => (
+							<div key={index} className={styles.overrideRow}>
+								<input
+									value={override.id}
+									readOnly={override.existing}
+									placeholder="模型 id，例如 claude-sonnet-5"
+									onChange={(event) => patchOverride(index, { id: event.target.value })}
+								/>
+								<input
+									value={override.name}
+									placeholder="显示名（可选）"
+									onChange={(event) => patchOverride(index, { name: event.target.value })}
+								/>
+								<div className={styles.overrideMeta}>
+									<label className={styles.ctxField}>
+										<span>推理</span>
+										<select
+											value={override.reasoning}
+											onChange={(event) =>
+												patchOverride(index, {
+													reasoning: event.target.value as OverrideDraft["reasoning"],
+												})
+											}
+										>
+											<option value="">不变</option>
+											<option value="true">支持</option>
+											<option value="false">不支持</option>
+										</select>
+									</label>
+									<label className={styles.numField}>
+										<span>上下文</span>
+										<input
+											value={override.contextWindow}
+											placeholder="不改"
+											inputMode="numeric"
+											onChange={(event) =>
+												patchOverride(index, { contextWindow: event.target.value })
+											}
+										/>
+									</label>
+									<label className={styles.numField}>
+										<span>最大输出</span>
+										<input
+											value={override.maxTokens}
+											placeholder="不改"
+											inputMode="numeric"
+											onChange={(event) =>
+												patchOverride(index, { maxTokens: event.target.value })
+											}
+										/>
+									</label>
+									{override.fields.length > 0 ? (
+										<span className={styles.fieldHint}>已设置：{override.fields.join(" · ")}</span>
+									) : null}
+									<button
+										type="button"
+										className={styles.iconButton}
+										aria-label="移除这条模型覆盖"
+										onClick={() =>
+											patch({
+												modelOverrides: draft.modelOverrides.filter((_, at) => at !== index),
+											})
+										}
+									>
+										<SvgIcon name="close" size={10} />
+									</button>
+								</div>
+								<div className={styles.overrideMeta}>
+									{costFields(override.cost, (cost) => patchOverride(index, { cost }))}
+								</div>
+								{jsonField(
+									"samplingParams（JSON）",
+									override.samplingParams,
+									(samplingParams) => patchOverride(index, { samplingParams }),
+									problems.json?.[`override.${index}.samplingParams`],
+									'{"temperature": 0.2}',
+								)}
+								{jsonField(
+									"thinkingLevelMap（JSON，null 隐藏该档）",
+									override.thinkingLevelMap,
+									(thinkingLevelMap) => patchOverride(index, { thinkingLevelMap }),
+									problems.json?.[`override.${index}.thinkingLevelMap`],
+									'{"off": null, "max": "max"}',
+								)}
+							</div>
+						))}
+						{problems.overrides ? <span className={styles.fieldError}>{problems.overrides}</span> : null}
+						{problems.overrideCost ? (
+							<span className={styles.fieldError}>{problems.overrideCost}</span>
+						) : null}
+					</div>
+				</section>
+			) : null}
+
+			<div className={styles.files}>
+				<button
+					type="button"
+					className={styles.textButton}
+					onClick={() => void reload()}
+					disabled={busy || reloadBlocked}
+					title={reloadHint}
+					{...reloadTip}
+				>
+					重新读取配置
+				</button>
+				<span className={styles.fieldHint}>
+					{reloadBlocked
+						? "当前回合运行中，结束后再重载；现在重载会中止回合。"
+						: "与「现在重载」是同一个动作：重启 pi，重新读取两个配置文件。"}
+				</span>
+				<details className={styles.pathsBox}>
+					<summary className={styles.filesSummary}>本地配置文件</summary>
+					<div className={styles.paths}>
+						<span>
+							<code>{snapshot?.modelsFile ?? "--"}</code> 供应商与模型
+						</span>
+						<span>
+							<code>{snapshot?.authFile ?? "--"}</code> 密钥与登录态
+						</span>
+					</div>
+					<span className={styles.fieldHint}>写入按 0600 权限原子替换；密钥不会回传到浏览器。</span>
+				</details>
+			</div>
+		</div>
+	);
+
+	return (
+		<>
+			{/* Embedded, the panel is a section of the settings dialog and owns no frame. */}
+			{embedded ? (
+				panelBody
+			) : (
+				<BlueprintModal
+					open={open}
+					onClose={onClose}
+					title="供应商与模型"
+					codeTag="PROVIDERS"
+					maxWidth={720}
+					minHeight={440}
+				>
+					{panelBody}
+				</BlueprintModal>
+			)}
 
 			<BlueprintConfirmModal
 				open={removing !== null}

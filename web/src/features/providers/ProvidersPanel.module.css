@@ -14,6 +14,13 @@
   padding: 14px 18px 20px;
 }
 
+/* Embedded in the settings dialog, the surrounding section already pads: a second frame
+   would push these rows off the grid the rest of the pane is on. */
+.panel[data-embedded="true"] {
+  padding: 0;
+  overflow: visible;
+}
+
 .error,
 .notice {
   display: flex;

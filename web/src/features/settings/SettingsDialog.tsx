@@ -1,35 +1,48 @@
 /**
- * The settings dialog: one tab per mechanism, because what a save costs differs.
+ * The settings dialog: a rail of subjects, one pane each, and the cost of a save written
+ * into the subject rather than into a button.
  *
- * 这个会话 talks to the running process and applies on the spot; 设置 writes the agent
- * directory's `settings.json`, which only a restarted pi reads; 项目 shows what the
- * directory carries and what project trust decides about it. Putting all three behind
- * one Save button would have to lie about at least two of them.
+ * 会话 talks to the running process and applies on the spot; Skills, MCP and API 端点 read
+ * the files pi reads at startup, and the endpoint half writes them; 外观 is this browser
+ * only; 项目 shows what the directory carries and what project trust decides about it;
+ * 账户 holds the door out. A single Save across all of it would have to lie about at least
+ * three of those, which is why there is no single Save.
  */
 
 import { useEffect, useState } from "react";
-import { BlueprintModal } from "../../primitives/index.ts";
+import { BlueprintModal, SvgIcon } from "../../primitives/index.ts";
+import type { SvgIconName } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
+import { AppearanceSection } from "./AppearanceSection.tsx";
+import { AccountSection } from "./AccountSection.tsx";
+import { EndpointsSection } from "./EndpointsSection.tsx";
+import { McpSection } from "./McpSection.tsx";
 import { PiTab } from "./PiTab.tsx";
 import { ProjectTab } from "./ProjectTab.tsx";
 import { SessionTab } from "./SessionTab.tsx";
+import { SkillsSection } from "./SkillsSection.tsx";
 import styles from "./SettingsDialog.module.css";
 
-const TABS = [
-	{ id: "session", label: "这个会话", code: "LIVE" },
-	{ id: "pi", label: "设置", code: "FILE" },
-	{ id: "project", label: "项目", code: "READ" },
-] as const;
+const SECTIONS = [
+	{ id: "session", label: "会话", icon: "terminal", code: "LIVE" },
+	{ id: "skills", label: "Skills", icon: "book", code: "LIST" },
+	{ id: "mcp", label: "MCP", icon: "plug", code: "LIST" },
+	{ id: "endpoints", label: "API 端点", icon: "chip", code: "FILE" },
+	{ id: "appearance", label: "外观", icon: "image", code: "LOCAL" },
+	{ id: "settings", label: "设置文件", icon: "drawer", code: "FILE" },
+	{ id: "project", label: "项目", icon: "folder", code: "READ" },
+	{ id: "account", label: "账户", icon: "shield", code: "AUTH" },
+] as const satisfies readonly { id: string; label: string; icon: SvgIconName; code: string }[];
 
-type TabId = (typeof TABS)[number]["id"];
+type SectionId = (typeof SECTIONS)[number]["id"];
 
 export function SettingsDialog() {
 	const { state, setSettingsOpen } = useConsole();
-	const [tab, setTab] = useState<TabId>("session");
+	const [section, setSection] = useState<SectionId>("session");
 
-	// Reopening lands on the live tab: that is the one with something to see on a glance.
+	// Reopening lands on the live pane: it is the only one that shows state at a glance.
 	useEffect(() => {
-		if (state.settingsOpen) setTab("session");
+		if (state.settingsOpen) setSection("session");
 	}, [state.settingsOpen]);
 
 	return (
@@ -38,31 +51,39 @@ export function SettingsDialog() {
 			onClose={() => setSettingsOpen(false)}
 			title="设置"
 			codeTag="SETTINGS"
-			maxWidth={860}
-			minHeight={420}
+			maxWidth={1040}
+			minHeight={520}
 		>
-			<div className={styles.tabs} role="tablist" aria-label="设置分区">
-				{TABS.map((entry) => (
-					<button
-						key={entry.id}
-						type="button"
-						role="tab"
-						aria-selected={tab === entry.id}
-						data-active={tab === entry.id}
-						className={styles.tab}
-						onClick={() => setTab(entry.id)}
-					>
-						{entry.label}
-						<span className={styles.tabCode}>{entry.code}</span>
-					</button>
-				))}
-			</div>
+			<div className={styles.shell}>
+				<nav className={styles.rail} aria-label="设置分区">
+					{SECTIONS.map((entry) => (
+						<button
+							key={entry.id}
+							type="button"
+							className={styles.railItem}
+							data-active={section === entry.id}
+							aria-current={section === entry.id ? "page" : undefined}
+							onClick={() => setSection(entry.id)}
+						>
+							<SvgIcon name={entry.icon} size={13} />
+							<span className={styles.railLabel}>{entry.label}</span>
+							<span className={styles.railCode}>{entry.code}</span>
+						</button>
+					))}
+				</nav>
 
-			{/* Keyed so switching tabs remounts the pane: a half-typed name cannot leak across. */}
-			<div className={styles.pane} key={tab} role="tabpanel">
-				{tab === "session" ? <SessionTab /> : null}
-				{tab === "pi" ? <PiTab /> : null}
-				{tab === "project" ? <ProjectTab /> : null}
+				{/* Keyed so switching sections remounts the pane: a half-typed draft cannot
+				    leak into the next subject, and each pane refetches its own files. */}
+				<div className={styles.content} key={section}>
+					{section === "session" ? <SessionTab /> : null}
+					{section === "skills" ? <SkillsSection /> : null}
+					{section === "mcp" ? <McpSection /> : null}
+					{section === "endpoints" ? <EndpointsSection /> : null}
+					{section === "appearance" ? <AppearanceSection /> : null}
+					{section === "settings" ? <PiTab /> : null}
+					{section === "project" ? <ProjectTab /> : null}
+					{section === "account" ? <AccountSection /> : null}
+				</div>
 			</div>
 		</BlueprintModal>
 	);

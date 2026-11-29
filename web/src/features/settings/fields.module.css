@@ -86,7 +86,9 @@
 
 .list {
   height: auto;
-  min-height: 62px;
+  /* Five rows, not three: a tool list is read down its column, and two lines of it behind
+     a scrollbar reads as a value that got cut off. */
+  min-height: 96px;
   padding: 6px 8px;
   line-height: 1.55;
   resize: vertical;

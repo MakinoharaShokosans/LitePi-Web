@@ -1,4 +1,83 @@
-/* The settings dialog: hairline tabs, mono codes, rows that read as a spec sheet. */
+/* The settings dialog: a rail of subjects on the left, one pane on the right, and rows
+   that read as a spec sheet. The rail is the only navigation, so a pane never has tabs of
+   its own. */
+
+/* The modal body is already a column that fills the dialog, so the shell only has to keep
+   the rail and the pane in one row and let the pane be the part that scrolls. */
+.shell {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+}
+
+.rail {
+  flex: 0 0 148px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 10px 8px;
+  border-right: 1px solid var(--line-hairline);
+  background: var(--bg-paper);
+  overflow: auto;
+}
+
+.railItem {
+  display: grid;
+  grid-template-columns: 13px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  min-height: 28px;
+  padding: 0 7px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.railItem:hover {
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+}
+
+/* The active subject is a filled row, not a rule: a 1px underline at the far right of a
+   wide rail reads as the edge of the pane. */
+.railItem[data-active="true"] {
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+  box-shadow: inset 2px 0 0 var(--ink-primary);
+}
+
+.railLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The mechanism, in the smallest type in the dialog: LIVE, FILE, READ. */
+.railCode {
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+  color: var(--ink-faint);
+}
+
+.railItem[data-active="true"] .railCode {
+  color: var(--ink-secondary);
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  padding: 12px 16px 16px;
+}
 
 .tabs {
   display: flex;
@@ -482,5 +561,58 @@
 
   .fileWhen {
     display: none;
+  }
+}
+
+/* A native select, dressed as the text inputs: the enum controls in this dialog all use it. */
+.select {
+  min-width: 180px;
+  max-width: 260px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line-mid);
+  border-radius: 5px;
+  background: var(--bg-paper);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.select:focus-visible {
+  border-color: var(--ink-primary);
+  outline: none;
+}
+
+/* Phone: the rail becomes a strip along the top, because a 148px column on a 390px
+   screen leaves the pane too narrow to read a path in. */
+@media (max-width: 720px) {
+  .shell {
+    flex-direction: column;
+  }
+
+  /* Wrapped, not scrolled: eight subjects in a scroller hide the last two behind a
+     gesture nothing announces. */
+  .rail {
+    flex: 0 0 auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 2px 4px;
+    padding: 6px;
+    border-right: none;
+    border-bottom: 1px solid var(--line-hairline);
+  }
+
+  .railItem {
+    grid-template-columns: 13px auto;
+    flex: 0 0 auto;
+    padding: 0 6px;
+  }
+
+  .railCode {
+    display: none;
+  }
+
+  .content {
+    padding: 10px 12px 14px;
   }
 }

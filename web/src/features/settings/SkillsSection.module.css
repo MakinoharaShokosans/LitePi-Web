@@ -1,0 +1,284 @@
+/* The skills tab: a 220px list of skills beside the SKILL.md of the row that is picked. */
+
+.section {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  /* The pane decides the width, so the stack breakpoint measures the pane, not the viewport. */
+  container-type: inline-size;
+}
+
+.split {
+  display: flex;
+  flex: 1;
+  gap: 12px;
+  min-height: 0;
+}
+
+/* The list is a fixed rail: row names are short, and the detail needs the rest of the pane. */
+.list {
+  display: flex;
+  flex: 0 0 220px;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  max-height: 60vh;
+  margin: 0;
+  padding: 0 8px 0 0;
+  overflow: auto;
+  border-right: 1px solid var(--line-hairline);
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  padding: 6px 7px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+}
+
+.row[aria-current="true"] {
+  border-color: var(--line-hairline);
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+}
+
+.rowIcon {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--ink-faint);
+}
+
+.row:hover .rowIcon,
+.row[aria-current="true"] .rowIcon {
+  color: var(--ink-primary);
+}
+
+.rowText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.rowHead {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.rowName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: inherit;
+}
+
+/* A state, not a button: agent skills apply everywhere, project skills only here. */
+.badge {
+  flex-shrink: 0;
+  padding: 0 4px;
+  border: 1px solid var(--line-mid);
+  border-radius: 3px;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  color: var(--ink-secondary);
+}
+
+.badge[data-source="project"] {
+  border-color: var(--line-hairline);
+  color: var(--ink-faint);
+}
+
+/* pi skips a protected skill until the directory is trusted, so the row says where it gates. */
+.gated {
+  flex-shrink: 0;
+  font-size: 9px;
+  letter-spacing: 0.02em;
+  color: var(--state-warn);
+}
+
+.problemDot {
+  flex-shrink: 0;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--state-warn);
+}
+
+/* One line: the description is what pi advertises, and the detail pane spells it out. */
+.rowDescription {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  color: var(--ink-faint);
+}
+
+.problemList {
+  margin: 0;
+  padding: 8px 10px 8px 24px;
+  border: 1px solid var(--line-hairline);
+  border-left: 2px solid var(--state-warn);
+  border-radius: 4px;
+  background: var(--bg-recessed);
+  color: var(--ink-secondary);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.detail {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+  max-height: 60vh;
+  padding-right: 4px;
+  overflow: auto;
+}
+
+.detailName {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.detailDescription {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.pathLine {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px 6px;
+  border: 1px solid var(--line-hairline);
+  border-radius: 4px;
+  background: var(--bg-recessed);
+}
+
+/* An absolute path has no spaces to break on, and the copy button must stay in reach. */
+.pathText {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+}
+
+.detailMeta {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-faint);
+}
+
+/* Scan-level and skill-level complaints read alike: the marker matches the row's dot. */
+.warnLine {
+  margin: 0;
+  padding-left: 9px;
+  border-left: 2px solid var(--state-warn);
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+/* 200 KB of markdown is a legal body here: the box scrolls instead of pushing the pane. */
+.fileText {
+  max-height: 320px;
+  margin: 0;
+  padding: 10px;
+  overflow: auto;
+  border: 1px solid var(--line-hairline);
+  border-radius: 4px;
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.empty {
+  margin: 12px 0;
+  text-align: center;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--ink-faint);
+}
+
+.errorText {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+.plainButton {
+  align-self: flex-start;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid var(--line-hairline);
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.plainButton:hover {
+  border-color: var(--line-strong);
+  color: var(--ink-primary);
+}
+
+/* A narrow pane has no room for two columns: the list is a strip, the detail sits under it. */
+@container (max-width: 720px) {
+  .split {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .list {
+    flex: 0 0 auto;
+    max-height: 200px;
+    padding: 0 0 6px;
+    border-right: none;
+    border-bottom: 1px solid var(--line-hairline);
+  }
+
+  .detail {
+    max-height: none;
+  }
+}

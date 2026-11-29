@@ -1,0 +1,341 @@
+/* The MCP pane: a narrow list of servers, and the one declared line each of them means. */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  /* The columns stack by the room this pane has, not the window's: the dialog keeps its
+     own width while the console behind it changes. */
+  container-type: inline-size;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.headerLine {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line-hairline);
+}
+
+.headerIcon {
+  align-self: center;
+  flex-shrink: 0;
+  color: var(--ink-faint);
+}
+
+.count {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-primary);
+  white-space: nowrap;
+}
+
+.headerHint {
+  flex: 1 1 160px;
+  min-width: 0;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--ink-faint);
+}
+
+/* The gate is a note, not an error: nothing is broken, pi is doing what it was told. */
+.gateNote {
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line-hairline);
+  border-left: 2px solid var(--state-warn);
+  border-radius: var(--radius-micro);
+  background: var(--bg-recessed);
+  color: var(--ink-secondary);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.columns {
+  display: flex;
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 220px;
+  width: 220px;
+  min-height: 0;
+  padding-right: 8px;
+  overflow-y: auto;
+  border-right: 1px solid var(--line-hairline);
+}
+
+/* Icon and name on one line, the badges on the next: 220px has no room for a third column. */
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 6px;
+  padding: 7px 8px;
+  border: none;
+  border-left: 2px solid transparent;
+  border-radius: var(--radius-micro);
+  background: none;
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+}
+
+.row[data-active="true"] {
+  background: var(--bg-recessed);
+  border-left-color: var(--ink-primary);
+  color: var(--ink-primary);
+}
+
+.row:focus-visible {
+  outline: 1px solid var(--ink-primary);
+  outline-offset: -1px;
+}
+
+.rowIcon {
+  display: inline-flex;
+  align-self: center;
+  color: var(--ink-faint);
+}
+
+.row[data-active="true"] .rowIcon {
+  color: var(--ink-primary);
+}
+
+.rowName {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowMeta {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.transport {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--ink-faint);
+}
+
+/* A state, not a button: filled when pi loads it, hollow and warned when it does not. */
+.badge {
+  flex-shrink: 0;
+  padding: 1px 5px;
+  border: 1px solid var(--line-mid);
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  color: var(--ink-secondary);
+}
+
+.badge[data-state="loaded"],
+.badge[data-state="trusted"] {
+  border-color: var(--ink-primary);
+  color: var(--ink-primary);
+}
+
+.badge[data-state="blocked"],
+.badge[data-state="declined"] {
+  border-color: var(--state-warn);
+  color: var(--state-warn);
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+}
+
+.detailHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.detailName {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-primary);
+  text-overflow: ellipsis;
+}
+
+/* The declaration is a spec sheet: label column fixed, value takes the rest. */
+.spec {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.specRow {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr);
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px dotted var(--line-hairline);
+}
+
+.specRow:last-child {
+  border-bottom: none;
+}
+
+.specLabel {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--ink-faint);
+}
+
+.specValue {
+  margin: 0;
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--ink-primary);
+}
+
+/* Commands and urls are copied by eye, so they wrap rather than scroll out of the pane. */
+.code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink-primary);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.muted {
+  font-size: 10.5px;
+  color: var(--ink-faint);
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.blockTitle {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.reasonList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 7px 10px;
+  list-style: none;
+  border: 1px solid var(--line-hairline);
+  border-left: 2px solid var(--state-warn);
+  border-radius: var(--radius-micro);
+  background: var(--bg-recessed);
+}
+
+.reasonList li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.reasonList svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--state-warn);
+}
+
+.state {
+  margin: 16px 0;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--ink-faint);
+}
+
+.errorText {
+  margin: 0 0 8px;
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+.retryButton {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid var(--line-hairline);
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.retryButton:hover {
+  border-color: var(--line-strong);
+  color: var(--ink-primary);
+}
+
+/* Under 720px of pane the list sits above the detail: side by side both halves starve. */
+@container (max-width: 720px) {
+  .columns {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .list {
+    flex: 0 0 auto;
+    width: auto;
+    max-height: 200px;
+    padding-right: 0;
+    padding-bottom: 6px;
+    border-right: none;
+    border-bottom: 1px solid var(--line-hairline);
+  }
+}
