@@ -30,6 +30,12 @@ All notable changes are listed here. The format follows
   "`Esc` aborts the turn" line in favour of the two-step key the console actually has. It
   also carries screenshots now — the console, both drawer panels, and a phone — where before
   there was one image from a version that still had the crosshair toggle.
+- **The README exists in Chinese too.** `README.zh-CN.md` mirrors the English one heading
+  for heading, and both open with a language line so a reader lands on a language they can
+  read. The Chinese file translates the prose and leaves every command, path, env var and
+  identifier alone, so the two can be diffed against each other. The hero is now a real
+  session at work rather than the demo transport, which is what the console looks like the
+  day you point it at a repository.
 - **The demo transport lists this repository.** Its file fixture was the pre-rename
   monorepo (`apps/litepi-web/server/pi-rpc.ts`), so the `@` menu, the file panel and the
   scripted bash card all named files that no longer exist. The demo now mirrors `server/`,

@@ -1,38 +1,47 @@
 # LitePi-Web
 
+[English](README.md) · [中文](README.zh-CN.md)
+
 [![CI](https://github.com/MakinoharaShokosans/LitePi-Web/actions/workflows/ci.yml/badge.svg)](https://github.com/MakinoharaShokosans/LitePi-Web/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%E2%89%A522.18-informational.svg)](package.json)
 
-A browser console for the **pi** coding agent. It drives real `pi --mode rpc` processes
-through a small HTTP bridge and paints what they do as an engineering instrument:
-hairline borders, mono labels, paper/blueprint themes, one conversation per tab.
+A browser console for the **pi** coding agent: it drives real `pi --mode rpc` processes
+through a small HTTP bridge and paints what they do as an engineering instrument.
 
-![The console on one finished turn: the project tree on the left, the transcript with a folded tool call in the middle, the composer with model and reasoning selectors at the bottom](docs/screenshot.png)
+![The console on a live session: tool calls folded into single rows in the transcript, the project tree open in the right drawer](docs/screenshot.png)
 
-_Screenshots are taken on the built-in demo transport: no bridge attached, the turns are
-scripted, so nothing private can leak into a README._
+_One session working through a long task: every tool call is a row with its duration, the
+thinking that led to it folds away, and 项目目录 is open on the right. More screenshots:
+[会话检视](docs/drawer-session.png) · [项目目录](docs/drawer-files.png) ·
+[a phone](docs/narrow.png)._
+
+It is for the screen the TUI does not have: several conversations on one page, one of them
+still running while you read another, every project pi knows about in one rail, and the same
+console from a phone. Nothing is hosted for you — start the bridge yourself.
+
+- **A process per conversation.** Switching sessions only changes which process the view
+  talks to, so a turn in progress keeps running.
+- **A transcript built for tool output.** Read-only calls fold into one row, `edit` shows a
+  diff, long output scrolls in a bounded box, ANSI colours become readable colours, and a
+  failure is a card with the next action on it.
+- **A composer that names its controls.** Model and thinking level, steering or follow-up,
+  images, `@file`, `/` commands — as words, not glyphs.
+- **pi's own sessions.** The sidebar is a project tree over pi's session directory; the right
+  drawer reads the session and the workspace tree.
+- **Not a fork.** The bridge never reimplements the agent: models, tools, skills, extensions
+  and provider keys are whatever your pi install already has.
 
 ```text
 browser ──HTTP+SSE──> bridge (node) ──JSONL──> pi --mode rpc (one per session)
 ```
 
-It is a **client for pi, not a fork of it**: the bridge never reimplements the agent, it
-starts the real binary and speaks its RPC protocol, so models, tools, skills, extensions
-and provider keys are whatever your pi install already has.
-
-It is for the screen the TUI does not have: several conversations on one page, one of them
-still running while you read another, every project pi knows about in one rail, and the
-same console from a phone over a private network. Nothing is hosted for you — start the
-bridge yourself, on your machine or one you can reach.
-
 > **Unofficial.** Not affiliated with or endorsed by the pi authors.
-> **UI copy is Chinese today**; the code, comments and this README are English.
+> **UI copy is Chinese today**; the code and comments are English.
 
 ## Contents
 
-- **Start here** — [Requirements](#requirements) · [Status](#status) · [Run](#run) ·
-  [Password](#password) · [Development](#development).
+- **Start here** — [Install](#install) · [Password](#password) · [Development](#development).
 - **The console** — [Sessions and processes](#sessions-and-processes) ·
   [Composer](#composer) · [Transcript](#transcript) · [Right drawer](#right-drawer) ·
   [Runtime control](#runtime-control) · [Keyboard](#keyboard) ·
@@ -42,7 +51,7 @@ bridge yourself, on your machine or one you can reach.
   [Bridge API](#bridge-api) · [Layout](#layout).
 - **Also** — [Notes](#notes) · [License](#license).
 
-## Requirements
+## Install
 
 - **Node ≥ 22.18** — the bridge is TypeScript run directly by Node (native type
   stripping), so the server has no build step. Node 20 fails on syntax.
@@ -51,21 +60,13 @@ bridge yourself, on your machine or one you can reach.
   Built and tested against `@earendil-works/pi-coding-agent` 1.7.0.
 - Nothing else: 4 runtime dependencies (react, react-dom, marked, dompurify).
 
-## Status
-
-Pre-1.0 (`0.1.x`). The bridge API and `litepi.config.json` may still change between minor
-versions; conversations, workspaces and settings survive upgrades because they live in
-pi's agent directory, not in this app.
-
-## Run
-
 ```bash
 pnpm install                                       # from the repo root; pnpm is the package
                                                    # manager (pnpm-lock.yaml, packageManager)
 cp litepi.config.example.json litepi.config.json   # optional: the defaults already work
 pnpm run build                                     # dist/web
 pnpm start                                         # bridge + built UI on http://127.0.0.1:4319
-./bin/litepi-web doctor                           # startup check, report only, starts nothing
+./bin/litepi-web doctor                            # startup check: reports, starts nothing
 ```
 
 `litepi.config.json` next to this file holds `host`, `port`, `password` and three behaviour
@@ -124,7 +125,10 @@ Without a bridge the UI falls back to an in-browser demo transport
 shows `DEMO TRANSPORT` when that happens. That is what a `vite` server on its own looks
 like, and the fixture paths in its sidebar (`/home/dev/…`) are demo data, not your disk.
 
-## Sessions and processes
+
+## The console
+
+### Sessions and processes
 
 A session is one pi process. Switching sessions in the sidebar only changes which
 process the view talks to, so a turn started in one session keeps running while you read
@@ -177,7 +181,8 @@ entries with no process and start one when you click them. Removal is split on p
 a stopped entry from the list. A project that still has session files stays visible either
 way, because the tree is built from both sources.
 
-## Composer
+
+### Composer
 
 - `Enter` sends, `Shift+Enter` adds a line, and `Esc` stops the running turn. Stopping is a
   two-step key: the first press puts up `再按一次 Esc 中止当前回合` with its cost, the second
@@ -202,7 +207,8 @@ way, because the tree is built from both sources.
 - Images: paste, drop, or pick a file. Up to 8 per prompt, shown as chips with a
   thumbnail and a remove button.
 
-## Transcript
+
+### Transcript
 
 A turn renders as one block: what you asked, what pi did, and what it answered. The
 column is 70% of the pane and centred (84% below 1200px, 96% below 900px), and the
@@ -242,7 +248,8 @@ both edges instead of stretching to the window.
   on the state they read, so a delta repaints the transcript and the counters — not the
   project tree, the composer, or the right drawer.
 
-## Right drawer
+
+### Right drawer
 
 Two read-only panels share one drawer, each with its own button in the top bar:
 
@@ -277,7 +284,8 @@ token breakdown, and what is waiting in the queue._
 _项目目录: the workspace tree from the same walk as the `@` menu, filterable, with a
 directory open and the item count in the footer._
 
-## Runtime control
+
+### Runtime control
 
 - While a turn runs the send button becomes 中止 (or press `Esc` twice), and during a
   compaction the same control appears in the top bar. pi sends no result for a tool that was
@@ -292,7 +300,8 @@ directory open and the item count in the footer._
   a stale transcript behind. A session running in another workspace spins in the sidebar,
   and a finished one leaves a green (or red) dot until you open it.
 
-## Keyboard
+
+### Keyboard
 
 `Ctrl+B` toggles the sidebar, `Ctrl+I` the 会话检视 panel (closed by default: it is a
 read-only monitor and the transcript gets the width), `Ctrl+N` starts a session, `Ctrl+K`
@@ -301,7 +310,8 @@ a dialog takes the first `Esc` for itself. The two drawer buttons in the top bar
 the second click on one closes it, the other switches panels. The 思考 display mode lives
 above the transcript, not in the drawer.
 
-## Narrow screens
+
+### Narrow screens
 
 Below 1100px the rail is a drawer: collapsed it keeps its own 48px column so the
 transcript is never covered, expanded it floats over the content behind a scrim. Below
@@ -328,7 +338,10 @@ the notch and the gesture bar when the page is added to the home screen.
 _Below 700px: glyphs instead of words, and the composer still carries model and thinking.
 Below 1100px: the drawer floats over the transcript instead of squeezing it._
 
-## Providers and keys
+
+## The bridge
+
+### Providers and keys
 
 The plug button in the top bar edits the two files pi reads for model access:
 
@@ -376,7 +389,8 @@ executed by the probe.
 An `oauth` credential is never overwritten here; the bridge refuses and says to run
 `pi auth logout <provider>` first.
 
-## Startup check
+
+### Startup check
 
 Before the bridge listens it runs one check of the machine it is about to run on, and this
 is also where the project list is pruned. The checks are: the Node version it was started
@@ -430,7 +444,8 @@ the bridge cannot use are listed with the key named instead of silently falling 
 default. A file that is not valid JSON at all is fatal, see
 [Configuration](#configuration).
 
-## Configuration
+
+### Configuration
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -455,7 +470,8 @@ wrong (`"port": "4319"`) or a key the bridge does not know is not fatal: it is i
 warning that names it, so a typo shows up instead of being quietly dropped. `litepi-web doctor`
 lists both without starting a bridge.
 
-## Bridge API
+
+### Bridge API
 
 All responses are JSON; `/api/events` is SSE carrying pi's session events, each frame
 tagged with the `workspace` and the `session` it came from. Every request names its
@@ -471,7 +487,7 @@ for a path outside the workspace or session tree, `404` for a name that does not
 `409` for a stale one, `413` for a payload over a cap, and `502` when the pi process
 behind the request failed. The error body is always `{error}`.
 
-### Read
+#### Read
 
 | Method | Path | Body |
 | --- | --- | --- |
@@ -485,7 +501,7 @@ behind the request failed. The error body is always `{error}`.
 | GET | `/api/events` | SSE: pi's session events plus the two bridge frames described below |
 | GET | `/api/health` | `{ok: true}` only; the cheapest endpoint, and one of three reachable without the cookie |
 
-### Auth
+#### Auth
 
 | Method | Path | Body |
 | --- | --- | --- |
@@ -494,7 +510,7 @@ behind the request failed. The error body is always `{error}`.
 | POST | `/api/auth/logout` | drops this browser's cookie |
 | POST | `/api/auth/logout-all` | rotates the cookie secret: every device is signed out |
 
-### Workspace
+#### Workspace
 
 | Method | Path | Body |
 | --- | --- | --- |
@@ -505,7 +521,7 @@ behind the request failed. The error body is always `{error}`.
 | POST | `/api/workspace/delete` | `{cwd, confirm: true}`: stop its processes and delete every session file under it |
 | POST | `/api/workspaces/stop-all` | stops every process; conversations stay |
 
-### Session
+#### Session
 
 | Method | Path | Body |
 | --- | --- | --- |
@@ -516,7 +532,7 @@ behind the request failed. The error body is always `{error}`.
 | POST | `/api/session/delete` | `{path}` |
 | POST | `/api/session/fork` | `{dropTurns}`: copy the session up to the last `dropTurns` turns into a new one, start it, and rename the original `(已分叉)` |
 
-### Turn
+#### Turn
 
 | Method | Path | Body |
 | --- | --- | --- |
@@ -527,7 +543,7 @@ behind the request failed. The error body is always `{error}`.
 | POST | `/api/thinking` | `{level}` |
 | POST | `/api/compact` | |
 
-### Providers
+#### Providers
 
 | Method | Path | Body |
 | --- | --- | --- |
@@ -539,7 +555,7 @@ behind the request failed. The error body is always `{error}`.
 | POST | `/api/providers/probe` | `{provider}`: one read-only `GET` on that provider's model list |
 | POST | `/api/models/reload` | restart the session's pi so it re-reads both files; returns its bootstrap |
 
-### Files and dialogs
+#### Files and dialogs
 
 | Method | Path | Body |
 | --- | --- | --- |
@@ -576,7 +592,8 @@ Rename goes through `set_session_name` when that session has a process, and appe
 reads the session directory itself (`server/sessions.ts`) so it never imports
 coding-agent internals.
 
-## Layout
+
+### Layout
 
 ```text
 shared/types.ts        wire contract shared by the bridge and the browser
@@ -590,8 +607,12 @@ web/src/features/     sidebar, telemetry bar, stream, composer, drawer, extensio
 web/src/tokens/       design tokens and global resets
 ```
 
+
 ## Notes
 
+- Pre-1.0 (`0.1.x`). The bridge API and `litepi.config.json` may still change between minor
+  versions; conversations, workspaces and settings survive upgrades because they live in
+  pi's agent directory, not in this app.
 - SSE streams every workspace; the browser drops frames from workspaces it is not
   showing, so an agent running in the background cannot corrupt the painted session.
 - `＋` starts the pi process before the first message, because the model and reasoning
