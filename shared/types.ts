@@ -116,6 +116,14 @@ export interface ImageAttachment {
 }
 
 /** One model row of a provider in `models.json`, as the settings panel edits it. */
+/** Cost in USD per million tokens, as `models.json` records it. */
+export interface ModelCostInput {
+	input?: number;
+	output?: number;
+	cacheRead?: number;
+	cacheWrite?: number;
+}
+
 export interface ProviderModelInput {
 	id: string;
 	name?: string;
@@ -123,6 +131,27 @@ export interface ProviderModelInput {
 	maxTokens?: number;
 	reasoning?: boolean;
 	image?: boolean;
+	cost?: ModelCostInput;
+	/** Merged into every request body; OpenAI-compatible APIs only. */
+	samplingParams?: Record<string, unknown>;
+}
+
+/**
+ * A field-wise change to a model pi already ships (`modelOverrides.<id>`).
+ *
+ * Object fields merge with the model's own value, so an override that names only
+ * `cost.input` keeps the rest of the price; everything else replaces what was there.
+ */
+export interface ModelOverrideInput {
+	id: string;
+	name?: string;
+	reasoning?: boolean;
+	contextWindow?: number;
+	maxTokens?: number;
+	cost?: ModelCostInput;
+	samplingParams?: Record<string, unknown>;
+	/** Provider value per thinking level; `null` hides the level. */
+	thinkingLevelMap?: Record<string, string | null>;
 }
 
 /** What the settings panel writes for one provider; `apiKey` omitted keeps the stored one. */
@@ -133,7 +162,17 @@ export interface ProviderInput {
 	api: string;
 	/** Empty string clears the stored key; `undefined` keeps it. */
 	apiKey?: string;
+	/** Extra request headers; values resolve like `apiKey` (`$NAME`, `!command`). */
+	headers?: Record<string, string>;
+	/** Provider compatibility overrides, passed through as written. */
+	compat?: Record<string, unknown>;
+	/** Send the resolved key as `Authorization: Bearer`. */
+	authHeader?: boolean;
+	/** The Radius account flow; needs a baseUrl. */
+	oauth?: "radius";
 	models: ProviderModelInput[];
+	/** Overrides for models the provider declares, or that pi ships. */
+	modelOverrides?: ModelOverrideInput[];
 }
 
 /** A provider as the settings panel lists it. Keys are never included. */
@@ -146,10 +185,21 @@ export interface ProviderView {
 		id: string;
 		name?: string;
 		contextWindow?: number;
+		maxTokens?: number;
 		reasoning?: boolean;
 		/** True when the entry accepts image input. */
 		image?: boolean;
+		cost?: ModelCostInput;
+		/** Names of the sampling-parameter keys, never their values. */
+		samplingParams?: string[];
 	}[];
+	/** Header names only: a value may hold a key, and keys travel one way. */
+	headers?: string[];
+	/** Compatibility keys set for this provider. */
+	compat?: string[];
+	authHeader?: boolean;
+	/** Which fields each `modelOverrides` entry sets. */
+	modelOverrides?: { id: string; fields: string[] }[];
 	/** Where a usable credential comes from; `null` means the provider is not configured. */
 	credential: CredentialSource;
 	/** True when pi ships this provider, so it needs no `models.json` entry. */

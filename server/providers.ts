@@ -13,6 +13,8 @@ import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type {
 	CredentialSource,
+	ModelCostInput,
+	ModelOverrideInput,
 	ProviderCatalogEntry,
 	ProviderInput,
 	ProviderProbe,
@@ -85,6 +87,46 @@ function providerEntries(value: unknown): Record<string, Record<string, unknown>
 	return kept;
 }
 
+/** The four prices the panel edits, in USD per million tokens. */
+const COST_KEYS = ["input", "output", "cacheRead", "cacheWrite"] as const;
+
+/** Header names are RFC 9110 tokens; anything else is not a header whatever `fetch` does. */
+const HEADER_NAME = /^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/;
+
+/** Only the prices with a usable number are reported; a cost object with none is no cost. */
+function readCost(value: unknown): ModelCostInput | undefined {
+	const record = asRecord(value);
+	if (record === undefined) return undefined;
+	const cost: ModelCostInput = {};
+	for (const key of COST_KEYS) {
+		const amount = record[key];
+		if (typeof amount === "number" && Number.isFinite(amount)) cost[key] = amount;
+	}
+	return Object.keys(cost).length > 0 ? cost : undefined;
+}
+
+/**
+ * Which fields each `modelOverrides` entry sets, as dotted names. Values stay on disk: an
+ * override merges field by field, so the panel only has to know what it must not drop.
+ */
+function readOverrides(entry: Record<string, unknown>): ProviderView["modelOverrides"] {
+	const overrides = asRecord(entry.modelOverrides);
+	if (overrides === undefined) return undefined;
+	const kept: NonNullable<ProviderView["modelOverrides"]> = [];
+	for (const [id, value] of Object.entries(overrides)) {
+		const record = asRecord(value);
+		if (record === undefined) continue;
+		const fields: string[] = [];
+		for (const [field, setting] of Object.entries(record)) {
+			const nested = field === "cost" ? asRecord(setting) : undefined;
+			if (nested === undefined) fields.push(field);
+			else for (const key of Object.keys(nested)) fields.push(`cost.${key}`);
+		}
+		kept.push({ id, fields });
+	}
+	return kept.length > 0 ? kept : undefined;
+}
+
 /** The model fields the panel shows; everything else in the file stays private to pi. */
 function readConfigModels(entry: Record<string, unknown>): ProviderView["models"] {
 	const list = Array.isArray(entry.models) ? entry.models : [];
@@ -93,12 +135,19 @@ function readConfigModels(entry: Record<string, unknown>): ProviderView["models"
 		const record = asRecord(item);
 		if (record === undefined || typeof record.id !== "string" || record.id.length === 0) continue;
 		const input = Array.isArray(record.input) ? record.input : [];
+		const cost = readCost(record.cost);
+		// Names only: a sampling parameter's value is the request's business, not the browser's.
+		const samplingParams = asRecord(record.samplingParams);
 		kept.push({
 			id: record.id,
 			...(typeof record.name === "string" ? { name: record.name } : {}),
 			...(typeof record.contextWindow === "number" ? { contextWindow: record.contextWindow } : {}),
 			...(record.reasoning === true ? { reasoning: true } : {}),
 			...(input.includes("image") ? { image: true } : {}),
+			...(cost !== undefined ? { cost } : {}),
+			...(samplingParams !== undefined && Object.keys(samplingParams).length > 0
+				? { samplingParams: Object.keys(samplingParams) }
+				: {}),
 		});
 	}
 	return kept;
@@ -138,12 +187,20 @@ export async function describeProviders(
 	const providers: ProviderView[] = [];
 	for (const [id, entry] of Object.entries(config)) {
 		const builtin = builtinProvider(id);
+		// Header names only: a value may hold a key, and keys travel one way.
+		const headers = Object.keys(asRecord(entry.headers) ?? {});
+		const compat = Object.keys(asRecord(entry.compat) ?? {});
+		const modelOverrides = readOverrides(entry);
 		providers.push({
 			id,
 			...(typeof entry.name === "string" ? { name: entry.name } : {}),
 			...(typeof entry.baseUrl === "string" ? { baseUrl: entry.baseUrl } : {}),
 			...(typeof entry.api === "string" ? { api: entry.api } : {}),
 			models: readConfigModels(entry),
+			...(headers.length > 0 ? { headers } : {}),
+			...(compat.length > 0 ? { compat } : {}),
+			...(entry.authHeader === true ? { authHeader: true } : {}),
+			...(modelOverrides !== undefined ? { modelOverrides } : {}),
 			credential: credentialOf(id, entry, auth, process.env),
 			builtin: builtin !== undefined,
 			oauth: builtin?.oauth ?? false,
@@ -213,6 +270,126 @@ function requireString(value: unknown, field: string): string {
 	return value.trim();
 }
 
+/** A JSON object as written; an array or a scalar is not one, whatever `typeof` says. */
+function requireObject(value: unknown, field: string): Record<string, unknown> {
+	const record = asRecord(value);
+	if (record === undefined) throw HttpError.badRequest(`${field} must be a JSON object`);
+	return record;
+}
+
+/** A price pi would reject: not a finite, non-negative number of USD per million tokens. */
+function requireAmount(value: unknown, field: string): number {
+	if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+		throw HttpError.badRequest(`${field} must be a finite number >= 0`);
+	}
+	return value;
+}
+
+/**
+ * The header names the panel sent, with the value it typed for each.
+ *
+ * An empty value keeps what the file already holds: the browser is never shown a stored
+ * value (it may be a `$NAME` or a literal key), so it cannot send one back. A name left
+ * out of the request is removed.
+ */
+function requireHeaders(value: unknown, stored: unknown): Record<string, string> {
+	const given = asRecord(value);
+	if (given === undefined) throw HttpError.badRequest("headers must be a JSON object of strings");
+	const previous = asRecord(stored) ?? {};
+	const kept: Record<string, string> = {};
+	for (const [name, raw] of Object.entries(given)) {
+		if (!HEADER_NAME.test(name)) throw HttpError.badRequest(`headers.${name}: not an HTTP header name`);
+		if (typeof raw !== "string") throw HttpError.badRequest(`headers.${name} must be a string`);
+		if (/[\r\n]/.test(raw)) throw HttpError.badRequest(`headers.${name} must be a single line`);
+		const keptValue = raw.length > 0 ? raw : previous[name];
+		if (typeof keptValue === "string" && keptValue.length > 0) kept[name] = keptValue;
+	}
+	return kept;
+}
+
+/**
+ * The four prices the panel manages, merged over the rest of the cost object so prices it
+ * does not show (`imageOutput`, `tiers`) stay as written. A price left out is removed,
+ * which is what an empty box in the panel means.
+ */
+function modelCost(stored: unknown, given: ModelCostInput, where: string): Record<string, unknown> | undefined {
+	const cost: Record<string, unknown> = { ...asRecord(stored) };
+	for (const key of COST_KEYS) {
+		const amount = given[key];
+		if (amount === undefined) delete cost[key];
+		else cost[key] = requireAmount(amount, `${where}.cost.${key}`);
+	}
+	return Object.keys(cost).length > 0 ? cost : undefined;
+}
+
+/**
+ * Applies `modelOverrides` field by field.
+ *
+ * The list names every override the panel knows, so an id it no longer lists is dropped
+ * (that is how the panel removes one). A field it does not send keeps the file's value:
+ * `describeProviders` reports field names only, so a browser cannot send values back.
+ * A result with no field left leaves no key at all.
+ */
+function mergeOverrides(
+	stored: unknown,
+	given: readonly ModelOverrideInput[],
+): Record<string, Record<string, unknown>> {
+	const previous = asRecord(stored);
+	const written: Record<string, Record<string, unknown>> = {};
+	for (const override of given) {
+		const id = singleLine(requireString(override.id, "modelOverrides id"), "modelOverrides id");
+		const where = `modelOverrides.${id}`;
+		if (written[id] !== undefined) throw HttpError.badRequest(`duplicate modelOverrides id: ${id}`);
+		const result: Record<string, unknown> = { ...(asRecord(previous?.[id]) ?? {}) };
+
+		if (override.name !== undefined) {
+			const name = override.name.trim();
+			if (name.length > 0) result.name = name;
+			else delete result.name;
+		}
+		if (override.reasoning !== undefined) result.reasoning = override.reasoning === true;
+		for (const key of ["contextWindow", "maxTokens"] as const) {
+			const amount = override[key];
+			if (amount === undefined) continue;
+			if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) {
+				throw HttpError.badRequest(`${where}.${key} must be a positive number`);
+			}
+			result[key] = Math.round(amount);
+		}
+		if (override.cost !== undefined) {
+			const cost: Record<string, unknown> = { ...asRecord(result.cost) };
+			for (const key of COST_KEYS) {
+				const amount = override.cost[key];
+				if (amount !== undefined) cost[key] = requireAmount(amount, `${where}.cost.${key}`);
+			}
+			if (Object.keys(cost).length > 0) result.cost = cost;
+			else delete result.cost;
+		}
+		if (override.samplingParams !== undefined) {
+			const params = requireObject(override.samplingParams, `${where}.samplingParams`);
+			if (Object.keys(params).length > 0) result.samplingParams = params;
+			else delete result.samplingParams;
+		}
+		if (override.thinkingLevelMap !== undefined) {
+			const given2 = requireObject(override.thinkingLevelMap, `${where}.thinkingLevelMap`);
+			const map: Record<string, string | null> = {
+				...(asRecord(result.thinkingLevelMap) as Record<string, string | null> | undefined),
+			};
+			for (const [level, mapped] of Object.entries(given2)) {
+				if (mapped !== null && typeof mapped !== "string") {
+					throw HttpError.badRequest(`${where}.thinkingLevelMap.${level} must be a string or null`);
+				}
+				map[level] = mapped;
+			}
+			if (Object.keys(map).length > 0) result.thinkingLevelMap = map;
+			else delete result.thinkingLevelMap;
+		}
+
+		if (Object.keys(result).length > 0) written[id] = result;
+	}
+	return written;
+}
+
 /** Rejects control characters: a key or URL must stay one line in the file and in logs. */
 function singleLine(value: string, field: string): string {
 	if (/[\r\n]/.test(value)) throw HttpError.badRequest(`${field} must be a single line`);
@@ -222,14 +399,24 @@ function singleLine(value: string, field: string): string {
 /**
  * Adds or updates one provider in `models.json`.
  *
- * Fields the panel does not manage (`headers`, `compat`, `modelOverrides`, model
- * costs, ...) stay untouched, and the model list is written as given because the panel
- * always loads and sends the full list it showed.
+ * Every field the panel sends is merged into the entry that is already there, so keys the
+ * panel does not manage (`inputLimits`, `promptCache`, model-level `headers`, ...) stay
+ * byte-identical, and the model list is written as given because the panel always loads
+ * and sends the full list it showed.
  */
 export async function saveProvider(agentDir: string, input: ProviderInput): Promise<void> {
 	const id = singleLine(requireString(input.id, "id"), "id");
 	if (!PROVIDER_ID.test(id)) {
 		throw HttpError.badRequest("id may contain letters, digits, dot, dash and underscore only");
+	}
+
+	// An account flow needs an address to run against, so it is answered before the
+	// generic "baseUrl is required" would name the wrong field.
+	if (input.oauth !== undefined) {
+		if (input.oauth !== "radius") throw HttpError.badRequest('oauth must be "radius"');
+		if (typeof input.baseUrl !== "string" || input.baseUrl.trim().length === 0) {
+			throw HttpError.badRequest("oauth requires a baseUrl");
+		}
 	}
 
 	const baseUrl = singleLine(requireString(input.baseUrl, "baseUrl"), "baseUrl");
@@ -269,7 +456,7 @@ export async function saveProvider(agentDir: string, input: ProviderInput): Prom
 
 		const before = previousModels.get(modelId);
 		const beforeInput = Array.isArray(before?.input) ? before.input : [];
-		return {
+		const written: Record<string, unknown> = {
 			...before,
 			id: modelId,
 			...(typeof model.name === "string" && model.name.trim().length > 0
@@ -286,6 +473,19 @@ export async function saveProvider(agentDir: string, input: ProviderInput): Prom
 			...(model.reasoning === true ? { reasoning: true } : before?.reasoning === true ? { reasoning: false } : {}),
 			...(model.image === true ? { input: ["text", "image"] } : beforeInput.includes("image") ? { input: ["text"] } : {}),
 		};
+		// Prices and sampling parameters are written only when the panel sent them, so a
+		// provider saved from an older console keeps what the file already had.
+		if (model.cost !== undefined) {
+			const cost = modelCost(before?.cost, model.cost, `models.${modelId}`);
+			if (cost === undefined) delete written.cost;
+			else written.cost = cost;
+		}
+		if (model.samplingParams !== undefined) {
+			const params = requireObject(model.samplingParams, `models.${modelId}.samplingParams`);
+			if (Object.keys(params).length > 0) written.samplingParams = params;
+			else delete written.samplingParams;
+		}
+		return written;
 	});
 
 	const merged: Record<string, unknown> = { ...existing, baseUrl, api };
@@ -300,6 +500,31 @@ export async function saveProvider(agentDir: string, input: ProviderInput): Prom
 		const key = singleLine(input.apiKey, "apiKey");
 		if (key.length > 0) merged.apiKey = key;
 		else delete merged.apiKey;
+	}
+
+	// Omitted provider fields keep the file's value; an empty object clears the field.
+	if (input.headers !== undefined) {
+		const headers = requireHeaders(input.headers, existing.headers);
+		if (Object.keys(headers).length > 0) merged.headers = headers;
+		else delete merged.headers;
+	}
+	if (input.compat !== undefined) {
+		const compat = requireObject(input.compat, "compat");
+		if (Object.keys(compat).length > 0) merged.compat = compat;
+		else delete merged.compat;
+	}
+	if (input.authHeader !== undefined) {
+		if (input.authHeader) merged.authHeader = true;
+		else delete merged.authHeader;
+	}
+	// Only ever added: the snapshot does not report whether the file has it, so a save
+	// cannot tell "no account flow" from "not loaded" and must not clear it.
+	if (input.oauth !== undefined) merged.oauth = "radius";
+
+	if (input.modelOverrides !== undefined) {
+		const overrides = mergeOverrides(existing.modelOverrides, input.modelOverrides);
+		if (Object.keys(overrides).length > 0) merged.modelOverrides = overrides;
+		else delete merged.modelOverrides;
 	}
 
 	merged.models = models;

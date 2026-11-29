@@ -9,6 +9,8 @@
 import { useEffect, useRef, useState } from "react";
 import type {
 	CredentialSource,
+	ModelCostInput,
+	ModelOverrideInput,
 	ProviderInput,
 	ProviderProbe,
 	ProviderSnapshot,
@@ -34,12 +36,51 @@ const API_PRESETS = [
 	"mistral-conversations",
 ];
 
+/** The four prices the panel edits, in USD per million tokens; a blank box unset one. */
+type CostKey = "input" | "output" | "cacheRead" | "cacheWrite";
+
+const COST_FIELDS: { key: CostKey; label: string }[] = [
+	{ key: "input", label: "输入" },
+	{ key: "output", label: "输出" },
+	{ key: "cacheRead", label: "缓存读" },
+	{ key: "cacheWrite", label: "缓存写" },
+];
+
+type CostDraft = Record<CostKey, string>;
+
+const EMPTY_COST: CostDraft = { input: "", output: "", cacheRead: "", cacheWrite: "" };
+
+interface HeaderDraft {
+	name: string;
+	/** Empty keeps the stored value: a header value may hold a key and never comes back. */
+	value: string;
+}
+
 interface ModelDraft {
 	id: string;
 	name: string;
 	contextWindow: string;
 	reasoning: boolean;
 	image: boolean;
+	cost: CostDraft;
+	/** JSON as typed; empty keeps whatever the file already holds. */
+	samplingParams: string;
+}
+
+interface OverrideDraft {
+	id: string;
+	/** True when the file already has it, so the id is its key and cannot be renamed. */
+	existing: boolean;
+	/** Dotted names the file already sets, shown because their values stay on disk. */
+	fields: string[];
+	name: string;
+	/** "" keeps the file's value; the other two write a boolean. */
+	reasoning: "" | "true" | "false";
+	contextWindow: string;
+	maxTokens: string;
+	cost: CostDraft;
+	samplingParams: string;
+	thinkingLevelMap: string;
 }
 
 interface Draft {
@@ -50,7 +91,14 @@ interface Draft {
 	apiKey: string;
 	/** True once the user typed a key; otherwise the stored key is kept. */
 	apiKeyTouched: boolean;
+	headers: HeaderDraft[];
+	/** compat as typed JSON; empty means the file keeps what it has. */
+	compat: string;
+	authHeader: boolean;
+	/** "" is no account flow; the file's own value is never reported, so it is only added. */
+	oauth: "" | "radius";
 	models: ModelDraft[];
+	modelOverrides: OverrideDraft[];
 	/** True when an entry with this id already exists in `models.json`. */
 	existing: boolean;
 }
@@ -80,12 +128,44 @@ interface Problems {
 	baseUrl?: string;
 	api?: string;
 	models?: string;
+	headers?: string;
+	modelCost?: string;
+	overrideCost?: string;
+	overrides?: string;
+	/** Parse errors of the JSON boxes, keyed by the box they belong to. */
+	json?: Record<string, string>;
 }
 
 /** Same rule the bridge enforces, so a bad id is caught before the request. */
 const PROVIDER_ID = /^[a-z0-9][a-z0-9._-]*$/i;
 
-const EMPTY_MODEL: ModelDraft = { id: "", name: "", contextWindow: "", reasoning: false, image: false };
+/** Same rule the bridge enforces, so a bad header name is caught before the request. */
+const HEADER_NAME = /^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/;
+
+const PRICE_ERROR = "价格要填非负数字（$ / 百万 tokens）";
+
+const EMPTY_MODEL: ModelDraft = {
+	id: "",
+	name: "",
+	contextWindow: "",
+	reasoning: false,
+	image: false,
+	cost: { ...EMPTY_COST },
+	samplingParams: "",
+};
+
+const EMPTY_OVERRIDE: OverrideDraft = {
+	id: "",
+	existing: false,
+	fields: [],
+	name: "",
+	reasoning: "",
+	contextWindow: "",
+	maxTokens: "",
+	cost: { ...EMPTY_COST },
+	samplingParams: "",
+	thinkingLevelMap: "",
+};
 
 const EMPTY_DRAFT: Draft = {
 	id: "",
@@ -94,9 +174,23 @@ const EMPTY_DRAFT: Draft = {
 	api: "openai-completions",
 	apiKey: "",
 	apiKeyTouched: false,
+	headers: [],
+	compat: "",
+	authHeader: false,
+	oauth: "",
 	models: [{ ...EMPTY_MODEL, contextWindow: "128000" }],
+	modelOverrides: [],
 	existing: false,
 };
+
+function costDraft(cost?: ModelCostInput): CostDraft {
+	const draft = { ...EMPTY_COST };
+	for (const { key } of COST_FIELDS) {
+		const amount = cost?.[key];
+		if (amount !== undefined) draft[key] = String(amount);
+	}
+	return draft;
+}
 
 function draftFrom(provider: ProviderView): Draft {
 	return {
@@ -106,6 +200,11 @@ function draftFrom(provider: ProviderView): Draft {
 		api: provider.api ?? "openai-completions",
 		apiKey: "",
 		apiKeyTouched: false,
+		// Names only: a stored value is never shown, so a blank box means "keep it".
+		headers: (provider.headers ?? []).map((name) => ({ name, value: "" })),
+		compat: "",
+		authHeader: provider.authHeader === true,
+		oauth: "",
 		models:
 			provider.models.length > 0
 				? provider.models.map((model) => ({
@@ -114,31 +213,124 @@ function draftFrom(provider: ProviderView): Draft {
 						contextWindow: model.contextWindow === undefined ? "" : String(model.contextWindow),
 						reasoning: model.reasoning === true,
 						image: model.image === true,
+						cost: costDraft(model.cost),
+						samplingParams: "",
 					}))
-				: [{ ...EMPTY_MODEL, contextWindow: "128000" }],
+				: [{ ...EMPTY_MODEL, contextWindow: "128000", cost: { ...EMPTY_COST } }],
+		modelOverrides: (provider.modelOverrides ?? []).map((entry) => ({
+			...EMPTY_OVERRIDE,
+			cost: { ...EMPTY_COST },
+			id: entry.id,
+			existing: true,
+			fields: entry.fields,
+		})),
 		existing: true,
 	};
 }
 
+type ParsedObject = { ok: true; value?: Record<string, unknown> } | { ok: false; message: string };
+
+/** A JSON box: empty means "not set", so the field is not sent and the file keeps its value. */
+function parseObjectText(text: string): ParsedObject {
+	if (text.trim().length === 0) return { ok: true };
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(text);
+	} catch (cause) {
+		return { ok: false, message: messageOf(cause) };
+	}
+	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+		return { ok: false, message: "需要一个 JSON 对象" };
+	}
+	return { ok: true, value: parsed as Record<string, unknown> };
+}
+
+/** A price box: `undefined` is unset, `null` is not a number; the bridge decides the rest. */
+function amountOf(text: string): number | undefined | null {
+	if (text.trim().length === 0) return undefined;
+	const amount = Number(text);
+	return Number.isFinite(amount) && amount >= 0 ? amount : null;
+}
+
+/** The prices the draft names; a blank box is left out of the request, which unset it. */
+function costOf(cost: CostDraft): ModelCostInput {
+	const amounts: ModelCostInput = {};
+	for (const { key } of COST_FIELDS) {
+		const amount = amountOf(cost[key]);
+		if (typeof amount === "number") amounts[key] = amount;
+	}
+	return amounts;
+}
+
+function badPrice(cost: CostDraft): boolean {
+	return COST_FIELDS.some(({ key }) => amountOf(cost[key]) === null);
+}
+
 function toInput(draft: Draft): ProviderInput {
+	const compat = parseObjectText(draft.compat);
+	const headers: Record<string, string> = {};
+	for (const header of draft.headers) {
+		const name = header.name.trim();
+		// A blank value keeps the stored one, which the browser was never shown.
+		if (name.length > 0) headers[name] = header.value;
+	}
 	return {
 		id: draft.id.trim(),
 		...(draft.name.trim().length > 0 ? { name: draft.name.trim() } : {}),
 		baseUrl: draft.baseUrl.trim(),
 		api: draft.api.trim(),
 		...(draft.apiKeyTouched ? { apiKey: draft.apiKey.trim() } : {}),
+		headers,
+		...(compat.ok && compat.value !== undefined ? { compat: compat.value } : {}),
+		...(draft.authHeader ? { authHeader: true } : {}),
+		...(draft.oauth === "radius" ? { oauth: "radius" as const } : {}),
 		models: draft.models
 			.filter((model) => model.id.trim().length > 0)
 			.map((model) => {
 				const contextWindow = Number.parseInt(model.contextWindow, 10);
+				const samplingParams = parseObjectText(model.samplingParams);
 				return {
 					id: model.id.trim(),
 					...(model.name.trim().length > 0 ? { name: model.name.trim() } : {}),
 					...(Number.isFinite(contextWindow) && contextWindow > 0 ? { contextWindow } : {}),
 					...(model.reasoning ? { reasoning: true } : {}),
 					...(model.image ? { image: true } : {}),
+					cost: costOf(model.cost),
+					...(samplingParams.ok && samplingParams.value !== undefined
+						? { samplingParams: samplingParams.value }
+						: {}),
 				};
 			}),
+		modelOverrides: draft.modelOverrides.flatMap((override) => {
+			const input = overrideOf(override);
+			return input === undefined ? [] : [input];
+		}),
+	};
+}
+
+/** One override row as a request; a row with no id yet is just a row being typed. */
+function overrideOf(override: OverrideDraft): ModelOverrideInput | undefined {
+	const id = override.id.trim();
+	if (id.length === 0) return undefined;
+	const name = override.name.trim();
+	const contextWindow = Number.parseInt(override.contextWindow, 10);
+	const maxTokens = Number.parseInt(override.maxTokens, 10);
+	const cost = costOf(override.cost);
+	const samplingParams = parseObjectText(override.samplingParams);
+	const thinkingLevelMap = parseObjectText(override.thinkingLevelMap);
+	return {
+		id,
+		...(name.length > 0 ? { name } : {}),
+		...(override.reasoning === "" ? {} : { reasoning: override.reasoning === "true" }),
+		...(Number.isFinite(contextWindow) && contextWindow > 0 ? { contextWindow } : {}),
+		...(Number.isFinite(maxTokens) && maxTokens > 0 ? { maxTokens } : {}),
+		...(Object.keys(cost).length > 0 ? { cost } : {}),
+		...(samplingParams.ok && samplingParams.value !== undefined
+			? { samplingParams: samplingParams.value }
+			: {}),
+		...(thinkingLevelMap.ok && thinkingLevelMap.value !== undefined
+			? { thinkingLevelMap: thinkingLevelMap.value as Record<string, string | null> }
+			: {}),
 	};
 }
 
@@ -155,9 +347,35 @@ function problemsOf(draft: Draft): Problems {
 	else if (!/^https?:\/\//i.test(baseUrl)) problems.baseUrl = "需要以 http:// 或 https:// 开头";
 	if (draft.api.trim().length === 0) problems.api = "必填";
 
-	const ids = draft.models.map((model) => model.id.trim()).filter((id) => id.length > 0);
+	const ids = draft.models.map((model) => model.id.trim()).filter((modelId) => modelId.length > 0);
 	if (ids.length === 0) problems.models = "至少填一个模型 id";
 	else if (new Set(ids).size !== ids.length) problems.models = "有重复的模型 id";
+	if (draft.models.some((model) => badPrice(model.cost))) problems.modelCost = PRICE_ERROR;
+
+	const names = draft.headers.map((header) => header.name.trim()).filter((name) => name.length > 0);
+	const unusable = names.find((name) => !HEADER_NAME.test(name));
+	if (unusable !== undefined) problems.headers = `「${unusable}」不是合法的请求头名称`;
+	else if (new Set(names).size !== names.length) problems.headers = "有重复的请求头名称";
+
+	const overrideIds = draft.modelOverrides.map((override) => override.id.trim()).filter((name) => name.length > 0);
+	if (new Set(overrideIds).size !== overrideIds.length) problems.overrides = "有重复的模型 id";
+	if (draft.modelOverrides.some((override) => badPrice(override.cost))) problems.overrideCost = PRICE_ERROR;
+
+	// A textarea that does not parse cannot be sent: the bridge would refuse the whole save.
+	const json: Record<string, string> = {};
+	const compat = parseObjectText(draft.compat);
+	if (!compat.ok) json.compat = compat.message;
+	draft.models.forEach((model, index) => {
+		const parsed = parseObjectText(model.samplingParams);
+		if (!parsed.ok) json[`model.${index}.samplingParams`] = parsed.message;
+	});
+	draft.modelOverrides.forEach((override, index) => {
+		for (const key of ["samplingParams", "thinkingLevelMap"] as const) {
+			const parsed = parseObjectText(override[key]);
+			if (!parsed.ok) json[`override.${index}.${key}`] = parsed.message;
+		}
+	});
+	if (Object.keys(json).length > 0) problems.json = json;
 	return problems;
 }
 
@@ -381,6 +599,50 @@ export function ProvidersPanel({ open, onClose }: { open: boolean; onClose: () =
 						models: current.models.map((model, at) => (at === index ? { ...model, ...changes } : model)),
 					},
 		);
+	const patchOverride = (index: number, changes: Partial<OverrideDraft>) =>
+		setDraft((current) =>
+			current === null
+				? current
+				: {
+						...current,
+						modelOverrides: current.modelOverrides.map((override, at) =>
+							at === index ? { ...override, ...changes } : override,
+						),
+					},
+		);
+	/** A JSON box: red border and the parser's message while the text does not parse. */
+	const jsonField = (
+		label: string,
+		text: string,
+		onChange: (text: string) => void,
+		error: string | undefined,
+		placeholder?: string,
+	) => (
+		<label className={`${styles.field} ${styles.wide}`}>
+			<span>{label}</span>
+			<textarea
+				rows={2}
+				value={text}
+				placeholder={placeholder}
+				data-invalid={error === undefined ? "false" : "true"}
+				onChange={(event) => onChange(event.target.value)}
+			/>
+			{error === undefined ? null : <span className={styles.fieldError}>{error}</span>}
+		</label>
+	);
+	/** The four prices, in the order the bridge and pi name them. */
+	const costFields = (cost: CostDraft, onChange: (cost: CostDraft) => void) =>
+		COST_FIELDS.map(({ key, label }) => (
+			<label key={key} className={styles.numField}>
+				<span>{label}</span>
+				<input
+					value={cost[key]}
+					placeholder="未设置"
+					inputMode="decimal"
+					onChange={(event) => onChange({ ...cost, [key]: event.target.value })}
+				/>
+			</label>
+		));
 
 	// An empty form is not an error yet: hints appear once a field was touched or 保存 was pressed.
 	const problems = draft === null || !touched ? {} : problemsOf(draft);
@@ -700,6 +962,92 @@ export function ProvidersPanel({ open, onClose }: { open: boolean; onClose: () =
 								</label>
 							</div>
 
+							{/* 高级: the provider fields most endpoints never need, so they stay below the fold. */}
+							<div className={styles.models}>
+								<div className={styles.modelsHead}>
+									<span className={styles.sectionTitle}>高级</span>
+									<button
+										type="button"
+										className={styles.textButton}
+										onClick={() => patch({ headers: [...draft.headers, { name: "", value: "" }] })}
+									>
+										+ 添加请求头
+									</button>
+								</div>
+								{draft.headers.length === 0 ? (
+									<span className={styles.fieldHint}>
+										请求头随每个请求发送；值可以是字面值、$ENV_VAR 或 !command。
+									</span>
+								) : null}
+								{draft.headers.map((header, index) => (
+									<div key={index} className={styles.headerRow}>
+										<input
+											value={header.name}
+											placeholder="请求头名称，例如 X-Title"
+											onChange={(event) =>
+												patch({
+													headers: draft.headers.map((row, at) =>
+														at === index ? { ...row, name: event.target.value } : row,
+													),
+												})
+											}
+										/>
+										{/* Write-only: a stored value is never sent back, so the box only ever shows a hint. */}
+										<input
+											value={header.value}
+											autoComplete="off"
+											placeholder={header.name.trim().length > 0 ? "已存" : "值"}
+											onChange={(event) =>
+												patch({
+													headers: draft.headers.map((row, at) =>
+														at === index ? { ...row, value: event.target.value } : row,
+													),
+												})
+											}
+										/>
+										<button
+											type="button"
+											className={styles.iconButton}
+											aria-label="删除这个请求头"
+											onClick={() => patch({ headers: draft.headers.filter((_, at) => at !== index) })}
+										>
+											<SvgIcon name="close" size={10} />
+										</button>
+									</div>
+								))}
+								{problems.headers ? <span className={styles.fieldError}>{problems.headers}</span> : null}
+								{jsonField(
+									"compat（JSON，留空表示不改动）",
+									draft.compat,
+									(compat) => patch({ compat }),
+									problems.json?.compat,
+									'{"supportsDeveloperRole": false}',
+								)}
+								<div className={styles.grid}>
+									<label className={styles.field}>
+										<span>登录方式</span>
+										<select
+											value={draft.oauth}
+											onChange={(event) =>
+												patch({ oauth: event.target.value === "radius" ? "radius" : "" })
+											}
+										>
+											<option value="">无</option>
+											<option value="radius">Radius 账号</option>
+										</select>
+										<span className={styles.fieldHint}>需要 baseUrl；保存只新增，不清掉文件里已有的。</span>
+									</label>
+									<label className={styles.check}>
+										<input
+											type="checkbox"
+											checked={draft.authHeader}
+											onChange={(event) => patch({ authHeader: event.target.checked })}
+										/>
+										<span>authHeader（密钥以 Authorization: Bearer 发送）</span>
+									</label>
+								</div>
+							</div>
+
 							<div className={styles.models}>
 								<div className={styles.modelsHead}>
 									<span className={styles.sectionTitle}>模型</span>
@@ -710,14 +1058,17 @@ export function ProvidersPanel({ open, onClose }: { open: boolean; onClose: () =
 											patch({
 												models: [
 													...draft.models,
-													{ id: "", name: "", contextWindow: "128000", reasoning: false, image: false },
+													{ ...EMPTY_MODEL, contextWindow: "128000", cost: { ...EMPTY_COST } },
 												],
 											})
 										}
 									>
 										+ 添加一行
 									</button>
-								</div>
+									</div>
+									<span className={styles.fieldHint}>
+										价格按 $ / 百万 tokens 填，留空就是不写这一项。
+									</span>
 								{draft.models.map((model, index) => (
 									<div key={index} className={styles.modelRow}>
 										<input
@@ -766,9 +1117,135 @@ export function ProvidersPanel({ open, onClose }: { open: boolean; onClose: () =
 												<SvgIcon name="close" size={10} />
 											</button>
 										</div>
+										<div className={styles.modelMeta}>
+											{costFields(model.cost, (cost) => patchModel(index, { cost }))}
+										</div>
+										{jsonField(
+											"samplingParams（JSON，OpenAI 兼容端点用）",
+											model.samplingParams,
+											(samplingParams) => patchModel(index, { samplingParams }),
+											problems.json?.[`model.${index}.samplingParams`],
+											'{"temperature": 0.2}',
+										)}
 									</div>
 								))}
 								{problems.models ? <span className={styles.fieldError}>{problems.models}</span> : null}
+								{problems.modelCost ? <span className={styles.fieldError}>{problems.modelCost}</span> : null}
+							</div>
+
+							{/* 模型覆盖: field-wise changes to models pi already ships, keyed by their id. */}
+							<div className={styles.models}>
+								<div className={styles.modelsHead}>
+									<span className={styles.sectionTitle}>模型覆盖</span>
+									<button
+										type="button"
+										className={styles.textButton}
+										onClick={() =>
+											patch({
+												modelOverrides: [
+													...draft.modelOverrides,
+													{ ...EMPTY_OVERRIDE, cost: { ...EMPTY_COST } },
+												],
+											})
+										}
+									>
+										+ 添加覆盖
+									</button>
+								</div>
+								<span className={styles.fieldHint}>
+									只改 pi 已内置模型的个别字段：价格按 $ / 百万 tokens，留空不改；cost 按数字、
+									thinkingLevelMap 按档位合并，没填的保持文件里的值。
+								</span>
+								{draft.modelOverrides.map((override, index) => (
+									<div key={index} className={styles.overrideRow}>
+										<input
+											value={override.id}
+											readOnly={override.existing}
+											placeholder="模型 id，例如 claude-sonnet-5"
+											onChange={(event) => patchOverride(index, { id: event.target.value })}
+										/>
+										<input
+											value={override.name}
+											placeholder="显示名（可选）"
+											onChange={(event) => patchOverride(index, { name: event.target.value })}
+										/>
+										<div className={styles.overrideMeta}>
+											<label className={styles.ctxField}>
+												<span>推理</span>
+												<select
+													value={override.reasoning}
+													onChange={(event) =>
+														patchOverride(index, {
+															reasoning: event.target.value as OverrideDraft["reasoning"],
+														})
+													}
+												>
+													<option value="">不变</option>
+													<option value="true">支持</option>
+													<option value="false">不支持</option>
+												</select>
+											</label>
+											<label className={styles.numField}>
+												<span>上下文</span>
+												<input
+													value={override.contextWindow}
+													placeholder="不改"
+													inputMode="numeric"
+													onChange={(event) =>
+														patchOverride(index, { contextWindow: event.target.value })
+													}
+												/>
+											</label>
+											<label className={styles.numField}>
+												<span>最大输出</span>
+												<input
+													value={override.maxTokens}
+													placeholder="不改"
+													inputMode="numeric"
+													onChange={(event) =>
+														patchOverride(index, { maxTokens: event.target.value })
+													}
+												/>
+											</label>
+											{override.fields.length > 0 ? (
+												<span className={styles.fieldHint}>已设置：{override.fields.join(" · ")}</span>
+											) : null}
+											<button
+												type="button"
+												className={styles.iconButton}
+												aria-label="移除这条模型覆盖"
+												onClick={() =>
+													patch({
+														modelOverrides: draft.modelOverrides.filter((_, at) => at !== index),
+													})
+												}
+											>
+												<SvgIcon name="close" size={10} />
+											</button>
+										</div>
+										<div className={styles.overrideMeta}>
+											{costFields(override.cost, (cost) => patchOverride(index, { cost }))}
+										</div>
+										{jsonField(
+											"samplingParams（JSON）",
+											override.samplingParams,
+											(samplingParams) => patchOverride(index, { samplingParams }),
+											problems.json?.[`override.${index}.samplingParams`],
+											'{"temperature": 0.2}',
+										)}
+										{jsonField(
+											"thinkingLevelMap（JSON，null 隐藏该档）",
+											override.thinkingLevelMap,
+											(thinkingLevelMap) => patchOverride(index, { thinkingLevelMap }),
+											problems.json?.[`override.${index}.thinkingLevelMap`],
+											'{"off": null, "max": "max"}',
+										)}
+									</div>
+								))}
+								{problems.overrides ? <span className={styles.fieldError}>{problems.overrides}</span> : null}
+								{problems.overrideCost ? (
+									<span className={styles.fieldError}>{problems.overrideCost}</span>
+								) : null}
 							</div>
 						</section>
 					) : null}

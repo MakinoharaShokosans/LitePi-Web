@@ -346,7 +346,9 @@
 }
 
 .field input,
-.modelRow input {
+.modelRow input,
+.overrideRow input,
+.headerRow input {
   /* Grid and flex tracks cannot shrink below an input's intrinsic width otherwise. */
   min-width: 0;
   width: 100%;
@@ -360,10 +362,68 @@
   font-size: 11.5px;
 }
 
-.field input:focus,
-.modelRow input:focus {
+/* Selected value in a native control: two or three fixed choices need no menu. */
+.field select,
+.ctxField select {
+  min-width: 0;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-micro);
+  background: var(--bg-panel);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.field select {
+  width: 100%;
+}
+
+.field select:focus,
+.ctxField select:focus {
   outline: none;
   border-color: var(--ink-primary);
+}
+
+/* JSON boxes: the parser's message sits under the text, so the box never grows on error. */
+.field textarea {
+  min-width: 0;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-micro);
+  background: var(--bg-panel);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.field textarea:focus {
+  outline: none;
+  border-color: var(--ink-primary);
+}
+
+.field textarea[data-invalid="true"] {
+  border-color: var(--state-danger, #b42318);
+}
+
+.field input:focus,
+.modelRow input:focus,
+.overrideRow input:focus,
+.headerRow input:focus {
+  outline: none;
+  border-color: var(--ink-primary);
+}
+
+/* A header name is written once and then replaces a value that never comes back. */
+.headerRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
 }
 
 .field input[readonly] {
@@ -399,7 +459,8 @@
   justify-content: space-between;
 }
 
-.modelRow {
+.modelRow,
+.overrideRow {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
@@ -409,7 +470,8 @@
   background: var(--bg-paper);
 }
 
-.modelMeta {
+.modelMeta,
+.overrideMeta {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -417,7 +479,8 @@
   grid-column: 1 / -1;
 }
 
-.ctxField {
+.ctxField,
+.numField {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -426,6 +489,11 @@
 
 .ctxField input {
   width: 96px;
+}
+
+/* A price is one short number, so the four of them still fit on one line. */
+.numField input {
+  width: 72px;
 }
 
 .check {
@@ -444,7 +512,8 @@
   accent-color: var(--ink-primary);
 }
 
-.modelMeta .iconButton {
+.modelMeta .iconButton,
+.overrideMeta .iconButton {
   margin-left: auto;
 }
 
@@ -601,7 +670,8 @@
   }
 
   .grid,
-  .modelRow {
+  .modelRow,
+  .overrideRow {
     grid-template-columns: 1fr;
   }
 
@@ -610,7 +680,14 @@
   }
 
   .field input,
-  .modelRow input {
+  .modelRow input,
+  .overrideRow input,
+  .headerRow input {
+    height: 34px;
+  }
+
+  .field select,
+  .ctxField select {
     height: 34px;
   }
 
