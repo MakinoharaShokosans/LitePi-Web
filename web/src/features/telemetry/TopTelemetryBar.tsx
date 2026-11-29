@@ -1,6 +1,6 @@
 /**
- * Top telemetry bar: session title, workspace, the provider entry, the one context
- * readout, cost, run state and the two drawer toggles.
+ * Top telemetry bar: session title, workspace, the one context readout, cost, run state
+ * and the two drawer toggles.
  *
  * Model and reasoning-level pickers live in the composer, token breakdown and queue
  * state live in the inspector, and an idle console shows no state at all, so this bar
@@ -10,7 +10,6 @@
 import { useState } from "react";
 import { SvgIcon, useLeadTip } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
-import { ProvidersPanel } from "../providers/ProvidersPanel.tsx";
 import { BackgroundSessionsPanel } from "./BackgroundSessionsPanel.tsx";
 import styles from "./TopTelemetryBar.module.css";
 
@@ -27,7 +26,6 @@ export function TopTelemetryBar() {
 	const {
 		state,
 		setInspector,
-		setSettingsOpen,
 		renameSession,
 		refreshStats,
 		abortRun,
@@ -36,7 +34,6 @@ export function TopTelemetryBar() {
 	} = useConsole();
 
 	const [editingTitle, setEditingTitle] = useState(false);
-	const [providersOpen, setProvidersOpen] = useState(false);
 	const [draftTitle, setDraftTitle] = useState("");
 	/** The BG panel is this bar's own popover; nothing else in the console reads its state. */
 	const [bgOpen, setBgOpen] = useState(false);
@@ -45,8 +42,6 @@ export function TopTelemetryBar() {
 	const refreshTip = useLeadTip("刷新会话统计与上下文占用");
 	const sessionPanelTip = useLeadTip("会话信息：身份、上下文占用、用量与队列", "Ctrl+I");
 	const filesPanelTip = useLeadTip("项目目录：查看并引用工作区文件");
-	const providersTip = useLeadTip("供应商与模型");
-	const settingsTip = useLeadTip("设置：本会话的开关与 pi 的 settings.json", "Ctrl+,");
 
 	const session = state.session;
 	const stats = state.stats;
@@ -153,23 +148,15 @@ export function TopTelemetryBar() {
 						</span>
 					) : null}
 
-					{/* Always reachable: a console with no key at all still has to add one. */}
-					<button type="button" className={styles.providersEntry} onClick={() => setProvidersOpen(true)} {...providersTip}>
-						<SvgIcon name="plug" size={12} />
-						<span className={styles.providersLabel}>供应商</span>
-						{/* Written to disk but not loaded by the running process: amber, not silent. */}
-						{state.configStale ? <span className={styles.staleDot} title="配置待生效" /> : null}
-					</button>
-					{/* The tip carries the name: on a phone the label collapses to the glyph. */}
-					<button
-						type="button"
-						className={styles.providersEntry}
-						onClick={() => setSettingsOpen(true)}
-						{...settingsTip}
-					>
-						<SvgIcon name="settings" size={12} />
-						<span className={styles.providersLabel}>设置</span>
-					</button>
+					{/* Written to disk but not loaded by the running process: amber, not silent.
+					    It stays in the bar because the bar is what you look at after a save; the
+					    entry that fixes it is in the sidebar now. */}
+					{state.configStale ? (
+						<span className={styles.staleMark} title="配置待生效：设置里的 API 端点已写入，pi 还没重载">
+							<SvgIcon name="warning" size={12} />
+							<span className={styles.staleLabel}>待重载</span>
+						</span>
+					) : null}
 				</div>
 
 				<div className={styles.center}>
@@ -281,7 +268,6 @@ export function TopTelemetryBar() {
 				</div>
 			</div>
 
-			<ProvidersPanel open={providersOpen} onClose={() => setProvidersOpen(false)} />
 			<BackgroundSessionsPanel open={bgOpen} onClose={() => setBgOpen(false)} />
 		</header>
 	);

@@ -527,44 +527,15 @@
   flex-shrink: 0;
 }
 
-.footerRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-/* Stopping every process is the one footer action that needs a colour of its own. */
-.footerStop {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 4px;
-  color: var(--state-danger);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-}
-
-.footerStop:hover {
-  background: color-mix(in srgb, var(--state-danger) 12%, transparent);
-}
-
-.footerGroup {
+/* One line, the whole width, because it is the only control down here: a settings door
+   that reads as a section of the rail rather than as one more glyph. */
+.footerEntry {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding-right: 6px;
-  border-right: 1px solid var(--line-hairline);
-}
-
-.footerToggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 22px;
-  padding: 0 6px;
+  width: 100%;
+  height: 26px;
+  padding: 0 7px;
   border-radius: 4px;
   color: var(--ink-muted);
   font-family: var(--font-mono);
@@ -572,13 +543,26 @@
   cursor: pointer;
 }
 
-.footerToggle:hover {
+.footerEntry:hover {
   background: var(--bg-recessed);
   color: var(--ink-primary);
 }
 
-.footerToggle[data-active="true"] {
-  color: var(--ink-primary);
+/* The shortcut, right-aligned and quiet: it is a reminder, not a label. */
+.footerCode {
+  margin-left: auto;
+  color: var(--ink-faint);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+}
+
+/* Configuration written but not loaded: amber, and gone once pi reloads. */
+.footerStale {
+  width: 5px;
+  height: 5px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--state-warn);
 }
 
 .modalForm {
@@ -723,25 +707,14 @@
   }
 }
 
-/* Phone: the footer keeps its glyphs and drops the words, so the three toggles stay on
-   one line instead of wrapping under the list. */
+/* Phone: the footer keeps the glyph and the word, and drops only the shortcut. */
 @media (max-width: 700px) {
-  .footerLabel {
+  .footerEntry {
+    height: 30px;
+  }
+
+  .footerCode {
     display: none;
-  }
-
-  .footerStop {
-    width: 30px;
-    height: 28px;
-    justify-content: center;
-    padding: 0;
-  }
-
-  .footerToggle {
-    width: 30px;
-    height: 28px;
-    justify-content: center;
-    padding: 0;
   }
 }
 

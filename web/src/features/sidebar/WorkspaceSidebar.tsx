@@ -5,7 +5,6 @@ import {
 	EngineeringScrollbar,
 	SidebarMorphIcon,
 	SvgIcon,
-	ThemeMorphIcon,
 	useLeadTip,
 } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
@@ -32,10 +31,7 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 		renameSession,
 		deleteSession,
 		stopSession,
-		stopAll,
-		logout,
-		toggleTheme,
-		setInspector,
+		setSettingsOpen,
 	} = useConsole();
 
 	const [searchOpen, setSearchOpen] = useState(false);
@@ -53,7 +49,6 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 	>(null);
 	/** The cascade delete: which project, and the two steps it takes to confirm it. */
 	const [projectDeletion, setProjectDeletion] = useState<{ cwd: string; name: string } | null>(null);
-	const [stopAllOpen, setStopAllOpen] = useState(false);
 	const [addOpen, setAddOpen] = useState(false);
 	const [workspacePath, setWorkspacePath] = useState("");
 	const [addError, setAddError] = useState<string | null>(null);
@@ -61,11 +56,8 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 	const collapseTip = useLeadTip(state.sidebarCollapsed ? "展开会话目录" : "收起会话目录", "Ctrl+B");
 	const newSessionTip = useLeadTip("新建会话：立刻启动 pi，未发消息也能先选模型", "Ctrl+N");
 	const addWorkspaceTip = useLeadTip("添加项目：只登记目录，不启动 pi");
-	const stopAllTip = useLeadTip("停止所有 pi 进程，会话与文件保留");
-	const logoutTip = useLeadTip("退出登录：清掉这个浏览器里的口令 Cookie");
 	const searchTip = useLeadTip("筛选项目与会话", "Ctrl+K");
-	const themeTip = useLeadTip(state.theme === "light" ? "切换暗色模式" : "切换浅色模式");
-	const inspectorTip = useLeadTip("会话信息：右侧检视身份、上下文与用量", "Ctrl+I");
+	const settingsTip = useLeadTip("设置：技能、MCP、API 端点、外观与账户", "Ctrl+,");
 	const cancelTip = useLeadTip("取消", "Esc");
 	const confirmTip = useLeadTip("确认提交");
 
@@ -83,11 +75,6 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 		}
 		return busy;
 	}, [state.workspaces]);
-	/** Every session holding a pi process, for the 全部停止 confirmation. */
-	const liveSessionCount = useMemo(
-		() => state.workspaces.reduce((total, workspace) => total + workspace.sessions.length, 0),
-		[state.workspaces],
-	);
 	const sessionMenuPathOf = (entry: ProjectEntry): string | null =>
 		sessionMenuPath !== null && entry.sessions.some((session) => session.path === sessionMenuPath)
 			? sessionMenuPath
@@ -257,16 +244,13 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 							</button>
 						</div>
 						<div className={styles.collapsedGroup}>
-							<button type="button" className="eng-icon-btn" onClick={toggleTheme} {...themeTip}>
-								<ThemeMorphIcon dark={state.theme === "dark"} size={14} />
-							</button>
 							<button
 								type="button"
 								className="eng-icon-btn"
-								onClick={() => setInspector(state.inspector === "session" ? null : "session")}
-								{...inspectorTip}
+								onClick={() => setSettingsOpen(true)}
+								{...settingsTip}
 							>
-								<SvgIcon name="note" size={14} />
+								<SvgIcon name="settings" size={14} />
 							</button>
 						</div>
 					</div>
@@ -356,52 +340,20 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 						</div>
 
 						<div className={styles.footer}>
-							<div className={styles.footerRow}>
-								<div className={styles.footerGroup}>
-									{/* Every footer control is named: two bare glyphs read as decoration. */}
-									<button
-										type="button"
-										className={styles.footerToggle}
-										data-active={state.theme === "dark" ? "true" : "false"}
-										onClick={toggleTheme}
-										{...themeTip}
-									>
-										<ThemeMorphIcon dark={state.theme === "dark"} size={13} />
-										<span className={styles.footerLabel}>主题</span>
-									</button>
-								</div>
-								{/* Named and shaped differently from the top bar's toggle: the two
-								    panels are easy to confuse when both are a bare frame glyph. */}
-								<button
-									type="button"
-									className={styles.footerToggle}
-									data-active={state.inspector !== null ? "true" : "false"}
-									onClick={() => setInspector(state.inspector === "session" ? null : "session")}
-									{...inspectorTip}
-								>
-									<span className={styles.footerLabel}>检视</span>
-									<SvgIcon name={state.inspector !== null ? "chevronRight" : "chevron"} size={11} />
-								</button>
-							</div>
-
-							<div className={styles.footerRow}>
-								{/* One click for every process in every project; it asks first. */}
-								<button
-									type="button"
-									className={styles.footerStop}
-									disabled={liveSessionCount === 0}
-									onClick={() => setStopAllOpen(true)}
-									{...stopAllTip}
-								>
-									<SvgIcon name="stop" size={11} />
-									<span className={styles.footerLabel}>全部停止</span>
-								</button>
-								{state.auth.required ? (
-									<button type="button" className={styles.footerToggle} onClick={() => void logout()} {...logoutTip}>
-										<span className={styles.footerLabel}>退出登录</span>
-									</button>
-								) : null}
-							</div>
+							{/* One door: theme, account, providers, skills and MCP all live behind it,
+							    so the rail keeps a single line instead of a control strip. */}
+							<button
+								type="button"
+								className={styles.footerEntry}
+								onClick={() => setSettingsOpen(true)}
+								{...settingsTip}
+							>
+								<SvgIcon name="settings" size={12} />
+								<span className={styles.footerLabel}>设置</span>
+								{/* Written to disk but not loaded by the running pi: amber, not silent. */}
+								{state.configStale ? <span className={styles.footerStale} title="配置待生效" /> : null}
+								<span className={styles.footerCode}>Ctrl+,</span>
+							</button>
 						</div>
 					</>
 				)}
@@ -657,18 +609,6 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 				onConfirm={() => {
 					if (deleteTarget) void deleteSession(deleteTarget.cwd, deleteTarget.path);
 					setDeleteTarget(null);
-				}}
-			/>
-
-			<BlueprintConfirmModal
-				open={stopAllOpen}
-				title="全部停止"
-				message={`将停止 ${liveSessionCount} 个 pi 进程，会话与文件全部保留。正在运行的回合会被打断。`}
-				confirmLabel="全部停止"
-				onCancel={() => setStopAllOpen(false)}
-				onConfirm={() => {
-					setStopAllOpen(false);
-					void stopAll();
 				}}
 			/>
 
