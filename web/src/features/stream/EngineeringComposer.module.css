@@ -23,8 +23,10 @@
   transition: border-color var(--duration-fast) var(--ease-mechanical);
 }
 
+/* The box is the field: the textarea inside it draws no ring of its own, so this edge
+   carries the focus, the way every other input in the console does it. */
 .box:focus-within {
-  border-color: var(--line-mid);
+  border-color: var(--line-strong);
 }
 
 .box[data-dragging="true"] {

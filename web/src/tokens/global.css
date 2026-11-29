@@ -38,6 +38,14 @@ body,
   outline-offset: 2px;
 }
 
+/* Text entry shows focus by its own border, not by a ring: the ring sits inside a box that
+   already has an edge, so a focused field reads as two boxes, one of them 2px narrower.
+   Every field in the console tints its border on focus; a caret is the other cue. */
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
+}
+
 button,
 input,
 textarea,
