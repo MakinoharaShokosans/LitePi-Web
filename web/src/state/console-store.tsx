@@ -33,8 +33,12 @@ import type {
 	ProjectSessions,
 	ProviderInput,
 	ProviderProbe,
+	ProjectConfigSnapshot,
 	ProviderSnapshot,
+	QueueMode,
 	SessionState,
+	SettingScope,
+	SettingsSnapshot,
 	SessionStats,
 	Theme,
 	ThinkingLevel,
@@ -169,6 +173,8 @@ export interface ConsoleState {
 	sidebarCollapsed: boolean;
 	/** The drawer's content; `null` means no drawer, so one click never opens a wrong panel. */
 	inspector: InspectorPanel | null;
+	/** The settings dialog, open from the top bar or Ctrl+, and closed the same way. */
+	settingsOpen: boolean;
 	connection: ConnectionStatus;
 	/** Every workspace with a running pi process behind it. */
 	workspaces: WorkspaceInfo[];
@@ -246,6 +252,7 @@ type Action =
 	| { type: "set_thinking_display"; mode: ThinkingDisplayMode }
 	| { type: "set_sidebar_collapsed"; collapsed: boolean }
 	| { type: "set_inspector"; panel: InspectorPanel | null }
+	| { type: "set_settings_open"; open: boolean }
 	| { type: "set_connection"; connection: ConnectionStatus }
 	| { type: "set_projects"; projects: ProjectSessions[] }
 	| { type: "set_workspaces"; workspaces: WorkspaceInfo[] }
@@ -259,6 +266,9 @@ type Action =
 	| { type: "set_stats"; stats: SessionStats }
 	| { type: "set_model"; model: ModelChoice }
 	| { type: "set_thinking"; level: ThinkingLevel }
+	| { type: "set_auto_compaction"; enabled: boolean }
+	| { type: "set_auto_retry"; enabled: boolean }
+	| { type: "set_queue_mode"; steering?: QueueMode; followUp?: QueueMode }
 	| { type: "rename_session"; path: string; name: string }
 	| { type: "set_queue"; steering: string[]; followUp: string[] }
 	| { type: "mark_session_seen"; path: string }
@@ -294,6 +304,7 @@ export const initialState: ConsoleState = {
 	sidebarCollapsed: typeof window !== "undefined" && window.innerWidth <= 1099,
 	// The transcript and diffs get the width; the monitor is opt-in.
 	inspector: null,
+	settingsOpen: false,
 	connection: "reconnecting",
 	workspaces: [],
 	project: null,
@@ -879,6 +890,8 @@ export function consoleReducer(state: ConsoleState, action: Action): ConsoleStat
 			return { ...state, sidebarCollapsed: action.collapsed };
 		case "set_inspector":
 			return { ...state, inspector: action.panel };
+		case "set_settings_open":
+			return { ...state, settingsOpen: action.open };
 		case "set_connection":
 			return { ...state, connection: action.connection };
 		case "set_queue":
@@ -930,6 +943,27 @@ export function consoleReducer(state: ConsoleState, action: Action): ConsoleStat
 			return {
 				...state,
 				session: state.session ? { ...state.session, thinkingLevel: action.level } : state.session,
+			};
+		case "set_auto_compaction":
+			return {
+				...state,
+				session: state.session ? { ...state.session, autoCompactionEnabled: action.enabled } : state.session,
+			};
+		case "set_auto_retry":
+			return {
+				...state,
+				session: state.session ? { ...state.session, autoRetryEnabled: action.enabled } : state.session,
+			};
+		case "set_queue_mode":
+			return {
+				...state,
+				session: state.session
+					? {
+							...state.session,
+							...(action.steering !== undefined ? { steeringMode: action.steering } : {}),
+							...(action.followUp !== undefined ? { followUpMode: action.followUp } : {}),
+						}
+					: state.session,
 			};
 		case "rename_session":
 			return {
@@ -1016,6 +1050,8 @@ export interface ConsoleActions {
 	 * and one in the sidebar all have to say which of them is showing.
 	 */
 	setInspector: (panel: InspectorPanel | null) => void;
+	/** Opens or closes the settings dialog; the same button toggles it. */
+	setSettingsOpen: (open: boolean) => void;
 	setDraft: (draft: string) => void;
 	sendPrompt: (text: string, options?: PromptOptions) => Promise<void>;
 	/** Re-sends a prompt as a fresh turn (重新生成 / 重试). */
@@ -1037,6 +1073,20 @@ export interface ConsoleActions {
 	setModel: (model: ModelChoice) => Promise<void>;
 	setThinking: (level: ThinkingLevel) => Promise<void>;
 	compact: () => Promise<void>;
+	/**
+	 * Runtime switches: they change the painted session's process and write no file, so
+	 * they apply on the spot and are gone the next time that session's pi starts.
+	 */
+	setAutoCompaction: (enabled: boolean) => Promise<void>;
+	/**
+	 * pi answers `get_state` without an auto-retry flag, so this only records what the
+	 * console itself set; the dialog shows "未告知" until the operator touches it.
+	 */
+	setAutoRetry: (enabled: boolean) => Promise<void>;
+	/** Cancels the retry pi is waiting on. */
+	abortRetry: () => Promise<void>;
+	setSteeringMode: (mode: QueueMode) => Promise<void>;
+	setFollowUpMode: (mode: QueueMode) => Promise<void>;
 	/** Paints an already open workspace; opens it first when it has no pi process yet. */
 	activateWorkspace: (cwd: string) => Promise<void>;
 	/** Starts a pi process in a new directory and paints it. */
@@ -1061,6 +1111,15 @@ export interface ConsoleActions {
 	renameSession: (cwd: string, path: string, name: string) => Promise<void>;
 	deleteSession: (cwd: string, path: string) => Promise<void>;
 	respondExtension: (response: ExtensionResponse) => Promise<void>;
+	/** One `settings.json`, read on demand: the dialog is the only reader. */
+	settings: (scope: SettingScope) => Promise<SettingsSnapshot>;
+	/**
+	 * Saves the changed fields and marks the config stale: pi reads `settings.json` at
+	 * startup, so the painted process keeps the old values until it is reloaded.
+	 */
+	saveSettings: (scope: SettingScope, patch: Record<string, unknown>) => Promise<SettingsSnapshot>;
+	projectConfig: () => Promise<ProjectConfigSnapshot>;
+	projectFile: (path: string) => Promise<{ path: string; text: string; bytes: number }>;
 	providers: () => Promise<ProviderSnapshot>;
 	saveProvider: (input: ProviderInput) => Promise<ProviderSnapshot>;
 	probeProvider: (provider: string) => Promise<ProviderProbe>;
@@ -1662,6 +1721,7 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 			setThinkingDisplay: (mode) => dispatch({ type: "set_thinking_display", mode }),
 			setSidebarCollapsed: (collapsed) => dispatch({ type: "set_sidebar_collapsed", collapsed }),
 			setInspector: (panel) => dispatch({ type: "set_inspector", panel }),
+			setSettingsOpen: (open) => dispatch({ type: "set_settings_open", open }),
 			setDraft: (draft) => dispatch({ type: "set_draft", draft }),
 			sendPrompt,
 			resend: (text) => sendPrompt(text, {}),
@@ -1695,6 +1755,25 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 			compact: async () => {
 				await apiClient.compact();
 				await refreshStats();
+			},
+			setAutoCompaction: async (enabled) => {
+				await apiClient.setAutoCompaction(enabled);
+				dispatch({ type: "set_auto_compaction", enabled });
+			},
+			setAutoRetry: async (enabled) => {
+				await apiClient.setAutoRetry(enabled);
+				dispatch({ type: "set_auto_retry", enabled });
+			},
+			abortRetry: async () => {
+				await apiClient.abortRetry();
+			},
+			setSteeringMode: async (mode) => {
+				await apiClient.setSteeringMode(mode);
+				dispatch({ type: "set_queue_mode", steering: mode });
+			},
+			setFollowUpMode: async (mode) => {
+				await apiClient.setFollowUpMode(mode);
+				dispatch({ type: "set_queue_mode", followUp: mode });
 			},
 			newSession: (cwd) => newSessionIn(cwd),
 			activateWorkspace: async (cwd) => {
@@ -1752,6 +1831,15 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 			},
 			dismissExtension: (id) => dispatch({ type: "dismiss_extension", id }),
 			providers: () => apiClient.providers(),
+			settings: (scope) => apiClient.settings(scope),
+			saveSettings: async (scope, patch) => {
+				const snapshot = await apiClient.saveSettings(scope, patch);
+				// pi reads the file once, at startup: the marker says "written, not loaded".
+				dispatch({ type: "set_config_stale", stale: true });
+				return snapshot;
+			},
+			projectConfig: () => apiClient.projectConfig(),
+			projectFile: (path) => apiClient.projectFile(path),
 			// #16: the files are written, but the painted session keeps running the old ones.
 			saveProvider: async (input) => {
 				const snapshot = await apiClient.saveProvider(input);

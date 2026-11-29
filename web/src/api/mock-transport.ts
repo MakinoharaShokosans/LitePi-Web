@@ -21,8 +21,14 @@ import type {
 	ProviderCatalogEntry,
 	ProviderInput,
 	ProviderProbe,
+	ProjectConfigSnapshot,
+	ProjectFileView,
 	ProviderSnapshot,
 	ProviderView,
+	QueueMode,
+	SettingField,
+	SettingScope,
+	SettingsSnapshot,
 	SessionState,
 	SessionStats,
 	ThinkingLevel,
@@ -282,6 +288,28 @@ const DEMO_FILES: FileEntry[] = [
 	...DEMO_TEXTS.map((path) => ({ path, isDir: false })),
 ];
 
+/**
+ * The demo's own copy of a few settings fields. The real table lives in the bridge
+ * (`server/settings.ts`, which the browser never bundles), so the demo ships a sample
+ * instead of pretending to be authoritative.
+ */
+const DEMO_FIELDS: SettingField[] = [
+	{ path: "defaultThinkingLevel", group: "model", label: "默认思考级别", kind: "enum", options: ["off", "low", "medium", "high"], default: "medium" },
+	{ path: "hideThinkingBlock", group: "interaction", label: "隐藏思考块", hint: "对话里不显示思考内容。", kind: "boolean", default: false },
+	{ path: "steeringMode", group: "interaction", label: "插话模式", kind: "enum", options: ["one-at-a-time", "all"], default: "one-at-a-time" },
+	{ path: "compaction.reserveTokens", group: "compaction", label: "压缩预留 token", kind: "number", min: 0, default: 16384 },
+	{ path: "retry.enabled", group: "network", label: "自动重试", hint: "临时故障自动重试。", kind: "boolean", default: true },
+	{ path: "retry.maxRetries", group: "network", label: "最大重试次数", kind: "number", min: 0, max: 20, default: 3 },
+	{ path: "defaultTools", group: "tools", label: "启动时的工具", kind: "string-list", default: ["read", "bash", "edit", "write"] },
+];
+
+const DEMO_PROJECT_FILES: ProjectFileView[] = [
+	{ name: "settings.json", path: ".pi/settings.json", absolutePath: "/home/dev/litepi-web/.pi/settings.json", exists: true, bytes: 148, updatedAt: "2025-02-11T09:12:00.000Z", protected: true },
+	{ name: "mcp.json", path: ".pi/mcp.json", absolutePath: "/home/dev/litepi-web/.pi/mcp.json", exists: false, protected: true },
+	{ name: "SYSTEM.md", path: ".pi/SYSTEM.md", absolutePath: "/home/dev/litepi-web/.pi/SYSTEM.md", exists: true, bytes: 612, updatedAt: "2025-01-30T18:04:00.000Z", protected: true },
+	{ name: "AGENTS.md", path: "AGENTS.md", absolutePath: "/home/dev/litepi-web/AGENTS.md", exists: true, bytes: 2048, updatedAt: "2025-02-10T07:41:00.000Z", protected: false },
+];
+
 export class MockClient implements ConsoleApi {
 	readonly mode = "demo" as const;
 	private readonly listeners = new Set<(event: PiEvent) => void>();
@@ -289,6 +317,12 @@ export class MockClient implements ConsoleApi {
 	private messages = history();
 	private model = MODEL;
 	private thinking: ThinkingLevel = "medium";
+	private autoCompaction = true;
+	private autoRetry = true;
+	private steeringMode: QueueMode = "one-at-a-time";
+	private followUpMode: QueueMode = "one-at-a-time";
+	/** What the demo's settings dialog has saved so far. */
+	private demoSettings: Record<string, unknown> = {};
 	private running = false;
 	private sessionName = "Web 控制台接入";
 	private cwd = "/home/dev/litepi-web";
@@ -431,7 +465,10 @@ export class MockClient implements ConsoleApi {
 				thinkingLevel: this.thinking,
 				isStreaming: this.running,
 				isCompacting: false,
-				autoCompactionEnabled: true,
+				autoCompactionEnabled: this.autoCompaction,
+				autoRetryEnabled: this.autoRetry,
+				steeringMode: this.steeringMode,
+				followUpMode: this.followUpMode,
 				messageCount: this.messages.length,
 				pendingMessageCount: 0,
 			},
@@ -463,6 +500,31 @@ export class MockClient implements ConsoleApi {
 	}
 
 	compact(): Promise<void> {
+		return Promise.resolve();
+	}
+
+	/** The demo transport keeps the switches so the dialog can be exercised offline. */
+	setAutoCompaction(enabled: boolean): Promise<void> {
+		this.autoCompaction = enabled;
+		return Promise.resolve();
+	}
+
+	setAutoRetry(enabled: boolean): Promise<void> {
+		this.autoRetry = enabled;
+		return Promise.resolve();
+	}
+
+	abortRetry(): Promise<void> {
+		return Promise.resolve();
+	}
+
+	setSteeringMode(mode: QueueMode): Promise<void> {
+		this.steeringMode = mode;
+		return Promise.resolve();
+	}
+
+	setFollowUpMode(mode: QueueMode): Promise<void> {
+		this.followUpMode = mode;
 		return Promise.resolve();
 	}
 
@@ -509,6 +571,49 @@ export class MockClient implements ConsoleApi {
 	}
 
 	/** Demo providers are in-memory only; nothing is written to disk. */
+	async settings(scope: SettingScope): Promise<SettingsSnapshot> {
+		const values: Record<string, unknown> = {};
+		for (const field of DEMO_FIELDS) values[field.path] = field.default;
+		values.defaultThinkingLevel = this.thinking;
+		return {
+			scope,
+			path: scope === "agent" ? "/home/dev/.pi/agent/settings.json" : "/home/dev/litepi-web/.pi/settings.json",
+			exists: true,
+			values: { ...values, ...this.demoSettings },
+			unknownKeys: ["theme", "terminal"],
+			problems: [],
+			fields: DEMO_FIELDS,
+			schemaUrl: "https://pi.dev/schemas/settings.schema.json",
+		};
+	}
+
+	async saveSettings(scope: SettingScope, patch: Record<string, unknown>): Promise<SettingsSnapshot> {
+		this.demoSettings = { ...this.demoSettings, ...patch };
+		return this.settings(scope);
+	}
+
+	async projectConfig(): Promise<ProjectConfigSnapshot> {
+		return {
+			cwd: this.cwd,
+			trust: "undecided",
+			trustFile: "/home/dev/.pi/agent/trust.json",
+			files: DEMO_PROJECT_FILES,
+			agentFiles: [
+				{ name: "SYSTEM.md", path: "SYSTEM.md", absolutePath: "/home/dev/.pi/agent/SYSTEM.md", exists: false, protected: false },
+				{ name: "prompts", path: "prompts", absolutePath: "/home/dev/.pi/agent/prompts", exists: true, entries: 4, protected: false },
+			],
+			mcp: [
+				{ name: "filesystem", source: "agent", transport: "stdio", command: "npx -y @modelcontextprotocol/server-filesystem .", loaded: true, problems: [] },
+			],
+			problems: ["这个目录没有被 pi 信任，.pi 里的设置、MCP、扩展开关都不会被加载"],
+		};
+	}
+
+	projectFile(path: string): Promise<{ path: string; text: string; bytes: number }> {
+		const text = `// demo: ${path}\n{\n  "steeringMode": "all"\n}\n`;
+		return Promise.resolve({ path: `/home/dev/litepi-web/${path}`, text, bytes: text.length });
+	}
+
 	providers(): Promise<ProviderSnapshot> {
 		return Promise.resolve(this.providerSnapshot());
 	}
@@ -643,7 +748,10 @@ export class MockClient implements ConsoleApi {
 				thinkingLevel: this.thinking,
 				isStreaming: this.running,
 				isCompacting: false,
-				autoCompactionEnabled: true,
+				autoCompactionEnabled: this.autoCompaction,
+				autoRetryEnabled: this.autoRetry,
+				steeringMode: this.steeringMode,
+				followUpMode: this.followUpMode,
 				messageCount: this.messages.length,
 				pendingMessageCount: 0,
 			},

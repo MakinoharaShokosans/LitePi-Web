@@ -24,7 +24,16 @@ function compactTokens(tokens: number): string {
 }
 
 export function TopTelemetryBar() {
-	const { state, setInspector, renameSession, refreshStats, abortRun, reconnect, retryBootstrap } = useConsole();
+	const {
+		state,
+		setInspector,
+		setSettingsOpen,
+		renameSession,
+		refreshStats,
+		abortRun,
+		reconnect,
+		retryBootstrap,
+	} = useConsole();
 
 	const [editingTitle, setEditingTitle] = useState(false);
 	const [providersOpen, setProvidersOpen] = useState(false);
@@ -37,6 +46,7 @@ export function TopTelemetryBar() {
 	const sessionPanelTip = useLeadTip("会话信息：身份、上下文占用、用量与队列", "Ctrl+I");
 	const filesPanelTip = useLeadTip("项目目录：查看并引用工作区文件");
 	const providersTip = useLeadTip("供应商与模型");
+	const settingsTip = useLeadTip("设置：本会话的开关与 pi 的 settings.json", "Ctrl+,");
 
 	const session = state.session;
 	const stats = state.stats;
@@ -149,6 +159,15 @@ export function TopTelemetryBar() {
 						<span className={styles.providersLabel}>供应商</span>
 						{/* Written to disk but not loaded by the running process: amber, not silent. */}
 						{state.configStale ? <span className={styles.staleDot} title="配置待生效" /> : null}
+					</button>
+					<button
+						type="button"
+						className={styles.providersEntry}
+						onClick={() => setSettingsOpen(true)}
+						{...settingsTip}
+					>
+						<SvgIcon name="settings" size={12} />
+						<span className={styles.providersLabel}>设置</span>
 					</button>
 				</div>
 

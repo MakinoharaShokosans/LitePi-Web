@@ -3,6 +3,7 @@ import styles from "./App.module.css";
 import { BootScreen, LoginPage } from "./features/auth/LoginPage.tsx";
 import { ExtensionPrompt } from "./features/extension/ExtensionPrompt.tsx";
 import { InspectorDrawer } from "./features/inspector/InspectorDrawer.tsx";
+import { SettingsDialog } from "./features/settings/SettingsDialog.tsx";
 import { PreflightBar } from "./features/preflight/PreflightBar.tsx";
 import { AbortHint } from "./features/stream/AbortHint.tsx";
 import { WorkspaceSidebar } from "./features/sidebar/WorkspaceSidebar.tsx";
@@ -24,7 +25,7 @@ function overlayOpen(): boolean {
 }
 
 function ConsoleShell() {
-	const { state, setSidebarCollapsed, setInspector, abortRun, newSession } = useConsole();
+	const { state, setSidebarCollapsed, setInspector, setSettingsOpen, abortRun, newSession } = useConsole();
 	const searchInputRef = useRef<HTMLInputElement | null>(null);
 	/** Esc is a two-step control: the first press asks, the second one stops. */
 	const [escArmed, setEscArmed] = useState(false);
@@ -82,6 +83,10 @@ function ConsoleShell() {
 				// Ctrl+I is the session monitor, whichever panel is open: the same key twice closes it.
 				event.preventDefault();
 				setInspector(state.inspector === "session" ? null : "session");
+			} else if (mod && event.key === ",") {
+				// The conventional settings key, next to the two panels it is not.
+				event.preventDefault();
+				setSettingsOpen(!state.settingsOpen);
 			} else if (mod && event.key.toLowerCase() === "n") {
 				// New session lives here and in the sidebar, never on the composer's + button.
 				event.preventDefault();
@@ -110,6 +115,7 @@ function ConsoleShell() {
 		state.inspector,
 		state.running,
 		state.session?.isCompacting,
+		state.settingsOpen,
 		state.sidebarCollapsed,
 	]);
 
@@ -128,6 +134,7 @@ function ConsoleShell() {
 				<InferenceStream />
 			</div>
 			<InspectorDrawer />
+			<SettingsDialog />
 			<ExtensionPrompt />
 			<AbortHint open={escArmed} compacting={state.session?.isCompacting === true} />
 		</div>

@@ -1,0 +1,470 @@
+/* The settings dialog: hairline tabs, mono codes, rows that read as a spec sheet. */
+
+.tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  border-bottom: 1px solid var(--line-hairline);
+  padding: 0 4px;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 9px 12px 8px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--ink-primary);
+}
+
+.tab[data-active="true"] {
+  border-bottom-color: var(--ink-primary);
+  color: var(--ink-primary);
+}
+
+.tabCode {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: var(--ink-faint);
+}
+
+.tab[data-active="true"] .tabCode {
+  color: var(--ink-primary);
+}
+
+.pane {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  padding: 12px 16px 16px;
+}
+
+.tabBody {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.groupTitle {
+  margin: 0 0 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px dotted var(--line-hairline);
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.rowText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rowLabel {
+  font-size: 12px;
+  color: var(--ink-primary);
+}
+
+.rowHint {
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--ink-faint);
+}
+
+/* The same track-and-knob the file-backed fields use, so one dialog has one switch. */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.switch:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.switchTrack {
+  position: relative;
+  flex-shrink: 0;
+  width: 30px;
+  height: 16px;
+  border: 1px solid var(--line-mid);
+  border-radius: 8px;
+  background: var(--bg-recessed);
+  transition: background-color var(--duration-fast) var(--ease-mechanical),
+    border-color var(--duration-fast) var(--ease-mechanical);
+}
+
+.switchKnob {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ink-faint);
+  transition: transform var(--duration-fast) var(--ease-mechanical),
+    background-color var(--duration-fast) var(--ease-mechanical);
+}
+
+.switch[data-on="true"] {
+  color: var(--ink-primary);
+}
+
+.switch[data-on="true"] .switchTrack {
+  border-color: var(--ink-primary);
+  background: var(--ink-primary);
+}
+
+.switch[data-on="true"] .switchKnob {
+  transform: translateX(14px);
+  background: var(--ink-inverse);
+}
+
+.switchText {
+  min-width: 3em;
+}
+
+.segmented {
+  display: inline-flex;
+  flex-shrink: 0;
+  border: 1px solid var(--line-hairline);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.segmented button {
+  padding: 4px 9px;
+  border: none;
+  border-right: 1px solid var(--line-hairline);
+  background: none;
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.segmented button:last-child {
+  border-right: none;
+}
+
+.segmented button:hover:not(:disabled) {
+  color: var(--ink-primary);
+}
+
+.segmented button[data-active="true"] {
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+  box-shadow: inset 0 -2px 0 var(--ink-primary);
+}
+
+.segmented button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.textInput {
+  flex-shrink: 0;
+  width: 200px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--line-hairline);
+  border-radius: 4px;
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.textInput:focus {
+  outline: none;
+  border-color: var(--ink-primary);
+}
+
+.plainButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid var(--line-hairline);
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.plainButton:hover {
+  border-color: var(--line-strong);
+  color: var(--ink-primary);
+}
+
+.footnote {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-hairline);
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--ink-faint);
+}
+
+.empty {
+  margin: 24px 0;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--ink-faint);
+}
+
+/* A phone has no room for a two-column row: the control goes under its label. */
+@media (max-width: 560px) {
+  .row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .textInput {
+    width: 100%;
+  }
+
+  .segmented,
+  .switch {
+    align-self: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch,
+  .switchKnob {
+    transition: none;
+  }
+}
+
+.pathLine {
+  margin: 0 0 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.problemList {
+  margin: 0;
+  padding: 8px 10px 8px 24px;
+  border: 1px solid var(--line-hairline);
+  border-left: 2px solid var(--state-warn);
+  border-radius: 4px;
+  background: var(--bg-recessed);
+  color: var(--ink-secondary);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.errorText {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+/* The footer stays put while the fields scroll: a save is one click from any row. */
+.saveBar {
+  position: sticky;
+  bottom: -16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 10px 0 12px;
+  background: var(--bg-panel);
+  border-top: 1px solid var(--line-hairline);
+}
+
+.saveState {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-faint);
+}
+
+.saveActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.primaryButton {
+  height: 26px;
+  padding: 0 12px;
+  border: 1px solid var(--ink-primary);
+  border-radius: 4px;
+  background: var(--ink-primary);
+  color: var(--ink-inverse);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.primaryButton:disabled {
+  border-color: var(--line-hairline);
+  background: transparent;
+  color: var(--ink-faint);
+  cursor: default;
+}
+
+/* One project file: name, size, date, and the two actions a read-only row offers. */
+.fileRow {
+  display: grid;
+  /* name · size · date · 查看 · 复制路径: five cells, or the fifth wraps into a new line. */
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.6fr) minmax(0, 0.9fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px dotted var(--line-hairline);
+  font-size: 11px;
+}
+
+.fileRow:last-child {
+  border-bottom: none;
+}
+
+.fileRow[data-missing="true"] {
+  opacity: 0.55;
+}
+
+.fileRow > button {
+  justify-self: end;
+  align-self: center;
+}
+
+.fileName {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fileMeta,
+.fileWhen {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A state, not a button: filled for 已信任, hollow for the rest. */
+.badge {
+  flex-shrink: 0;
+  padding: 1px 5px;
+  border: 1px solid var(--line-mid);
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+
+.badge[data-state="trusted"] {
+  border-color: var(--ink-primary);
+  color: var(--ink-primary);
+}
+
+.badge[data-state="declined"] {
+  border-color: var(--state-warn);
+  color: var(--state-warn);
+}
+
+.linkButton {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.linkButton:hover {
+  color: var(--ink-primary);
+}
+
+.preview {
+  max-height: 240px;
+  margin: 4px 0 0;
+  padding: 10px;
+  overflow: auto;
+  border: 1px solid var(--line-hairline);
+  border-radius: 4px;
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+@media (max-width: 560px) {
+  .fileRow {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    row-gap: 2px;
+  }
+
+  .fileWhen {
+    display: none;
+  }
+}

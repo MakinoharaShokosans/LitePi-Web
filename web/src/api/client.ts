@@ -23,8 +23,12 @@ import type {
 	ProjectSessions,
 	ProviderInput,
 	ProviderProbe,
+	ProjectConfigSnapshot,
 	ProviderSnapshot,
+	QueueMode,
 	SessionState,
+	SettingScope,
+	SettingsSnapshot,
 	SessionStats,
 	ThinkingLevel,
 	WorkspaceInfo,
@@ -98,6 +102,13 @@ export interface ConsoleApi {
 	setModel(provider: string, id: string): Promise<ModelChoice>;
 	setThinking(level: ThinkingLevel): Promise<void>;
 	compact(): Promise<void>;
+	/** Runtime switches: they change this session's process and write no file. */
+	setAutoCompaction(enabled: boolean): Promise<void>;
+	setAutoRetry(enabled: boolean): Promise<void>;
+	/** Cancels the retry pi is waiting on, if any. */
+	abortRetry(): Promise<void>;
+	setSteeringMode(mode: QueueMode): Promise<void>;
+	setFollowUpMode(mode: QueueMode): Promise<void>;
 	liveState(): Promise<{ state: SessionState; stats: SessionStats }>;
 	newSession(): Promise<BootstrapPayload>;
 	/**
@@ -123,6 +134,14 @@ export interface ConsoleApi {
 	signOutProvider(provider: string): Promise<ProviderSnapshot>;
 	/** Restarts pi so it re-reads the config files, then resolves with the reloaded session. */
 	reloadModels(): Promise<BootstrapPayload>;
+	/** One `settings.json`, resolved against the bridge's field table. */
+	settings(scope: SettingScope): Promise<SettingsSnapshot>;
+	/** Writes only the changed fields; a `null` value deletes one. */
+	saveSettings(scope: SettingScope, patch: Record<string, unknown>): Promise<SettingsSnapshot>;
+	/** The project's `.pi` inventory, its MCP servers, and what trust decides about them. */
+	projectConfig(): Promise<ProjectConfigSnapshot>;
+	/** One configuration file, read-only. */
+	projectFile(path: string): Promise<{ path: string; text: string; bytes: number }>;
 	/**
 	 * Streams pi's session events plus the bridge's own bookkeeping frames. Session
 	 * events carry the workspace they came from; the demo transport omits it.
@@ -325,6 +344,49 @@ class BridgeClient implements ConsoleApi {
 		await this.post<{ ok: true }>("/api/compact", {});
 	}
 
+	async setAutoCompaction(enabled: boolean): Promise<void> {
+		await this.post<{ ok: true }>("/api/auto-compaction", { enabled });
+	}
+
+	async setAutoRetry(enabled: boolean): Promise<void> {
+		await this.post<{ ok: true }>("/api/auto-retry", { enabled });
+	}
+
+	async abortRetry(): Promise<void> {
+		await this.post<{ ok: true }>("/api/retry/abort", {});
+	}
+
+	async setSteeringMode(mode: QueueMode): Promise<void> {
+		await this.post<{ ok: true }>("/api/steering-mode", { mode });
+	}
+
+	async setFollowUpMode(mode: QueueMode): Promise<void> {
+		await this.post<{ ok: true }>("/api/follow-up-mode", { mode });
+	}
+
+	/** Scope travels as a query parameter, so the workspace's own `?cwd=` stays intact. */
+	settings(scope: SettingScope): Promise<SettingsSnapshot> {
+		const params = new URLSearchParams({ scope });
+		if (this.cwd !== null) params.set("cwd", this.cwd);
+		return fetchJson<SettingsSnapshot>(`/api/settings?${params.toString()}`, { headers: this.headers() });
+	}
+
+	saveSettings(scope: SettingScope, patch: Record<string, unknown>): Promise<SettingsSnapshot> {
+		return this.post<SettingsSnapshot>("/api/settings", { scope, patch });
+	}
+
+	projectConfig(): Promise<ProjectConfigSnapshot> {
+		return this.get<ProjectConfigSnapshot>("/api/project-config");
+	}
+
+	projectFile(path: string): Promise<{ path: string; text: string; bytes: number }> {
+		const params = new URLSearchParams({ path });
+		if (this.cwd !== null) params.set("cwd", this.cwd);
+		return fetchJson<{ path: string; text: string; bytes: number }>(`/api/project-file?${params.toString()}`, {
+			headers: this.headers(),
+		});
+	}
+
 	providers(): Promise<ProviderSnapshot> {
 		return this.get<ProviderSnapshot>("/api/providers");
 	}
@@ -522,6 +584,11 @@ export function createAdaptiveClient(bridge: ConsoleApi, demo: ConsoleApi): Cons
 		setModel: forward("setModel"),
 		setThinking: forward("setThinking"),
 		compact: forward("compact"),
+		setAutoCompaction: forward("setAutoCompaction"),
+		setAutoRetry: forward("setAutoRetry"),
+		abortRetry: forward("abortRetry"),
+		setSteeringMode: forward("setSteeringMode"),
+		setFollowUpMode: forward("setFollowUpMode"),
 		clearQueue: forward("clearQueue"),
 		providers: forward("providers"),
 		saveProvider: forward("saveProvider"),
@@ -530,6 +597,10 @@ export function createAdaptiveClient(bridge: ConsoleApi, demo: ConsoleApi): Cons
 		setProviderKey: forward("setProviderKey"),
 		signOutProvider: forward("signOutProvider"),
 		reloadModels: forward("reloadModels"),
+		settings: forward("settings"),
+		saveSettings: forward("saveSettings"),
+		projectConfig: forward("projectConfig"),
+		projectFile: forward("projectFile"),
 		liveState: forward("liveState"),
 		newSession: forward("newSession"),
 		forkSession: forward("forkSession"),

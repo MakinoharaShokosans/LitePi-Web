@@ -819,3 +819,40 @@ describe("the right drawer", () => {
 		expect(consoleReducer(files, { type: "set_inspector", panel: null }).inspector).toBeNull();
 	});
 });
+
+describe("the settings dialog's dialogs", () => {
+	it("opens on either key or button and closes the same way", () => {
+		const open = consoleReducer(initialState, { type: "set_settings_open", open: true });
+		expect(open.settingsOpen).toBe(true);
+		expect(consoleReducer(open, { type: "set_settings_open", open: false }).settingsOpen).toBe(false);
+	});
+
+	it("leaves the drawer alone: the two overlays are separate", () => {
+		const both = consoleReducer(consoleReducer(initialState, { type: "set_inspector", panel: "files" }), {
+			type: "set_settings_open",
+			open: true,
+		});
+		expect(both.inspector).toBe("files");
+		expect(both.settingsOpen).toBe(true);
+	});
+});
+
+describe("the runtime switches", () => {
+	it("takes the new value on the spot, because that is what the command did", () => {
+		const state = [
+			{ type: "set_auto_compaction", enabled: false } as const,
+			{ type: "set_auto_retry", enabled: false } as const,
+			{ type: "set_queue_mode", steering: "all" } as const,
+		].reduce(consoleReducer, hydrated());
+		expect(state.session?.autoCompactionEnabled).toBe(false);
+		expect(state.session?.autoRetryEnabled).toBe(false);
+		expect(state.session?.steeringMode).toBe("all");
+		// Only the field that was named moves: one mode at a time arrives in its own event.
+		expect(state.session?.followUpMode).toBeUndefined();
+	});
+
+	it("keeps sessions without a state from growing one", () => {
+		const empty = consoleReducer(initialState, { type: "set_auto_compaction", enabled: false });
+		expect(empty.session).toBeNull();
+	});
+});
