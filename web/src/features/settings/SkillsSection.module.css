@@ -1,49 +1,31 @@
-/* The skills tab: a 220px list of skills beside the SKILL.md of the row that is picked. */
+/* The skills tab: one list of skills; a row opens the SKILL.md it came from in a modal. */
 
+/* The pane that hosts this section is the scroller, so this column never scrolls: it grows
+   to fill the pane when it is short, or the empty hint lands at the top of a blank box, and
+   it never shrinks, or a long list would be cut inside the scroller that holds it. */
 .section {
   display: flex;
-  flex: 1;
+  flex: 1 0 auto;
   flex-direction: column;
-  gap: 10px;
-  min-height: 0;
-  /* The pane decides the width, so the stack breakpoint measures the pane, not the viewport. */
-  container-type: inline-size;
-}
-
-.split {
-  display: flex;
-  flex: 1;
   gap: 12px;
-  min-height: 0;
 }
 
-/* The list is a fixed rail: row names are short, and the detail needs the rest of the pane. */
+/* One column, full width: a row is a whole skill, not an index into a detail pane. */
 .list {
   display: flex;
-  flex: 0 0 220px;
   flex-direction: column;
   gap: 2px;
-  min-height: 0;
-  /* Without a scroller the list would take its min-content width from the longest
-     description and push the detail pane out of the dialog. */
-  min-width: 0;
   margin: 0;
-  padding: 0 8px 0 0;
-  max-height: 60vh;
-  overflow-y: auto;
-  border-right: 1px solid var(--line-hairline);
-  /* Every scrollbar in this app is hidden, so the row that is cut off has to say so. */
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+  padding: 0;
   list-style: none;
 }
 
 .row {
   display: flex;
   align-items: flex-start;
-  gap: 7px;
+  gap: 8px;
   width: 100%;
-  min-width: 0;
-  padding: 6px 7px;
+  padding: 7px 8px;
   border: 1px solid transparent;
   border-radius: 4px;
   background: none;
@@ -55,14 +37,14 @@
 }
 
 .row:hover {
+  border-color: var(--line-hairline);
   background: var(--bg-recessed);
   color: var(--ink-primary);
 }
 
-.row[aria-current="true"] {
-  border-color: var(--line-hairline);
-  background: var(--bg-recessed);
-  color: var(--ink-primary);
+.row:focus-visible {
+  outline: 1px solid var(--ink-primary);
+  outline-offset: -1px;
 }
 
 .rowIcon {
@@ -71,15 +53,14 @@
   color: var(--ink-faint);
 }
 
-.row:hover .rowIcon,
-.row[aria-current="true"] .rowIcon {
+.row:hover .rowIcon {
   color: var(--ink-primary);
 }
 
 .rowText {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -131,13 +112,16 @@
   background: var(--state-warn);
 }
 
-/* One line: the description is what pi advertises, and the detail pane spells it out. */
+/* Two lines at the pane's full width: enough to choose by without opening the modal, which
+   is where the untruncated line and the body live. */
 .rowDescription {
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   font-family: var(--font-sans);
   font-size: 10.5px;
+  line-height: 1.45;
   color: var(--ink-faint);
 }
 
@@ -153,27 +137,63 @@
   line-height: 1.5;
 }
 
-.detail {
+/* A pane with one sentence in it puts that sentence in the middle of itself. */
+.centred {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 0 auto;
   flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  min-height: 0;
-  max-height: 60vh;
-  padding-right: 4px;
-  overflow: auto;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 220px;
+  padding: 24px;
+  text-align: center;
 }
 
-.detailName {
+.stateText {
   margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--ink-faint);
+}
+
+.errorText {
+  margin: 0;
+  max-width: 52ch;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.plainButton {
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid var(--line-hairline);
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-secondary);
   font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.plainButton:hover {
+  border-color: var(--line-strong);
   color: var(--ink-primary);
 }
 
-.detailDescription {
+/* The modal body: one skill, top to bottom, with the body text taking the rest. */
+.modalBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 12px 16px 14px;
+  overflow-y: auto;
+}
+
+.description {
   margin: 0;
   font-size: 11.5px;
   line-height: 1.5;
@@ -202,7 +222,7 @@
   overflow-wrap: anywhere;
 }
 
-.detailMeta {
+.metaLine {
   margin: 0;
   font-family: var(--font-mono);
   font-size: 10px;
@@ -219,9 +239,12 @@
   color: var(--ink-secondary);
 }
 
-/* 200 KB of markdown is a legal body here: the box scrolls instead of pushing the pane. */
+/* 200 KB of markdown is a legal body here: the box scrolls instead of pushing the dialog.
+   It also takes the height the dialog has left, so the modal is a reading surface rather
+   than three paragraphs above an empty half. */
 .fileText {
-  max-height: 320px;
+  flex: 1 1 auto;
+  min-height: 120px;
   margin: 0;
   padding: 10px;
   overflow: auto;
@@ -234,58 +257,6 @@
   line-height: 1.5;
   white-space: pre-wrap;
   word-break: break-word;
-  /* Same reason as the list: the cut line has to look cut, not finished. */
+  /* Every scrollbar in this app is hidden, so the cut line has to look cut, not finished. */
   mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
-}
-
-.empty {
-  margin: 12px 0;
-  text-align: center;
-  font-size: 11.5px;
-  line-height: 1.5;
-  color: var(--ink-faint);
-}
-
-.errorText {
-  margin: 0;
-  font-size: 11.5px;
-  color: var(--ink-secondary);
-}
-
-.plainButton {
-  align-self: flex-start;
-  height: 24px;
-  padding: 0 9px;
-  border: 1px solid var(--line-hairline);
-  border-radius: 4px;
-  background: none;
-  color: var(--ink-secondary);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  cursor: pointer;
-}
-
-.plainButton:hover {
-  border-color: var(--line-strong);
-  color: var(--ink-primary);
-}
-
-/* A narrow pane has no room for two columns: the list is a strip, the detail sits under it. */
-@container (max-width: 720px) {
-  .split {
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .list {
-    flex: 0 0 auto;
-    max-height: 200px;
-    padding: 0 0 6px;
-    border-right: none;
-    border-bottom: 1px solid var(--line-hairline);
-  }
-
-  .detail {
-    max-height: none;
-  }
 }

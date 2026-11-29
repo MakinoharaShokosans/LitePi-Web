@@ -1,4 +1,4 @@
-/* The MCP pane: a narrow list of servers, and the one declared line each of them means. */
+/* The MCP pane: one full-width list of servers, and a dialog for the line each one declares. */
 
 .section {
   display: flex;
@@ -6,9 +6,6 @@
   gap: 10px;
   flex: 1;
   min-height: 0;
-  /* The columns stack by the room this pane has, not the window's: the dialog keeps its
-     own width while the console behind it changes. */
-  container-type: inline-size;
 }
 
 .header {
@@ -61,54 +58,45 @@
   line-height: 1.5;
 }
 
-.columns {
-  display: flex;
-  gap: 16px;
-  flex: 1;
-  min-height: 0;
-}
-
+/* The pane's one scroller: the header stays put while the rows move under it. Without the
+   scroller the list would take its min-content width from the longest name and push the
+   badges out of the dialog. */
 .list {
   display: flex;
   flex-direction: column;
-  flex: 0 0 220px;
-  width: 220px;
+  gap: 1px;
+  flex: 1;
   min-height: 0;
-  /* Without a scroller the list would take its min-content width from the longest
-     description and push the detail pane out of the dialog. */
   min-width: 0;
-  padding-right: 8px;
+  margin: 0;
+  padding: 0;
   overflow-y: auto;
-  border-right: 1px solid var(--line-hairline);
+  list-style: none;
   /* Every scrollbar in this app is hidden, so the row that is cut off has to say so. */
   mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
 }
 
-/* Icon and name on one line, the badges on the next: 220px has no room for a third column. */
+/* One line per row now that the pane is the full width: name, transport, then the two
+   things that decide whether the operator cares, right-aligned. */
 .row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  display: flex;
   align-items: center;
-  gap: 2px 6px;
-  padding: 7px 8px;
-  border: none;
-  border-left: 2px solid transparent;
-  border-radius: var(--radius-micro);
+  gap: 8px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 4px;
   background: none;
   color: var(--ink-secondary);
   font-family: var(--font-mono);
+  font-size: 11.5px;
   text-align: left;
   cursor: pointer;
 }
 
 .row:hover {
+  border-color: var(--line-hairline);
   background: var(--bg-recessed);
-  color: var(--ink-primary);
-}
-
-.row[data-active="true"] {
-  background: var(--bg-recessed);
-  border-left-color: var(--ink-primary);
   color: var(--ink-primary);
 }
 
@@ -118,33 +106,24 @@
 }
 
 .rowIcon {
-  display: inline-flex;
-  align-self: center;
+  flex-shrink: 0;
   color: var(--ink-faint);
 }
 
-.row[data-active="true"] .rowIcon {
+.row:hover .rowIcon {
   color: var(--ink-primary);
 }
 
 .rowName {
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: 11.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.rowMeta {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
 .transport {
+  flex-shrink: 0;
   font-family: var(--font-mono);
   font-size: 9.5px;
   color: var(--ink-faint);
@@ -174,31 +153,24 @@
   color: var(--state-warn);
 }
 
-.detail {
+/* The dialog body: the modal holds a fixed height, so the declaration scrolls inside it
+   rather than growing the sheet. */
+.dialogBody {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   flex: 1;
-  min-width: 0;
+  min-height: 0;
+  padding: 14px 16px 16px;
   overflow-y: auto;
 }
 
-.detailHead {
+.dialogHead {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-.detailName {
-  margin: 0;
-  min-width: 0;
-  overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ink-primary);
-  text-overflow: ellipsis;
+  color: var(--ink-faint);
 }
 
 /* The declaration is a spec sheet: label column fixed, value takes the rest. */
@@ -235,7 +207,22 @@
   color: var(--ink-primary);
 }
 
-/* Commands and urls are copied by eye, so they wrap rather than scroll out of the pane. */
+/* The declared line is copied by eye out of this block, so it keeps its own spacing and
+   wraps rather than scrolling sideways. */
+.line {
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-micro);
+  background: var(--bg-recessed);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--ink-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .code {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -325,22 +312,4 @@
 .retryButton:hover {
   border-color: var(--line-strong);
   color: var(--ink-primary);
-}
-
-/* Under 720px of pane the list sits above the detail: side by side both halves starve. */
-@container (max-width: 720px) {
-  .columns {
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .list {
-    flex: 0 0 auto;
-    width: auto;
-    max-height: 200px;
-    padding-right: 0;
-    padding-bottom: 6px;
-    border-right: none;
-    border-bottom: 1px solid var(--line-hairline);
-  }
 }

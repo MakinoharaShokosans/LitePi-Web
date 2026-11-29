@@ -1,14 +1,15 @@
 /**
- * How the skills tab orders two sources into one list.
+ * The two rules the skills pane decides in code rather than in markup: the order it paints
+ * the rows in, and the line it prints under a name.
  *
- * The pane paints agent skills above project skills, each group by name, so this helper is
- * where that order is decided — including the promise that the array it is handed keeps its
- * own order for equal names and is never mutated.
+ * The pane is one list whose rows open a modal, so nothing about it is reachable without a
+ * DOM except these helpers — the ordering that puts agent skills before project ones, and
+ * the fallback that keeps a skill with no description from rendering as a blank row.
  */
 
 import { describe, expect, it } from "vitest";
 import type { SkillSource, SkillView } from "../shared/types.ts";
-import { groupSkills } from "../web/src/features/settings/SkillsSection.tsx";
+import { describeSkill, groupSkills } from "../web/src/features/settings/SkillsSection.tsx";
 
 function skill(name: string, source: SkillSource, overrides: Partial<SkillView> = {}): SkillView {
 	return {
@@ -70,5 +71,25 @@ describe("groupSkills", () => {
 		expect(grouped.agent).not.toBe(input);
 		expect(grouped.agent.map((entry) => entry.name)).toEqual(["mmm", "zzz"]);
 		expect(grouped.project.map((entry) => entry.name)).toEqual(["aaa"]);
+	});
+});
+
+describe("describeSkill", () => {
+	it("prints the advertised description unchanged when there is one", () => {
+		expect(describeSkill(skill("review", "agent", { description: "审查一次改动并列出风险。" }))).toBe(
+			"审查一次改动并列出风险。",
+		);
+	});
+
+	it("names the gap instead of going blank when the description is empty", () => {
+		// An empty description is a fact worth reporting: pi advertises nothing to the model.
+		const line = describeSkill(skill("review", "agent", { description: "" }));
+		expect(line).not.toBe("");
+		expect(line).toContain("没有描述");
+	});
+
+	it("gives both sources the same fallback, so the row line does not depend on where it came from", () => {
+		const empty = { description: "" };
+		expect(describeSkill(skill("review", "agent", empty))).toBe(describeSkill(skill("review", "project", empty)));
 	});
 });

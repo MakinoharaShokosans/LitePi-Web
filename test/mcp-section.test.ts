@@ -1,13 +1,15 @@
 /**
- * The MCP pane's header numbers: how many declared servers pi would load, and whether the
- * trust gate — not `enabled` — is what keeps the rest dark. The pane prints these as one
- * line, so the arithmetic has to hold for the three things the rows can say: nothing is
- * declared, everything loads, and a project declaration is waiting on trust.
+ * The MCP pane's two pure decisions: the header numbers, and how a row states itself.
+ *
+ * The header counts declared servers and whether the trust gate — not `enabled` — is what
+ * keeps the rest dark. The row word has to hold for the same three cases from the other
+ * side: a server pi loads, one it skips for a reason written on the line, and a project
+ * declaration that is skipped only because this directory is not trusted.
  */
 
 import { describe, expect, it } from "vitest";
 import type { McpServerView } from "../shared/types.ts";
-import { describeServers } from "../web/src/features/settings/McpSection.tsx";
+import { describeServers, serverState } from "../web/src/features/settings/McpSection.tsx";
 
 function server(overrides: Partial<McpServerView> = {}): McpServerView {
 	return {
@@ -74,5 +76,52 @@ describe("describeServers", () => {
 	it("counts an empty declaration list after filtering as a gate of zero", () => {
 		expect(describeServers([]).gated).toBe(false);
 		expect(describeServers([server({ source: "project", loaded: false })]).gated).toBe(true);
+	});
+});
+
+describe("serverState", () => {
+	it("calls a loaded server 已加载, whichever file declared it", () => {
+		expect(serverState(server(), "trusted")).toEqual({ label: "已加载", tone: "loaded" });
+		expect(serverState(server({ source: "project" }), "undecided")).toEqual({
+			label: "已加载",
+			tone: "loaded",
+		});
+	});
+
+	it("names the gate on an unloaded project declaration behind an undecided trust", () => {
+		expect(serverState(server({ source: "project", loaded: false }), "undecided")).toEqual({
+			label: "被信任门挡住",
+			tone: "blocked",
+		});
+	});
+
+	it("names the gate on an unloaded project declaration behind a declined trust", () => {
+		expect(serverState(server({ source: "project", loaded: false }), "declined").label).toBe("被信任门挡住");
+	});
+
+	it("does not blame the gate once trust is granted: the reason is on the line", () => {
+		// A trusted project skips a server only for `enabled: false` or `-builtin:mcp`, and
+		// the row must not send the operator off to approve a directory they approved already.
+		expect(serverState(server({ source: "project", loaded: false }), "trusted")).toEqual({
+			label: "未加载",
+			tone: "blocked",
+		});
+	});
+
+	it("calls an unloaded agent row 未加载: no trust decision ever reaches that file", () => {
+		expect(serverState(server({ loaded: false }), "undecided")).toEqual({
+			label: "未加载",
+			tone: "blocked",
+		});
+	});
+
+	it("keeps the blocked tone for every unloaded row, so the badge colour cannot lie", () => {
+		const unloaded = [
+			serverState(server({ loaded: false }), "undecided"),
+			serverState(server({ source: "project", loaded: false }), "trusted"),
+			serverState(server({ source: "project", loaded: false }), "declined"),
+		];
+
+		expect(unloaded.map((state) => state.tone)).toEqual(["blocked", "blocked", "blocked"]);
 	});
 });
