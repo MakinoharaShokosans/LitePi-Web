@@ -1,10 +1,9 @@
-/* Queue and steering mode, directly above the composer. */
+/* The local queue and the steering mode, directly above the composer. */
 
 .strip {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
+  flex-direction: column;
+  gap: 6px;
   margin-bottom: 6px;
   padding: 7px 10px;
   border: 1px solid var(--line-hairline);
@@ -17,8 +16,9 @@
 
 .modeRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
 }
 
 .modeLabel {
@@ -53,15 +53,21 @@
   color: var(--ink-inverse);
 }
 
+/* 立即插入 is the one mode with no undo: warm, not red, because it is still a valid choice. */
+.warn {
+  color: var(--state-warn);
+  white-space: nowrap;
+}
+
 .group {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  flex-direction: column;
+  gap: 3px;
   min-width: 0;
 }
 
 .groupLabel {
-  flex-shrink: 0;
+  align-self: flex-start;
   padding: 0 5px;
   border: 1px solid var(--line-hairline);
   border-radius: var(--radius-micro);
@@ -69,20 +75,103 @@
   color: var(--ink-hint);
 }
 
-.item {
+.itemRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
-  max-width: 320px;
+}
+
+.itemIndex {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-hint);
+}
+
+.itemMode {
+  flex-shrink: 0;
+  font-size: 9.5px;
+  color: var(--ink-hint);
+}
+
+.itemMode[data-mode="steer"] {
+  color: var(--state-warn);
+}
+
+/* The text is the edit target: a queue you can only delete is a queue you retype. */
+.itemText {
+  flex: 1;
+  min-width: 0;
+  padding: 1px 4px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--ink-secondary);
+  cursor: text;
+}
+
+.itemText:hover {
+  border-color: var(--line-hairline);
+  color: var(--ink-primary);
+}
+
+.rowAction {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 18px;
+  padding: 0 5px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  cursor: pointer;
+}
+
+.rowAction:hover {
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+}
+
+.editor {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.editorInput {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--line-mid);
+  border-radius: 4px;
+  background: var(--bg-paper);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-primary);
+}
+
+.bulk {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
 }
 
 .clear {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-left: auto;
   height: 20px;
   padding: 0 7px;
   border: 1px solid var(--line-hairline);
@@ -94,7 +183,22 @@
   cursor: pointer;
 }
 
-.clear:hover {
+.clear:hover:not(:disabled) {
   border-color: var(--line-mid);
   color: var(--ink-primary);
+}
+
+.clear:disabled {
+  opacity: 0.45;
+}
+
+@media (hover: none) {
+  .clear,
+  .rowAction {
+    min-height: 28px;
+  }
+
+  .itemText {
+    min-height: 26px;
+  }
 }

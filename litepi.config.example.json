@@ -1,0 +1,10 @@
+{
+	"host": "127.0.0.1",
+	"port": 4319,
+	"startup": {
+		"openSession": false
+	},
+	"session": {
+		"idleTimeoutMs": 3600000
+	}
+}

@@ -1,0 +1,50 @@
+name: Bug report
+description: Something behaved differently than the README says it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security problems do not belong here — see SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: From `package.json`, or the commit you are on
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Node version, OS, browser, and `pi --version`
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. npm start
+        2. open http://127.0.0.1:4319
+        3. click a session
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Bridge output helps; remove anything private first
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Configuration
+      description: Your config with `password` removed, if relevant

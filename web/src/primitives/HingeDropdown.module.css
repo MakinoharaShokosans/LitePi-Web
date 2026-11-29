@@ -50,6 +50,12 @@
   background: var(--bg-recessed);
 }
 
+/* Nothing to choose: the trigger keeps the value readable but stops looking clickable. */
+.trigger[data-inert="true"] {
+  cursor: default;
+  opacity: 0.6;
+}
+
 .trigger[data-open="true"] {
   background: var(--bg-recessed);
   border-color: var(--line-hairline);
@@ -69,6 +75,9 @@
   border-radius: 8px;
   box-shadow: var(--shadow-hard-md);
   z-index: var(--z-dropdown);
+  /* The height cap comes from the measured room; a list taller than it scrolls. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
   animation: eng-hinge-drop var(--duration-normal) var(--ease-mechanical) both;
 }
 

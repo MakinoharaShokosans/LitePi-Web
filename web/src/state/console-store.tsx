@@ -16,13 +16,18 @@ import {
 } from "react";
 import { apiClient, type FileListing, type PromptOptions } from "../api/client.ts";
 import type {
+	AssistantEvent,
+	AuthState,
 	BootstrapPayload,
 	CommandInfo,
+	CompactionRecord,
+	DiffPayload,
 	ConsoleError,
 	ExtensionRequest,
 	ExtensionResponse,
 	ModelChoice,
 	PiEvent,
+	PiMessage,
 	ProjectInfo,
 	ProjectSessions,
 	ProviderInput,
@@ -44,7 +49,14 @@ import { textFromContent, toolEntry, toolOutputText, turnsFromMessages } from ".
 export type ThinkingDisplayMode = "collapsed" | "expanded" | "hidden";
 
 /** Local memory of the session each workspace was last painted at. */
-const LAST_SESSION_KEY = "pi-web:last-session";
+const LAST_SESSION_KEY = "litepi:last-session";
+
+/** How long a send may stay unacknowledged before the console calls it undelivered. */
+const UNDELIVERED_MS = 3000;
+
+/** #25: a tab that opened without a bridge probes for one, backing off from 5s to 30s. */
+const RECONNECT_DELAY_MS = 5000;
+const RECONNECT_MAX_DELAY_MS = 30_000;
 
 function readLastSessions(): Record<string, string> {
 	try {
@@ -83,6 +95,68 @@ function lastSessionOf(cwd: string, projects: ProjectSessions[], workspaces: Wor
 		workspaces.some((workspace) => workspace.sessions.some((session) => session.path === remembered));
 	return listed ? remembered : null;
 }
+
+// ---------------------------------------------------------------------------
+// The local queue (#11)
+// ---------------------------------------------------------------------------
+
+/** Prompts waiting for a turn to end, kept per session so a refresh or a stopped process keeps them. */
+const LOCAL_QUEUE_PREFIX = "litepi:queue:";
+
+function queueKey(sessionFile: string): string {
+	return `${LOCAL_QUEUE_PREFIX}${sessionFile}`;
+}
+
+function isQueueItem(value: unknown): value is QueueItem {
+	if (typeof value !== "object" || value === null) return false;
+	const item = value as { id?: unknown; text?: unknown; mode?: unknown; at?: unknown };
+	return (
+		typeof item.id === "string" &&
+		typeof item.text === "string" &&
+		(item.mode === "steer" || item.mode === "followUp") &&
+		typeof item.at === "number"
+	);
+}
+
+function readLocalQueue(sessionFile: string | null): QueueItem[] {
+	if (sessionFile === null) return [];
+	try {
+		const raw = globalThis.localStorage?.getItem(queueKey(sessionFile));
+		if (raw === null || raw === undefined) return [];
+		const parsed: unknown = JSON.parse(raw);
+		return Array.isArray(parsed) ? parsed.filter(isQueueItem) : [];
+	} catch {
+		// Private mode and a hand-edited value are not worth failing a paint over.
+		return [];
+	}
+}
+
+function writeLocalQueue(sessionFile: string | null, items: QueueItem[]): void {
+	if (sessionFile === null) return;
+	try {
+		const key = queueKey(sessionFile);
+		if (items.length === 0) globalThis.localStorage?.removeItem(key);
+		else globalThis.localStorage?.setItem(key, JSON.stringify(items));
+	} catch {
+		// Same: without storage the queue still lives in memory.
+	}
+}
+
+function newQueueItem(text: string, mode: QueueItem["mode"]): QueueItem {
+	const id =
+		typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+			? crypto.randomUUID()
+			: `queue_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+	return { id, text, mode, at: Date.now() };
+}
+
+/** What a failure says, for a card that has to name a reason even when there is none. */
+function errorMessage(error: unknown, fallback: string): string {
+	if (error instanceof Error && error.message.trim().length > 0) return error.message;
+	if (typeof error === "string" && error.trim().length > 0) return error;
+	return fallback;
+}
+
 export type ConnectionStatus = "bridge" | "demo" | "reconnecting";
 
 export interface ConsoleState {
@@ -115,6 +189,42 @@ export interface ConsoleState {
 	sessions: Record<string, SessionFlag>;
 	draft: string;
 	extensions: ExtensionRequest[];
+	/** When the provider config last changed, so panels can say "已更新,请查看". */
+	configChangedAt: number | null;
+	/** Whether this bridge asks for a password and this tab has given it. */
+	auth: AuthState;
+	/**
+	 * Whether `auth` came from the bridge yet. Nothing is painted before it does: a console
+	 * drawn for a tab that turns out to need a password is a screenful of 401s.
+	 */
+	authKnown: boolean;
+	/** A send that has not been acknowledged by pi yet; never a run state. */
+	pending: boolean;
+	/** Whether the painted session has a pi process; `stopped` reads its transcript from file. */
+	process: "stopped" | "running";
+	/** Older turns exist behind the ones painted (see `loadOlder`). */
+	hasMore: boolean;
+	oldestOffset: number;
+	loadingOlder: boolean;
+	/** The session runs on config older than the files on disk. */
+	configStale: boolean;
+	/** A new conversation that does not exist yet: no process, no file. */
+	draftSession: { cwd: string } | null;
+	/** Prompts waiting for this turn to end; held here, so they survive a stopped process. */
+	localQueue: QueueItem[];
+	/** Why the painted session stopped, shown as a bar over the transcript. */
+	stopFeedback: string | null;
+	/** The BG drawer listing sessions running outside this tab. */
+	bgOpen: boolean;
+}
+
+/** One prompt the operator queued while a turn was running. */
+export interface QueueItem {
+	id: string;
+	text: string;
+	/** `steer` goes into the running turn at once and cannot be taken back. */
+	mode: "steer" | "followUp";
+	at: number;
 }
 
 /** What the sidebar remembers about a session it is not painting. */
@@ -151,6 +261,23 @@ type Action =
 	/** Run state of a session this tab is not painting, taken straight from its events. */
 	| { type: "flag_session"; path: string; cwd: string; state: SessionFlag["state"] }
 	| { type: "dismiss_extension"; id: string }
+	/** The bridge wrote `models.json`/`auth.json`, here or in another tab. */
+	| { type: "set_config_changed"; at: number }
+	| { type: "set_auth"; auth: AuthState }
+	| { type: "set_pending"; pending: boolean }
+	| { type: "set_process"; process: "stopped" | "running" }
+	| { type: "set_config_stale"; stale: boolean }
+	| { type: "set_loading_older" }
+	| { type: "set_draft_session"; draft: { cwd: string } | null }
+	| { type: "set_stop_feedback"; text: string | null }
+	| { type: "set_bg_open"; open: boolean }
+	/** The send never reached pi: idle again, text back in the composer, a card in the turn. */
+	| { type: "send_failed"; text: string; reason: string }
+	| { type: "queue_add"; item: QueueItem }
+	| { type: "queue_remove"; id: string }
+	| { type: "queue_update"; id: string; text: string }
+	| { type: "queue_clear" }
+	| { type: "prepend_older"; messages: PiMessage[]; compactions: CompactionRecord[]; hasMore: boolean; oldestOffset: number }
 	| { type: "apply_event"; event: PiEvent }
 	/** One frame worth of events, folded in order; the transport queues them. */
 	| { type: "apply_events"; events: PiEvent[] };
@@ -180,6 +307,20 @@ export const initialState: ConsoleState = {
 	sessions: {},
 	draft: "",
 	extensions: [],
+	configChangedAt: null,
+	// Until the bridge says otherwise, assume no password: the demo transport has none.
+	auth: { required: false, authenticated: true },
+	authKnown: false,
+	pending: false,
+	process: "stopped",
+	hasMore: false,
+	oldestOffset: 0,
+	loadingOlder: false,
+	configStale: false,
+	draftSession: null,
+	localQueue: [],
+	stopFeedback: null,
+	bgOpen: false,
 };
 
 // ---------------------------------------------------------------------------
@@ -364,6 +505,46 @@ function appendNotice(turn: Turn, level: "info" | "warn" | "error", text: string
 }
 
 /** A failure the transcript shows as a card: headline, links, raw text, retry. */
+/**
+ * A send pi never accepted. The headline is the console's, because what failed is the
+ * delivery and not the model; the transport's own words stay underneath it.
+ */
+function sendFailureCard(reason: string): ConsoleError {
+	return { ...consoleError(reason), kind: "request", title: "消息未送达", detail: reason, retryable: true };
+}
+
+/**
+ * Paints a failed send on the turn the prompt belongs to, or on a row of its own when it
+ * never opened one: a prompt that vanished would be indistinguishable from one ignored.
+ */
+function failSend(state: ConsoleState, text: string, reason: string): ConsoleState {
+	const card: TimelineEntry = { id: `send_error_${Date.now()}`, kind: "error", error: sendFailureCard(reason) };
+	const active = state.turns.find((turn) => turn.id === state.activeTurnId && turn.status === "streaming");
+	if (active === undefined) {
+		const turn: Turn = { ...newTurn(state.turns.length + 1, text), status: "error", entries: [card] };
+		return {
+			...state,
+			turns: [...state.turns, turn],
+			activeTurnId: turn.id,
+			pendingEchoTurnId: null,
+			pending: false,
+			running: false,
+			draft: text,
+		};
+	}
+	const closed = finalizeStreaming(active);
+	const failed: Turn = { ...closed, status: "error", entries: [...closed.entries, card] };
+	return {
+		...state,
+		turns: state.turns.map((turn) => (turn.id === active.id ? failed : turn)),
+		pendingEchoTurnId: null,
+		pending: false,
+		running: false,
+		// The text goes back to the composer: a prompt that never left is not lost.
+		draft: text,
+	};
+}
+
 function appendError(turn: Turn, raw: string): Turn {
 	const closed = finalizeStreaming(turn);
 	const error: ConsoleError = consoleError(raw);
@@ -418,11 +599,40 @@ function closeAllTurns(turns: Turn[], aborted: boolean): Turn[] {
 // Event application
 // ---------------------------------------------------------------------------
 
+/** One streaming frame from the model: its text, its thinking, or the tool call it is building. */
+function applyDelta(state: ConsoleState, delta: AssistantEvent): ConsoleState {
+	switch (delta.type) {
+		case "thinking_delta":
+			return withActiveTurn(state, (turn) => appendThinking(turn, delta.delta));
+		case "thinking_end":
+			return withActiveTurn(state, (turn) => finalizeStreaming(turn));
+		case "text_delta":
+			return withActiveTurn(state, (turn) => appendMarkdown(turn, delta.delta));
+		case "toolcall_start":
+			return withActiveTurn(state, (turn) =>
+				upsertTool(turn, delta.id, (tool) => ({ ...tool, name: delta.toolName, summary: delta.toolName })),
+			);
+		case "toolcall_delta":
+			return withActiveTurn(state, (turn) =>
+				upsertTool(turn, lastToolId(turn) ?? "unknown", (tool) => ({
+					...tool,
+					argumentBytes: (tool.argumentBytes ?? 0) + delta.delta.length,
+				})),
+			);
+		case "error":
+			return withActiveTurn(state, (turn) => appendError(turn, "模型调用失败，没有更多信息"));
+		default:
+			return state;
+	}
+}
+
 function applyEvent(state: ConsoleState, event: PiEvent): ConsoleState {
 	switch (event.type) {
 		case "agent_start":
 			return {
 				...withSessionFlag(state, "running"),
+				// pi owns the run state: the send stops being pending here, not when the button was pressed.
+				pending: false,
 				running: true,
 			};
 
@@ -446,35 +656,12 @@ function applyEvent(state: ConsoleState, event: PiEvent): ConsoleState {
 			return state;
 		}
 
-		case "message_update": {
-			const delta = event.assistantMessageEvent;
+		case "message_update":
 			// The stream is wire input: a pi binary older than this console sends a
 			// message_update without the delta, and a missing field must not blank the page.
-			if (delta === undefined) return state;
-			switch (delta.type) {
-				case "thinking_delta":
-					return withActiveTurn(state, (turn) => appendThinking(turn, delta.delta));
-				case "thinking_end":
-					return withActiveTurn(state, (turn) => finalizeStreaming(turn));
-				case "text_delta":
-					return withActiveTurn(state, (turn) => appendMarkdown(turn, delta.delta));
-				case "toolcall_start":
-					return withActiveTurn(state, (turn) =>
-						upsertTool(turn, delta.id, (tool) => ({ ...tool, name: delta.toolName, summary: delta.toolName })),
-					);
-				case "toolcall_delta":
-					return withActiveTurn(state, (turn) =>
-						upsertTool(turn, lastToolId(turn) ?? "unknown", (tool) => ({
-							...tool,
-							argumentBytes: (tool.argumentBytes ?? 0) + delta.delta.length,
-						})),
-					);
-				case "error":
-					return withActiveTurn(state, (turn) => appendError(turn, "模型调用失败，没有更多信息"));
-				default:
-					return state;
-			}
-		}
+			return event.assistantMessageEvent === undefined
+				? state
+				: applyDelta(state, event.assistantMessageEvent);
 
 		case "message_end": {
 			const message = event.message;
@@ -526,6 +713,7 @@ function applyEvent(state: ConsoleState, event: PiEvent): ConsoleState {
 			return {
 				...withSessionFlag(state, failed ? "error" : "done"),
 				running: false,
+				pending: false,
 				pendingEchoTurnId: null,
 				turns: closeAllTurns(state.turns, event.aborted),
 				...(event.aborted ? { queued: { steering: [], followUp: [] } } : {}),
@@ -580,6 +768,8 @@ function applyEvent(state: ConsoleState, event: PiEvent): ConsoleState {
 		case "queue_update":
 			return {
 				...state,
+				// A prompt pi reports in its queue has arrived, even when it starts no turn of its own.
+				pending: false,
 				queued: { steering: [...event.steering], followUp: [...event.followUp] },
 			};
 
@@ -625,6 +815,9 @@ function lastToolId(turn: Turn): string | undefined {
 
 function hydrate(state: ConsoleState, payload: BootstrapPayload): ConsoleState {
 	const sameWorkspace = state.project?.cwd === payload.project.cwd;
+	const sessionFile = payload.state?.sessionFile ?? null;
+	// A repaint of the session already on screen keeps what the operator queued meanwhile.
+	const sameSession = sessionFile !== null && state.session?.sessionFile === sessionFile;
 	return {
 		...state,
 		project: payload.project,
@@ -634,11 +827,19 @@ function hydrate(state: ConsoleState, payload: BootstrapPayload): ConsoleState {
 		models: payload.models,
 		thinkingLevels: payload.thinkingLevels,
 		commands: payload.commands,
-		stats: payload.stats,
+		// A workspace with no session has no run behind it: the empty state is null, not an invention.
+		stats: payload.state === null ? null : payload.stats,
 		turns: turnsFromMessages(payload.messages, payload.compactions),
 		activeTurnId: null,
 		pendingEchoTurnId: null,
-		running: payload.state.isStreaming,
+		running: payload.state?.isStreaming ?? false,
+		pending: false,
+		process: payload.process ?? "stopped",
+		hasMore: payload.hasMore ?? false,
+		oldestOffset: payload.oldestOffset ?? 0,
+		loadingOlder: false,
+		draftSession: null,
+		localQueue: sameSession ? state.localQueue : readLocalQueue(sessionFile),
 		queued: { steering: [], followUp: [] },
 		extensions: [],
 		// A draft belongs to the workspace it was typed in; switching workspaces drops it.
@@ -697,7 +898,6 @@ export function consoleReducer(state: ConsoleState, action: Action): ConsoleStat
 				turns: [...state.turns, turn],
 				activeTurnId: turn.id,
 				pendingEchoTurnId: turn.id,
-				running: true,
 			};
 		}
 		case "command_failed": {
@@ -738,6 +938,52 @@ export function consoleReducer(state: ConsoleState, action: Action): ConsoleStat
 			};
 		case "dismiss_extension":
 			return { ...state, extensions: state.extensions.filter((request) => request.id !== action.id) };
+		case "set_config_changed":
+			return { ...state, configChangedAt: action.at };
+		case "set_auth":
+			return { ...state, auth: action.auth, authKnown: true };
+		case "set_pending":
+			return { ...state, pending: action.pending };
+		case "set_process":
+			return { ...state, process: action.process };
+		case "set_config_stale":
+			return { ...state, configStale: action.stale };
+		case "set_loading_older":
+			return { ...state, loadingOlder: true };
+		case "set_draft_session":
+			return { ...state, draftSession: action.draft };
+		case "set_stop_feedback":
+			return { ...state, stopFeedback: action.text };
+		case "set_bg_open":
+			return { ...state, bgOpen: action.open };
+		case "send_failed":
+			return failSend(state, action.text, action.reason);
+		case "queue_add":
+			return { ...state, localQueue: [...state.localQueue, action.item] };
+		case "queue_remove":
+			return { ...state, localQueue: state.localQueue.filter((item) => item.id !== action.id) };
+		case "queue_update":
+			return {
+				...state,
+				localQueue: state.localQueue.map((item) => (item.id === action.id ? { ...item, text: action.text } : item)),
+			};
+		case "queue_clear":
+			return { ...state, localQueue: [] };
+		case "prepend_older": {
+			// Ids from the older page would collide with the painted ones, so they are rebased.
+			const older = turnsFromMessages(action.messages, action.compactions).map((turn, index) => ({
+				...turn,
+				id: `turn_${action.oldestOffset}_${index + 1}`,
+			}));
+			const merged = [...older, ...state.turns].map((turn, index) => ({ ...turn, index: index + 1 }));
+			return {
+				...state,
+				turns: merged,
+				hasMore: action.hasMore,
+				oldestOffset: action.oldestOffset,
+				loadingOlder: false,
+			};
+		}
 		case "apply_event":
 			return applyEvent(state, action.event);
 		case "apply_events":
@@ -797,6 +1043,49 @@ export interface ConsoleActions {
 	dismissExtension: (id: string) => void;
 	refreshStats: () => Promise<void>;
 	refreshSessions: () => Promise<ProjectSessions[]>;
+
+	// --- authentication (#2) ---
+	login: (password: string) => Promise<void>;
+	logout: () => Promise<void>;
+
+	// --- workspace lifecycle (#4, #7, #23) ---
+	/** Adds a directory to the sidebar and starts nothing. */
+	registerWorkspace: (path: string) => Promise<void>;
+	/** Stops the project's processes and deletes every session file under it. */
+	deleteProject: (cwd: string) => Promise<void>;
+	/** Stops every process in every project. */
+	stopAll: () => Promise<void>;
+
+	// --- session lifecycle (#1, #6, #8, #14, #22) ---
+	/** Starts a session's pi process explicitly. */
+	openSession: (cwd: string, path: string) => Promise<void>;
+	/** Enters the "new conversation" draft: no process, no file until the first send. */
+	startDraft: (cwd: string) => void;
+	/** Leaves the draft without creating anything. */
+	discardDraft: () => void;
+	/** Loads one older page of the painted session. */
+	loadOlder: () => Promise<void>;
+	/**
+	 * Forks the painted session at a turn (#10): a new session holds everything before it,
+	 * the original stays whole and is renamed, and the turn's question goes back to the
+	 * composer to be asked differently.
+	 */
+	forkAt: (turn: Turn) => Promise<void>;
+
+	// --- the local queue (#11) ---
+	queueRemove: (id: string) => void;
+	queueUpdate: (id: string, text: string) => void;
+	queueClear: () => void;
+	/** Sends every queued follow-up, in order, once the turn is over. */
+	queueFlush: () => Promise<void>;
+
+	// --- turn review (#13) ---
+	loadDiff: (paths: string[]) => Promise<DiffPayload>;
+	revert: (paths: string[]) => Promise<void>;
+
+	// --- link recovery (#25) ---
+	/** Re-probes the bridge; used by the demo banner and the LINK LOST bar. */
+	retryBootstrap: () => Promise<void>;
 }
 
 export interface ConsoleContextValue extends ConsoleActions {
@@ -833,6 +1122,20 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 	const [linkEpoch, setLinkEpoch] = useState(0);
 	const connectionRef = useRef(state.connection);
 	connectionRef.current = state.connection;
+	/** Set while the local queue is being sent, so two settles cannot send the same item twice. */
+	const flushingRef = useRef(false);
+	/** Set while pi is being restarted for a pending config, for the same reason. */
+	const reloadingRef = useRef(false);
+	/** The undelivered checks in flight, so nothing outlives the provider. */
+	const sendTimers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+
+	useEffect(
+		() => () => {
+			for (const timer of sendTimers.current) clearTimeout(timer);
+			sendTimers.current.clear();
+		},
+		[],
+	);
 
 	useEffect(() => {
 		document.documentElement.setAttribute("data-theme", state.theme);
@@ -858,13 +1161,259 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 		return projects;
 	}, [dispatch]);
 
+	/** The queue belongs to one session, so it is written back whenever either of them moves. */
+	useEffect(() => {
+		writeLocalQueue(state.session?.sessionFile ?? null, state.localQueue);
+	}, [state.session?.sessionFile, state.localQueue]);
+
+	/**
+	 * Sends one prompt to pi, and is the only place that decides what a send became.
+	 *
+	 * The run state is pi's to report (#9): a send only marks `pending`, the first
+	 * `agent_start` turns that into `running`, and a request that fails — or one nobody
+	 * answered within three seconds — goes back to idle with the text restored and the
+	 * reason in the transcript. Returns whether the bridge accepted it.
+	 */
+	const deliverPrompt = useCallback(
+		async (text: string, options?: PromptOptions): Promise<boolean> => {
+			const images = options?.images ?? [];
+			const files = options?.files ?? [];
+			const trimmed = text.trim();
+			if (trimmed.length === 0 && images.length === 0 && files.length === 0) return false;
+			dispatch({ type: "set_draft", draft: "" });
+			dispatch({ type: "set_pending", pending: true });
+			// A command is worth a row of its own: pi answers a template by running its expanded
+			// text, so without this the typed `/command` would never appear in the transcript.
+			const command = options?.behavior === undefined && trimmed.startsWith("/");
+			if (command) dispatch({ type: "begin_command_turn", prompt: trimmed });
+
+			/** The bridge answered: from here only pi's own frames can end the pending state. */
+			let accepted = false;
+			const timer = setTimeout(() => {
+				sendTimers.current.delete(timer);
+				if (!stateRef.current.pending) return;
+				// An answer without an `agent_start` — a steer, or a prompt pi queued — was still
+				// delivered; the silence is what makes a send undelivered.
+				if (accepted) dispatch({ type: "set_pending", pending: false });
+				else dispatch({ type: "send_failed", text: trimmed, reason: "3 秒内没有收到 pi 的响应" });
+			}, UNDELIVERED_MS);
+			sendTimers.current.add(timer);
+
+			try {
+				await apiClient.prompt(trimmed, {
+					...(images.length > 0 ? { images } : {}),
+					...(files.length > 0 ? { files } : {}),
+					...(options?.behavior !== undefined ? { behavior: options.behavior } : {}),
+				});
+				accepted = true;
+				return true;
+			} catch (error) {
+				clearTimeout(timer);
+				sendTimers.current.delete(timer);
+				if (command) dispatch({ type: "command_failed" });
+				dispatch({ type: "send_failed", text: trimmed, reason: errorMessage(error, "请求未送达 bridge") });
+				return false;
+			}
+		},
+		[dispatch],
+	);
+
+	const sendPrompt = useCallback(
+		async (text: string, options?: PromptOptions) => {
+			const trimmed = text.trim();
+			const images = options?.images ?? [];
+			const files = options?.files ?? [];
+			if (trimmed.length === 0 && images.length === 0 && files.length === 0) return;
+
+			// #25: the demo transport is a layout, not a conversation.
+			if (apiClient.mode === "demo") throw new Error("未连接 bridge,演示模式不能发送");
+
+			// #8: a draft has no file and no process; the first send is what creates the session.
+			let busy = runningRef.current;
+			if (stateRef.current.draftSession !== null) {
+				try {
+					const payload = await apiClient.newSession();
+					apiClient.setSession(payload.state?.sessionFile ?? null);
+					dispatch({ type: "set_session", payload });
+				} catch (error) {
+					// Nothing was sent, so the composer keeps what the operator typed.
+					dispatch({ type: "set_pending", pending: false });
+					dispatch({ type: "set_running", running: false });
+					dispatch({ type: "send_failed", text: trimmed, reason: errorMessage(error, "新会话创建失败") });
+					return;
+				}
+				// The session the draft just became is new, so nothing runs in it yet.
+				busy = false;
+			}
+
+			// #11: while a turn runs, a prompt either steers into it at once or waits here.
+			if (busy && (options?.behavior ?? "followUp") !== "steer") {
+				dispatch({ type: "set_draft", draft: "" });
+				dispatch({ type: "queue_add", item: newQueueItem(trimmed, "followUp") });
+				return;
+			}
+
+			await deliverPrompt(trimmed, options);
+		},
+		[deliverPrompt, dispatch],
+	);
+
+	/**
+	 * Sends the next queued follow-up, in the order they were typed.
+	 *
+	 * One item per turn: the send starts a turn of its own, and the settle of that turn
+	 * asks for the next one. A second settle for the same turn therefore cannot skip a row,
+	 * and an item that fails leaves the rest where they are instead of racing past it.
+	 */
+	const flushQueue = useCallback(async () => {
+		if (flushingRef.current) return;
+		const item = stateRef.current.localQueue.find((candidate) => candidate.mode === "followUp");
+		if (item === undefined) return;
+		flushingRef.current = true;
+		try {
+			dispatch({ type: "queue_remove", id: item.id });
+			await deliverPrompt(item.text, {});
+		} finally {
+			flushingRef.current = false;
+		}
+	}, [deliverPrompt, dispatch]);
+
+	/** A reload pi confirmed: the files and the running process agree again (#16). */
+	const applyReload = useCallback(
+		(payload: BootstrapPayload) => {
+			apiClient.setSession(payload.state?.sessionFile ?? null);
+			dispatch({ type: "set_session", payload });
+			dispatch({ type: "set_workspaces", workspaces: payload.workspaces });
+			dispatch({ type: "set_config_stale", stale: false });
+		},
+		[dispatch],
+	);
+
+	/**
+	 * #16: a config written while a turn ran is applied when that turn ends. Restarting pi
+	 * mid-turn would cut the answer in half, so the settle is the only safe moment.
+	 */
+	const reloadStaleConfig = useCallback(async () => {
+		if (!stateRef.current.configStale || reloadingRef.current) return;
+		reloadingRef.current = true;
+		try {
+			applyReload(await apiClient.reloadModels());
+		} catch (error) {
+			// Still stale: the marker stays up until pi reads the files.
+			dispatch({ type: "set_stop_feedback", text: `配置未能重载 · ${errorMessage(error, "重载失败")}` });
+		} finally {
+			reloadingRef.current = false;
+		}
+	}, [applyReload, dispatch]);
+
+	/**
+	 * Starts the session a paint landed on, when it is not already running.
+	 *
+	 * The console shows exactly one conversation, and its model, reasoning and command menus
+	 * are calls into that conversation's process: a page that opens onto a stopped session
+	 * leaves every control read-only. #1 still holds for the bridge itself — a bridge with no
+	 * browser attached starts nothing, and drafts still start on their first message.
+	 */
+	const startPainted = async (payload: BootstrapPayload): Promise<BootstrapPayload> => {
+		const file = payload.state?.sessionFile;
+		// The demo transport has no processes to start; only a real bridge can be asked.
+		if (payload.process !== "stopped" || file === undefined || apiClient.mode !== "bridge") return payload;
+		const cwd = payload.project.cwd;
+		apiClient.setWorkspace(cwd);
+		apiClient.setSession(file);
+		// A failed start leaves the read-only paint in place; startAndPaint reports the reason
+		// when the operator asked for this session by name.
+		return apiClient.openSession(cwd, file).catch(() => payload);
+	};
+
+	/**
+	 * Repaints from whatever transport answers now.
+	 *
+	 * Used after a login, after a project is deleted, and by the demo banner's retry: in
+	 * every case the transport may have changed since the last paint.
+	 */
+	const reloadFromBridge = useCallback(async () => {
+		try {
+			const auth = await apiClient.auth();
+			dispatch({ type: "set_auth", auth });
+			if (auth.required && !auth.authenticated) return;
+		} catch {
+			// A bridge that cannot answer `/api/auth/status` is not a bridge this tab can use.
+		}
+		const payload = await apiClient.bootstrap();
+		apiClient.setWorkspace(payload.project.cwd);
+		dispatch({ type: "hydrate", payload: await startPainted(payload) });
+	}, [dispatch]);
+
+	/**
+	 * #25: one action behind both banners. Forgetting the transport choice is what lets a tab
+	 * that fell back to the demo find the bridge again; the new epoch rebuilds the stream.
+	 */
+	const retryBootstrap = useCallback(async () => {
+		apiClient.reset();
+		await reloadFromBridge();
+		setLinkEpoch((epoch) => epoch + 1);
+	}, [reloadFromBridge]);
+
+	/**
+	 * #25: a tab that opened before the bridge existed retries on its own, backing off from
+	 * five seconds to thirty, and stops for good the moment a real bridge answers.
+	 */
+	useEffect(() => {
+		if (state.connection !== "demo") return;
+		let cancelled = false;
+		let delay = RECONNECT_DELAY_MS;
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const schedule = (): void => {
+			timer = setTimeout(() => {
+				void retryBootstrap()
+					.catch(() => undefined)
+					.then(() => {
+						// A bridge that answers stops the polling for good, and says so once. Only a
+						// probe that still lands on the demo transport is worth another try.
+						if (apiClient.mode === "bridge") {
+							dispatch({ type: "set_stop_feedback", text: "已连接 bridge" });
+							return;
+						}
+						if (cancelled) return;
+						delay = Math.min(delay * 2, RECONNECT_MAX_DELAY_MS);
+						schedule();
+					});
+			}, delay);
+		};
+		schedule();
+		return () => {
+			cancelled = true;
+			if (timer !== undefined) clearTimeout(timer);
+		};
+	}, [state.connection, retryBootstrap, dispatch]);
+
 	useEffect(() => {
 		let cancelled = false;
-		void apiClient.bootstrap().then((payload) => {
-			if (cancelled) return;
-			apiClient.setWorkspace(payload.project.cwd);
-			dispatch({ type: "hydrate", payload });
-		});
+		// The password question comes first: without the cookie, every other call is a 401 and
+		// the console would have nothing to paint anyway.
+		void apiClient
+			.auth()
+			.catch(() => ({ required: false, authenticated: true }))
+			.then((auth) => {
+				if (cancelled) return undefined;
+				dispatch({ type: "set_auth", auth });
+				if (auth.required && !auth.authenticated) return undefined;
+				// No bridge yet is not an error: `bootstrap` falls back to the demo transport,
+				// so the console paints something explorable instead of an empty frame.
+				return apiClient.bootstrap();
+			})
+			.then(async (payload) => {
+				if (cancelled || payload === undefined) return;
+				apiClient.setWorkspace(payload.project.cwd);
+				const painted = await startPainted(payload);
+				if (cancelled) return;
+				dispatch({ type: "hydrate", payload: painted });
+			})
+			.catch(() => {
+				// Even the demo could not paint: show the console's empty state, not a blank page.
+				if (!cancelled) dispatch({ type: "set_auth", auth: { required: false, authenticated: true } });
+			});
 		return () => {
 			cancelled = true;
 		};
@@ -913,11 +1462,19 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 				}
 				return;
 			}
+			// The bridge's own bookkeeping frames are not session events.
+			if (event.type === "config_changed") {
+				dispatch({ type: "set_config_changed", at: Date.now() });
+				return;
+			}
 			// One dispatch per frame: a token stream is faster than the screen.
 			batcher.push(event);
 			if (event.type === "agent_settled") {
 				void refreshStats();
 				void refreshSessions();
+				// #11, #16: what was waiting for this turn — a queued prompt, a config reload — is due now.
+				void flushQueue();
+				void reloadStaleConfig();
 			} else if (event.type === "session_info_changed") {
 				void refreshSessions();
 			}
@@ -936,39 +1493,33 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 			}
 		});
 		return unsubscribe;
-	}, [batcher, dispatch, refreshSessions, refreshStats, state.session === null, linkEpoch]);
+	}, [batcher, dispatch, flushQueue, refreshSessions, refreshStats, reloadStaleConfig, state.session === null, linkEpoch]);
 
-	const sendPrompt = useCallback(async (text: string, options?: PromptOptions) => {
-		const images = options?.images ?? [];
-		const files = options?.files ?? [];
-		const trimmed = text.trim();
-		if (trimmed.length === 0 && images.length === 0 && files.length === 0) return;
-		dispatch({ type: "set_draft", draft: "" });
-		dispatch({ type: "set_running", running: true });
-		const behavior = options?.behavior ?? (runningRef.current ? "steer" : undefined);
-		// A command is worth a row of its own: pi answers a template by running its expanded
-		// text, so without this the typed `/command` would never appear in the transcript.
-		const command = behavior === undefined && trimmed.startsWith("/");
-		if (command) dispatch({ type: "begin_command_turn", prompt: trimmed });
+	/**
+	 * Starts one session's process and paints it.
+	 *
+	 * Choosing a session is asking to use it, so the process starts with the click rather than
+	 * with the first message: the model and reasoning menus are calls into that process and
+	 * would otherwise be read-only until something was sent. A start that fails still paints
+	 * the file on disk, so the console never goes blank on a broken session.
+	 */
+	const startAndPaint = async (cwd: string, path: string): Promise<void> => {
+		apiClient.setWorkspace(cwd);
+		apiClient.setSession(path);
+		let payload: BootstrapPayload;
 		try {
-			await apiClient.prompt(trimmed, {
-				...(images.length > 0 ? { images } : {}),
-				...(files.length > 0 ? { files } : {}),
-				...(behavior !== undefined ? { behavior } : {}),
-			});
+			payload = await apiClient.openSession(cwd, path);
 		} catch (error) {
-			if (command) dispatch({ type: "command_failed" });
-			throw error;
+			dispatch({
+				type: "set_stop_feedback",
+				text: `启动失败 · ${errorMessage(error, "请求未送达 bridge")} · 先按文件显示`,
+			});
+			payload = await apiClient.bootstrap();
 		}
-	}, []);
-
-	const reconnect = useCallback(async () => {
-		apiClient.reset();
-		const payload = await apiClient.bootstrap();
-		apiClient.setWorkspace(payload.project.cwd);
-		dispatch({ type: "hydrate", payload });
-		setLinkEpoch((epoch) => epoch + 1);
-	}, []);
+		dispatch({ type: "set_session", payload });
+		// Opening a session clears its background-work badge.
+		dispatch({ type: "mark_session_seen", path });
+	};
 
 	const actions = useMemo<ConsoleActions>(
 		() => ({
@@ -984,9 +1535,16 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 				await apiClient.clearQueue();
 				dispatch({ type: "set_queue", steering: [], followUp: [] });
 			},
-			reconnect,
+			reconnect: retryBootstrap,
 			abortRun: async () => {
-				await apiClient.abort();
+				try {
+					await apiClient.abort();
+				} catch {
+					// #9: a bridge that never took the abort cannot have stopped the turn, so
+					// the bar stays up instead of the console pretending the run is over.
+					dispatch({ type: "set_stop_feedback", text: "中止请求未送达 · 回合可能仍在运行" });
+					return;
+				}
 				dispatch({ type: "set_running", running: false });
 			},
 			setModel: async (model) => {
@@ -1003,7 +1561,7 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 			},
 			newSession: async () => {
 				const payload = await apiClient.newSession();
-				apiClient.setSession(payload.state.sessionFile ?? null);
+				apiClient.setSession(payload.state?.sessionFile ?? null);
 				dispatch({ type: "set_session", payload });
 			},
 			activateWorkspace: async (cwd) => {
@@ -1013,7 +1571,7 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 				// a background turn should not be found by opening whatever is newest.
 				apiClient.setSession(lastSessionOf(cwd, stateRef.current.projects, stateRef.current.workspaces));
 				const payload = await apiClient.bootstrap();
-				dispatch({ type: "hydrate", payload });
+				dispatch({ type: "hydrate", payload: await startPainted(payload) });
 			},
 			openWorkspace: async (path) => {
 				const payload = await apiClient.openWorkspace(path);
@@ -1038,15 +1596,8 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 					dispatch({ type: "apply_events", events: [{ type: "agent_settled", aborted: true }] });
 				}
 			},
-			/** Repaints from another session's own process; nothing is aborted to get there. */
-			switchSession: async (cwd, path) => {
-				apiClient.setWorkspace(cwd);
-				apiClient.setSession(path);
-				const payload = await apiClient.bootstrap();
-				dispatch({ type: "set_session", payload });
-				// Opening a session clears its background-work badge.
-				dispatch({ type: "mark_session_seen", path });
-			},
+			/** Selecting a session starts it: another session keeps running in the background. */
+			switchSession: (cwd, path) => startAndPaint(cwd, path),
 			renameSession: async (cwd, path, name) => {
 				apiClient.setWorkspace(cwd);
 				const projects = await apiClient.renameSession(path, name);
@@ -1060,20 +1611,36 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 				if (stateRef.current.session?.sessionFile === path) {
 					apiClient.setSession(null);
 					const payload = await apiClient.bootstrap();
-					dispatch({ type: "set_session", payload });
+					// The console lands on whatever session is left: it runs, like any other click.
+					dispatch({ type: "set_session", payload: await startPainted(payload) });
 				}
 			},
 			dismissExtension: (id) => dispatch({ type: "dismiss_extension", id }),
 			providers: () => apiClient.providers(),
-			saveProvider: (input) => apiClient.saveProvider(input),
+			// #16: the files are written, but the painted session keeps running the old ones.
+			saveProvider: async (input) => {
+				const snapshot = await apiClient.saveProvider(input);
+				dispatch({ type: "set_config_stale", stale: true });
+				return snapshot;
+			},
 			probeProvider: (provider) => apiClient.probeProvider(provider),
-			removeProvider: (id) => apiClient.removeProvider(id),
-			setProviderKey: (provider, key) => apiClient.setProviderKey(provider, key),
-			signOutProvider: (provider) => apiClient.signOutProvider(provider),
+			removeProvider: async (id) => {
+				const snapshot = await apiClient.removeProvider(id);
+				dispatch({ type: "set_config_stale", stale: true });
+				return snapshot;
+			},
+			setProviderKey: async (provider, key) => {
+				const snapshot = await apiClient.setProviderKey(provider, key);
+				dispatch({ type: "set_config_stale", stale: true });
+				return snapshot;
+			},
+			signOutProvider: async (provider) => {
+				const snapshot = await apiClient.signOutProvider(provider);
+				dispatch({ type: "set_config_stale", stale: true });
+				return snapshot;
+			},
 			reloadModels: async () => {
-				const payload = await apiClient.reloadModels();
-				dispatch({ type: "set_session", payload });
-				dispatch({ type: "set_workspaces", workspaces: payload.workspaces });
+				applyReload(await apiClient.reloadModels());
 			},
 			respondExtension: async (response) => {
 				const request = stateRef.current.extensions.find((candidate) => candidate.id === response.id);
@@ -1083,11 +1650,108 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 				);
 			},
 			refreshStats,
+
+			// --- authentication (#2) ---
+			login: async (password) => {
+				await apiClient.login(password);
+				dispatch({ type: "set_auth", auth: { required: true, authenticated: true } });
+				await reloadFromBridge();
+			},
+			logout: async () => {
+				await apiClient.logout();
+				dispatch({ type: "set_auth", auth: { required: true, authenticated: false } });
+			},
+
+			// --- workspace lifecycle (#4, #7, #23) ---
+			registerWorkspace: async (path) => {
+				const workspaces = await apiClient.registerWorkspace(path);
+				dispatch({ type: "set_workspaces", workspaces });
+			},
+			deleteProject: async (cwd) => {
+				const result = await apiClient.deleteWorkspace(cwd);
+				dispatch({ type: "set_workspaces", workspaces: result.workspaces });
+				dispatch({ type: "set_projects", projects: result.projects });
+				if (stateRef.current.project?.cwd === cwd) await reloadFromBridge();
+			},
+			stopAll: async () => {
+				const workspaces = await apiClient.stopAll();
+				dispatch({ type: "set_workspaces", workspaces });
+				dispatch({ type: "set_process", process: "stopped" });
+				dispatch({ type: "set_stop_feedback", text: "全部 pi 进程已停止 · 会话与文件保留" });
+			},
+
+			// --- session lifecycle (#1, #6, #8, #14, #22) ---
+			openSession: (cwd, path) => startAndPaint(cwd, path),
+			startDraft: (cwd) => {
+				dispatch({ type: "set_draft_session", draft: { cwd } });
+				dispatch({ type: "set_stop_feedback", text: null });
+			},
+			discardDraft: () => dispatch({ type: "set_draft_session", draft: null }),
+			forkAt: async (turn) => {
+				// Every turn after this one is dropped, counted from the end of the file rather
+				// than from the screen: a paged transcript only paints the newest turns.
+				const dropTurns = stateRef.current.turns.filter(
+					(candidate) => candidate.index > turn.index && candidate.userPrompt.trim().length > 0,
+				).length;
+				let payload: BootstrapPayload;
+				try {
+					payload = await apiClient.forkSession(dropTurns);
+				} catch (error) {
+					// A fork that did not happen must say so: the transcript still belongs to
+					// the session the operator was reading.
+					dispatch({ type: "set_stop_feedback", text: `分叉失败 · ${errorMessage(error, "请求未送达 bridge")}` });
+					return;
+				}
+				apiClient.setSession(payload.state?.sessionFile ?? null);
+				dispatch({ type: "set_session", payload });
+				// The question is the reason to fork: it goes back as a draft, not as a send.
+				dispatch({ type: "set_draft", draft: turn.userPrompt });
+				dispatch({ type: "set_stop_feedback", text: "已分叉到新会话 · 原会话保留并标记为 (已分叉)" });
+				await Promise.all([
+					apiClient.sessions().then((projects) => dispatch({ type: "set_projects", projects })),
+					apiClient.workspaces().then((workspaces) => dispatch({ type: "set_workspaces", workspaces })),
+				]);
+			},
+			loadOlder: async () => {
+				const state = stateRef.current;
+				const oldest = state.oldestOffset;
+				if (!state.hasMore || state.loadingOlder || oldest <= 0) return;
+				dispatch({ type: "set_loading_older" });
+				const page = await apiClient.messagePage(oldest, 30);
+				dispatch({
+					type: "prepend_older",
+					messages: page.messages,
+					compactions: page.compactions,
+					hasMore: page.hasMore,
+					oldestOffset: page.oldestOffset,
+				});
+			},
+
+			// --- the local queue (#11) ---
+			queueRemove: (id) => dispatch({ type: "queue_remove", id }),
+			queueUpdate: (id, text) => dispatch({ type: "queue_update", id, text }),
+			queueClear: () => dispatch({ type: "queue_clear" }),
+			queueFlush: async () => {
+				const state = stateRef.current;
+				// A running turn gets the queue as it ends; asking now must not cut in front of it.
+				if (state.running || state.pending) return;
+				await flushQueue();
+			},
+
+			// --- turn review (#13) ---
+			loadDiff: (paths) => apiClient.diff(paths),
+			revert: async (paths) => {
+				await apiClient.revert(paths);
+			},
+
+			// --- link recovery (#25) ---
+			retryBootstrap,
+
 			refreshSessions,
 		}),
 		// Deliberately state-free: every command reads the latest state through `stateRef`, so
 		// panels can depend on a command without depending on the whole console state.
-		[refreshSessions, refreshStats, reconnect, sendPrompt],
+		[applyReload, flushQueue, refreshSessions, refreshStats, retryBootstrap, sendPrompt],
 	);
 	const value = useMemo<ConsoleContextValue>(() => ({ ...actions, state }), [actions, state]);
 

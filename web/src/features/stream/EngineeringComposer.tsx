@@ -89,7 +89,10 @@ export function EngineeringComposer() {
 		state,
 		sendPrompt,
 		abortRun,
-		clearQueue,
+		queueRemove,
+		queueUpdate,
+		queueClear,
+		queueFlush,
 		setDraft,
 		setModel,
 		setThinking,
@@ -109,14 +112,22 @@ export function EngineeringComposer() {
 	const fileInput = useRef<HTMLInputElement | null>(null);
 	const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 	const [contextOpen, setContextOpen] = useState(false);
-	/** How the next send behaves while a turn runs: inserted now, or queued for after. */
-	const [queueMode, setQueueMode] = useState<"steer" | "followUp">("steer");
+	/** How the next send behaves while a turn runs: queued locally (the default), or steered in. */
+	const [queueMode, setQueueMode] = useState<"steer" | "followUp">("followUp");
 
 	const sendTip = useLeadTip(state.running ? "中止当前回合" : "发送指令", state.running ? "Esc" : "Enter");
 	const attachTip = useLeadTip("附加图片（也可粘贴或拖入）");
 	const contextTip = useLeadTip("添加上下文或快捷指令");
 	const inlineTip = useLeadTip("读取文件内容并附在这条消息里");
 	const lockedThinkTip = useLeadTip("当前模型不支持切换推理强度");
+	const lockedModelTip = useLeadTip(
+		state.process === "running"
+			? "这个 bridge 还没读到模型列表"
+			: "会话进程未运行：点一下这个会话就会启动，模型菜单随即可用",
+	);
+	// The demo transport has no pi behind it: typing would suggest a message goes out.
+	const demo = state.connection === "demo";
+	const inputHint = demo ? "演示模式不能发送：未连接 bridge" : "输入任务，/ 触发命令 · @ 引用文件";
 
 	const query = useMemo(() => slashQuery(state.draft), [state.draft]);
 	const mention = useMemo(() => (query === undefined ? mentionQuery(state.draft) : undefined), [query, state.draft]);
@@ -171,7 +182,10 @@ export function EngineeringComposer() {
 			setContextOpen(false);
 		};
 		const onKeyDown = (event: globalThis.KeyboardEvent) => {
-			if (event.key === "Escape") setContextOpen(false);
+			if (event.key !== "Escape") return;
+			// The console's Esc-to-abort checks for this: an open menu closes first.
+			event.preventDefault();
+			setContextOpen(false);
 		};
 		window.addEventListener("pointerdown", onPointerDown);
 		window.addEventListener("keydown", onKeyDown);
@@ -380,6 +394,8 @@ export function EngineeringComposer() {
 		meta: model.provider,
 	}));
 	const activeModel = state.session?.model;
+	/** Switching is a call into the session's pi process, so there must be one to call. */
+	const switchableModel = state.process === "running" && activeModel !== undefined && modelOptions.length > 0;
 	const thinkingOptions: HingeOption<ThinkingLevel>[] = state.thinkingLevels.map((level) => ({
 		value: level,
 		label: THINKING_LABELS[level],
@@ -454,12 +470,14 @@ export function EngineeringComposer() {
 			) : null}
 
 			<QueueStrip
-				steering={state.queued.steering}
-				followUp={state.queued.followUp}
+				items={state.localQueue}
 				running={state.running}
 				mode={queueMode}
 				onModeChange={setQueueMode}
-				onClear={() => void clearQueue()}
+				onRemove={queueRemove}
+				onUpdate={queueUpdate}
+				onClear={queueClear}
+				onFlush={() => void queueFlush()}
 			/>
 
 			<div
@@ -519,11 +537,12 @@ export function EngineeringComposer() {
 
 				<textarea
 					ref={textareaRef}
-					id="pi-web-composer"
+					id="litepi-composer"
 					className={styles.textarea}
 					rows={2}
-					placeholder="输入任务，/ 触发命令 · @ 引用文件"
+					placeholder={inputHint}
 					value={state.draft}
+					disabled={demo}
 					onChange={(event) => {
 						setDismissed(false);
 						setDraft(event.target.value);
@@ -533,12 +552,14 @@ export function EngineeringComposer() {
 				/>
 
 				<div className={styles.toolbar}>
-					{/* Model and reasoning strength sit together: pick a model, then how hard it thinks. */}
+					{/* Model and reasoning strength sit together: pick a model, then how hard it thinks.
+					    Both are properties of the running process, so a stopped session shows what the
+					    transcript recorded instead of a menu that would spawn pi behind the click. */}
 					<div className={styles.toolbarLeft}>
-						{activeModel ? (
+						{switchableModel ? (
 							<HingeDropdown
-								id="pi-web-model-trigger"
-								value={`${activeModel.provider}/${activeModel.id}`}
+								id="litepi-model-trigger"
+								value={`${activeModel?.provider}/${activeModel?.id}`}
 								options={modelOptions}
 								onChange={(value) => {
 									const model = state.models.find(
@@ -550,11 +571,15 @@ export function EngineeringComposer() {
 								prefix="MODEL"
 								tipLabel="切换当前会话模型"
 							/>
+						) : activeModel ? (
+							<span className={styles.lockedChip} {...lockedModelTip}>
+								MODEL: {activeModel.provider}/{activeModel.id}
+							</span>
 						) : (
 							<span className={styles.mutedLabel}>未连接模型</span>
 						)}
 
-						{thinkingOptions.length > 1 && activeModel ? (
+						{thinkingOptions.length > 1 && activeModel && state.process === "running" ? (
 							<HingeDropdown
 								value={state.session?.thinkingLevel ?? "off"}
 								options={thinkingOptions}
@@ -564,7 +589,7 @@ export function EngineeringComposer() {
 								tipLabel="切换推理强度"
 							/>
 						) : (
-							<span className={styles.thinkingLocked} {...lockedThinkTip}>
+							<span className={styles.lockedChip} {...lockedThinkTip}>
 								THINK: {THINKING_LABELS[state.session?.thinkingLevel ?? "off"]}
 							</span>
 						)}
@@ -653,8 +678,10 @@ export function EngineeringComposer() {
 
 						<button
 							type="button"
-							className="eng-icon-btn"
+							className={`eng-icon-btn ${styles.sendButton}`}
+							data-pending={state.pending ? "true" : "false"}
 							data-active={
+								state.pending ||
 								state.running ||
 								state.draft.trim().length > 0 ||
 								attachments.length > 0 ||
@@ -662,10 +689,13 @@ export function EngineeringComposer() {
 									? "true"
 									: "false"
 							}
+							// A send that pi has not acknowledged yet must not be sent twice.
+							disabled={state.pending || demo}
 							onClick={submit}
 							{...sendTip}
 						>
 							<SendStopMorphIcon running={state.running && state.draft.trim().length === 0} size={14} />
+							{state.pending ? <span className={styles.sendLabel}>发送中…</span> : null}
 						</button>
 					</div>
 				</div>

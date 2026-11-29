@@ -5,11 +5,13 @@
  * browser that opens another session must not stop, abort or replace the one it left.
  */
 
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as api from "../server/routes.ts";
 import { SessionPool } from "../server/session-pool.ts";
+import { readState, writeState } from "../server/store.ts";
 
 /** The fixture's bin is node itself, with the fake pi as its only argument. */
 const FAKE_PI = join(import.meta.dirname, "fixtures", "fake-pi.mjs");
@@ -25,7 +27,7 @@ interface Bench {
 let bench: Bench | undefined;
 
 function start(): Bench {
-	const root = mkdtempSync(join(tmpdir(), "pi-web-pool-"));
+	const root = mkdtempSync(join(tmpdir(), "litepi-pool-"));
 	const agentDir = join(root, "agent");
 	const project = join(root, "project");
 	const log = join(root, "commands.log");
@@ -221,5 +223,369 @@ describe("the workspace list", () => {
 		expect(busy).toEqual([a.sessionFile]);
 		expect(events.every((entry) => entry.startsWith(a.sessionFile))).toBe(true);
 		expect(pool.get(b.sessionFile)).toBe(b);
+	});
+});
+
+// ---------------------------------------------------------------------------
+// Read-only paint: a bridge context as `main.ts` builds one, plus stored sessions
+// ---------------------------------------------------------------------------
+
+/** The context `main.ts` passes to every route, around this bench's pool. */
+function contextOf(bench: Bench, pool: SessionPool = bench.pool): api.BridgeContext {
+	return {
+		config: {
+			host: "127.0.0.1",
+			port: 4319,
+			cwd: bench.project,
+			agentDir: bench.agentDir,
+			piBin: process.execPath,
+			piArgs: [FAKE_PI],
+			webRoot: bench.root,
+			stateFile: join(bench.root, "state.json"),
+			cwdFromEnv: false,
+			startupOpenSession: false,
+			idleTimeoutMs: 3_600_000,
+		},
+		pool,
+	};
+}
+
+function sessionLine(cwd: string, id: string): string {
+	return JSON.stringify({ type: "session", id, timestamp: "2026-01-01T00:00:00.000Z", cwd });
+}
+
+function messageLine(role: string, text: string, seconds: number): string {
+	const at = new Date(Date.UTC(2026, 0, 1, 0, 0, seconds)).toISOString();
+	return JSON.stringify({ type: "message", id: `m${seconds}`, timestamp: at, message: { role, content: text, timestamp: Date.parse(at) } });
+}
+
+/** Writes one session file into the agent's session tree and returns its path. */
+function writeSessionFile(bench: Bench, name: string, cwd: string, entries: string[]): string {
+	const dir = join(bench.agentDir, "sessions", "proj");
+	mkdirSync(dir, { recursive: true });
+	const path = join(dir, name);
+	writeFileSync(path, `${[sessionLine(cwd, name.replace(/\.jsonl$/, "")), ...entries].join("\n")}\n`);
+	return path;
+}
+
+/** A failed route call, so a status can be asserted. */
+async function failure(run: () => Promise<unknown>): Promise<{ status?: number }> {
+	const caught = await run().then(
+		() => null,
+		(error: unknown) => error,
+	);
+	if (caught === null) throw new Error("expected the request to fail");
+	return caught as { status?: number };
+}
+
+describe("read-only bootstrap", () => {
+	it("paints a stored session from its file and starts no pi process", async () => {
+		const path = writeSessionFile(bench!, "s1.jsonl", bench!.project, [
+			messageLine("user", "what changed?", 1),
+			messageLine("assistant", "the parser", 2),
+		]);
+
+		const payload = await api.bootstrap(contextOf(bench!), bench!.project);
+
+		expect(payload.process).toBe("stopped");
+		expect(payload.state).toMatchObject({ sessionFile: path, sessionId: "s1", isStreaming: false, messageCount: 2 });
+		expect(payload.messages.map((message) => message.role)).toEqual(["user", "assistant"]);
+		expect(payload.stats).toMatchObject({ sessionFile: path, totalMessages: 2, userMessages: 1, assistantMessages: 1 });
+		// Nothing was spawned: no child reported an identity, no command was sent, no entry exists.
+		expect(identitySessions(bench!.agentDir)).toEqual([]);
+		expect(commands(bench!.log)).toEqual([]);
+		expect(bench!.pool.get(path)).toBeUndefined();
+	});
+
+	it("paints the session that has a process when the request names none", async () => {
+		const older = writeSessionFile(bench!, "old.jsonl", bench!.project, [messageLine("user", "old", 1)]);
+		const newer = writeSessionFile(bench!, "new.jsonl", bench!.project, [messageLine("user", "new", 1)]);
+		await bench!.pool.rememberSession(bench!.project, newer);
+
+		// A refresh names no session: the running conversation must win over the remembered
+		// file, or the console would paint a stopped view of a session that is busy.
+		const live = await bench!.pool.open(bench!.project, older);
+		const painted = await api.bootstrap(contextOf(bench!), bench!.project);
+		expect(painted.process).toBe("running");
+		expect(painted.state?.sessionFile).toBe(live.sessionFile);
+	});
+
+	it("offers the command list of the last process that answered", async () => {
+		const path = writeSessionFile(bench!, "s1.jsonl", bench!.project, [messageLine("user", "hi", 1)]);
+
+		// Nothing has run yet, so there is nothing to offer and the composer stays quiet.
+		const cold = await api.bootstrap(contextOf(bench!), bench!.project, path);
+		expect(cold.commands).toEqual([]);
+
+		const live = await bench!.pool.open(bench!.project, path);
+		await api.bootstrap(contextOf(bench!), bench!.project, live.sessionFile);
+		await bench!.pool.close(live.sessionFile);
+
+		// A stopped session still has no process, but the machine's configuration is known.
+		const warm = await api.bootstrap(contextOf(bench!), bench!.project, path);
+		expect(warm.process).toBe("stopped");
+		expect(warm.commands.map((command) => command.name)).toEqual(["demo"]);
+		expect(warm.thinkingLevels).toEqual(["off"]);
+	});
+
+	it("returns the empty state for a directory with no session", async () => {
+		const payload = await api.bootstrap(contextOf(bench!), bench!.project);
+
+		expect(payload.state).toBeNull();
+		expect(payload.process).toBe("stopped");
+		expect(payload.messages).toEqual([]);
+		expect(payload.stats.totalMessages).toBe(0);
+		expect(identitySessions(bench!.agentDir)).toEqual([]);
+	});
+
+	it("paints a session that has a process without starting a second one", async () => {
+		const live = await bench!.pool.open(bench!.project);
+
+		const payload = await api.bootstrap(contextOf(bench!), bench!.project, live.sessionFile);
+
+		expect(payload.process).toBe("running");
+		expect(payload.state?.sessionFile).toBe(live.sessionFile);
+		expect(identitySessions(bench!.agentDir)).toHaveLength(1);
+	});
+
+	it("keeps the session it painted last, over a newer one on disk", async () => {
+		const older = writeSessionFile(bench!, "older.jsonl", bench!.project, [messageLine("user", "old", 1)]);
+		writeSessionFile(bench!, "newer.jsonl", bench!.project, [messageLine("user", "new", 2)]);
+
+		await api.bootstrap(contextOf(bench!), bench!.project, older);
+
+		const stored = JSON.parse(readFileSync(join(bench!.root, "state.json"), "utf8"));
+		expect(stored.lastSession[bench!.project]).toBe(older);
+		expect((await api.bootstrap(contextOf(bench!), bench!.project)).state?.sessionFile).toBe(older);
+	});
+
+	it("keeps that choice across a bridge restart", async () => {
+		const older = writeSessionFile(bench!, "older.jsonl", bench!.project, [messageLine("user", "old", 1)]);
+		writeSessionFile(bench!, "newer.jsonl", bench!.project, [messageLine("user", "new", 2)]);
+		const first = await api.bootstrap(contextOf(bench!), bench!.project, older);
+		expect(first.state?.sessionFile).toBe(older);
+
+		const restarted = new SessionPool({
+			piBin: process.execPath,
+			piArgs: [FAKE_PI],
+			stateFile: join(bench!.root, "state.json"),
+			agentDir: bench!.agentDir,
+		});
+		await restarted.init(bench!.project, "cwd");
+		expect(restarted.lastSessionFor(bench!.project)).toBe(older);
+		expect((await api.bootstrap(contextOf(bench!, restarted), bench!.project)).state?.sessionFile).toBe(older);
+		await restarted.closeAll();
+	});
+
+	it("falls back to the newest session when the remembered file is gone", async () => {
+		const older = writeSessionFile(bench!, "older.jsonl", bench!.project, [messageLine("user", "old", 1)]);
+		const newer = writeSessionFile(bench!, "newer.jsonl", bench!.project, [messageLine("user", "new", 2)]);
+		await api.bootstrap(contextOf(bench!), bench!.project, older);
+
+		unlinkSync(older);
+
+		const payload = await api.bootstrap(contextOf(bench!), bench!.project);
+		expect(payload.state?.sessionFile).toBe(newer);
+	});
+
+	it("pages the newest messages and hands back the older ones", async () => {
+		const entries = Array.from({ length: 35 }, (_, index) => messageLine("user", `m${index}`, index + 1));
+		const path = writeSessionFile(bench!, "long.jsonl", bench!.project, entries);
+
+		const payload = await api.bootstrap(contextOf(bench!), bench!.project, path);
+		expect(payload.messages).toHaveLength(30);
+		expect(payload.hasMore).toBe(true);
+		expect(payload.oldestOffset).toBe(5);
+
+		// The page before the painted one needs no process either: `before` is the offset above.
+		const page = await api.messagePage(contextOf(bench!), {
+			cwd: bench!.project,
+			session: path,
+			body: { before: String(payload.oldestOffset), limit: "30" },
+		});
+		expect(page.messages).toHaveLength(5);
+		expect(page.hasMore).toBe(false);
+		expect(page.oldestOffset).toBe(0);
+		expect(identitySessions(bench!.agentDir)).toEqual([]);
+	});
+});
+
+describe("deleting and stopping sessions", () => {
+	it("stops a session that has a process but no file yet", async () => {
+		const live = await bench!.pool.open(bench!.project);
+		expect(existsSync(live.sessionFile)).toBe(false);
+
+		const result = await api.deleteSession(contextOf(bench!), {
+			cwd: bench!.project,
+			body: { path: live.sessionFile },
+		});
+
+		expect(bench!.pool.get(live.sessionFile)).toBeUndefined();
+		expect(result.projects).toEqual([]);
+	});
+
+	it("reports a session that has neither a process nor a file", async () => {
+		const error = await failure(() =>
+			api.deleteSession(contextOf(bench!), { cwd: bench!.project, body: { path: join(bench!.root, "ghost.jsonl") } }),
+		);
+		expect(error.status).toBe(404);
+	});
+
+	it("stops every process, repeatably, and reports the list afterwards", async () => {
+		const { pool, project } = bench!;
+		await pool.open(project);
+		await pool.fresh(project);
+		const context = contextOf(bench!);
+
+		await api.stopAll(context, { cwd: project, body: {} });
+		expect(pool.list().every((workspace) => !workspace.running)).toBe(true);
+
+		const again = await api.stopAll(context, { cwd: project, body: {} });
+		expect(again.workspaces.every((workspace) => !workspace.running)).toBe(true);
+	});
+});
+
+describe("the state file's lastSession", () => {
+	it("keeps only a workspace and a path that are strings", async () => {
+		const path = join(bench!.root, "manual-state.json");
+		writeFileSync(
+			path,
+			JSON.stringify({ workspaces: [], lastSession: { "/a": "/a/s1.jsonl", "/b": "", "/c": 5, "": "/d.jsonl" } }),
+		);
+
+		expect(await readState(path)).toEqual({ workspaces: [], lastSession: { "/a": "/a/s1.jsonl" } });
+	});
+
+	it("writes the session a directory was painted at back with the workspace list", async () => {
+		const path = join(bench!.root, "written-state.json");
+		await writeState(path, { workspaces: ["/a"], active: "/a", lastSession: { "/a": "/a/s1.jsonl" } });
+
+		expect(JSON.parse(readFileSync(path, "utf8"))).toEqual({
+			workspaces: ["/a"],
+			active: "/a",
+			lastSession: { "/a": "/a/s1.jsonl" },
+		});
+	});
+});
+
+describe("workspace registration and deletion", () => {
+	it("registers a directory without starting a process", async () => {
+		const result = await api.registerWorkspace(contextOf(bench!), {
+			cwd: bench!.project,
+			body: { path: bench!.project },
+		});
+
+		expect(result.workspaces).toEqual([
+			{ cwd: bench!.project, name: "project", busy: false, running: false, sessions: [] },
+		]);
+		expect(identitySessions(bench!.agentDir)).toEqual([]);
+	});
+
+	it("reports a directory that does not exist", async () => {
+		const error = await failure(() =>
+			api.registerWorkspace(contextOf(bench!), { cwd: bench!.project, body: { path: join(bench!.root, "missing") } }),
+		);
+		expect(error.status).toBe(404);
+	});
+
+	it("deletes a project's session files, its processes and its remembered entry", async () => {
+		const live = await bench!.pool.open(bench!.project);
+		const path = writeSessionFile(bench!, "s1.jsonl", bench!.project, [messageLine("user", "one", 1)]);
+		await api.bootstrap(contextOf(bench!), bench!.project, path);
+
+		const result = await api.deleteWorkspace(contextOf(bench!), {
+			cwd: bench!.project,
+			body: { path: bench!.project, confirm: true },
+		});
+
+		expect(bench!.pool.get(live.sessionFile)).toBeUndefined();
+		expect(existsSync(path)).toBe(false);
+		expect(result.projects).toEqual([]);
+		expect(result.workspaces.some((workspace) => workspace.cwd === bench!.project)).toBe(false);
+		const stored = JSON.parse(readFileSync(join(bench!.root, "state.json"), "utf8"));
+		expect(stored.lastSession?.[bench!.project]).toBeUndefined();
+	});
+});
+
+describe("forking a session", () => {
+	/** Two turns, so a fork can drop exactly one of them. */
+	function twoTurns(): string {
+		return writeSessionFile(bench!, "s1.jsonl", bench!.project, [
+			messageLine("user", "first question", 1),
+			messageLine("assistant", "first answer", 2),
+			messageLine("user", "second question", 3),
+			messageLine("assistant", "second answer", 4),
+		]);
+	}
+
+	it("copies the history before the dropped turn and starts a process on the copy", async () => {
+		const source = twoTurns();
+
+		const payload = await api.forkSession(contextOf(bench!), {
+			cwd: bench!.project,
+			body: { dropTurns: 1 },
+			session: source,
+		});
+
+		const forkedPath = payload.state?.sessionFile;
+		expect(forkedPath).toBeDefined();
+		expect(forkedPath).not.toBe(source);
+		// The copy is a conversation pi can continue, not a text file to read.
+		expect(payload.process).toBe("running");
+		expect(bench!.pool.get(forkedPath!)).toBeDefined();
+		// What was copied is on disk: the fake pi reports no history of its own.
+		const copied = readFileSync(forkedPath!, "utf8")
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line) as { type: string; message?: { content: string } })
+			.filter((entry) => entry.type === "message")
+			.map((entry) => entry.message?.content);
+		expect(copied).toEqual(["first question", "first answer"]);
+		// The original keeps every turn: forking removes nothing from the conversation it came from.
+		expect(readFileSync(source, "utf8").split("\n").filter((line) => line.includes('"message"'))).toHaveLength(4);
+	});
+
+	it("marks the conversation it came from instead of changing it", async () => {
+		const source = twoTurns();
+
+		await api.forkSession(contextOf(bench!), { cwd: bench!.project, body: { dropTurns: 1 }, session: source });
+
+		const lines = readFileSync(source, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+		const last = lines.at(-1) as { type: string; name?: string };
+		expect(last).toMatchObject({ type: "session_info", name: "first question (已分叉)" });
+	});
+
+	it("does not mark it twice when the same turn is forked again", async () => {
+		const source = twoTurns();
+
+		await api.forkSession(contextOf(bench!), { cwd: bench!.project, body: { dropTurns: 1 }, session: source });
+		await api.forkSession(contextOf(bench!), { cwd: bench!.project, body: { dropTurns: 1 }, session: source });
+
+		const names = readFileSync(source, "utf8").split("\n").filter((line) => line.includes("已分叉"));
+		expect(names).toHaveLength(1);
+	});
+
+	it("refuses a request that names no session", async () => {
+		const caught = await failure(() => api.forkSession(contextOf(bench!), { cwd: bench!.project, body: {} }));
+		expect(caught.status).toBe(400);
+	});
+});
+
+describe("idle reaping", () => {
+	it("schedules no sweep at all when the idle budget is zero or negative", async () => {
+		const sweep = vi.spyOn(globalThis, "setInterval");
+		const options = {
+			piBin: process.execPath,
+			piArgs: [FAKE_PI],
+			stateFile: join(bench!.root, "state-idle.json"),
+			agentDir: bench!.agentDir,
+		};
+		const off = new SessionPool({ ...options, idleTimeoutMs: 0 });
+		const never = new SessionPool({ ...options, idleTimeoutMs: -1 });
+
+		expect(sweep).not.toHaveBeenCalled();
+		sweep.mockRestore();
+		await off.closeAll();
+		await never.closeAll();
 	});
 });

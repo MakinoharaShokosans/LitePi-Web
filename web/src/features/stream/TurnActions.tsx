@@ -1,8 +1,9 @@
 /**
- * What a finished turn offers: copy, re-run, and the list of files it changed.
+ * What a finished turn offers: copy, ask again, and the files it changed — each one
+ * openable as a diff and revertable from the row that names it.
  *
  * Copying an assistant answer and re-sending a prompt are the two moves people make most
- * often; scrolling back to find "which files did it touch" was the third.
+ * often; "which files did it touch, and can I see or undo that" was the third.
  */
 
 import { useState } from "react";
@@ -12,10 +13,17 @@ import styles from "./TurnActions.module.css";
 
 export interface TurnActionsProps {
 	turn: Turn;
-	/** Loads the prompt back into the composer for editing. */
-	onEditPrompt: (text: string) => void;
-	/** Sends the turn's prompt again as a new turn. */
+	/**
+	 * Forks the conversation at this turn (#10): the new session keeps the history up to
+	 * here, the question comes back to the composer, and the original stays whole.
+	 */
+	onFork: () => void;
+	/** Appends the same prompt again; the console asks before it does. */
 	onResend: () => void;
+	/** Opens the diff of one file this turn changed. */
+	onViewDiff: (path: string) => void;
+	/** Reverts one file; the console asks before it does. */
+	onRevert: (path: string) => void;
 }
 
 /** Every markdown block of the turn, in order: what 复制全文 copies. */
@@ -38,12 +46,14 @@ function changedFiles(turn: Turn): string[] {
 	return paths;
 }
 
-export function TurnActions({ turn, onEditPrompt, onResend }: TurnActionsProps) {
+export function TurnActions({ turn, onFork, onResend, onViewDiff, onRevert }: TurnActionsProps) {
 	const [copied, setCopied] = useState<"answer" | "prompt" | null>(null);
 	const copyAnswerTip = useLeadTip("复制这条回答");
 	const copyPromptTip = useLeadTip("复制这条提问");
-	const editTip = useLeadTip("把这条提问放回输入框改写");
-	const resendTip = useLeadTip("按原样重新发送");
+	const forkTip = useLeadTip("编辑重发：从这一轮分叉，历史保留到本轮之前，提问回到输入框；原会话完整保留");
+	const resendTip = useLeadTip("再问一次：会在对话末尾追加同一条问题，旧回答仍在上下文里");
+	const diffTip = useLeadTip("查看这个文件的 diff");
+	const revertTip = useLeadTip("把这个文件还原到回合开始前");
 
 	const answer = transcriptOf(turn);
 	const files = changedFiles(turn);
@@ -63,17 +73,30 @@ export function TurnActions({ turn, onEditPrompt, onResend }: TurnActionsProps) 
 					<span className={styles.filesLabel}>
 						{finished ? "本轮改动" : "改动中"} {files.length} 个文件
 					</span>
-					{files.slice(0, 4).map((path) => (
-						<button
-							key={path}
-							type="button"
-							className={styles.file}
-							onClick={() => void navigator.clipboard?.writeText(path).catch(() => undefined)}
-						>
-							{path}
-						</button>
+					{files.map((path) => (
+						<div key={path} className={styles.fileRow}>
+							<button
+								type="button"
+								className={styles.file}
+								title={`${path} · 复制路径`}
+								onClick={() => void navigator.clipboard?.writeText(path).catch(() => undefined)}
+							>
+								{path}
+							</button>
+							<button type="button" className={styles.fileAction} onClick={() => onViewDiff(path)} {...diffTip}>
+								查看 diff
+							</button>
+							<button
+								type="button"
+								className={styles.fileAction}
+								data-danger="true"
+								onClick={() => onRevert(path)}
+								{...revertTip}
+							>
+								还原
+							</button>
+						</div>
 					))}
-					{files.length > 4 ? <span className={styles.more}>+{files.length - 4}</span> : null}
 				</div>
 			) : (
 				<span />
@@ -94,8 +117,8 @@ export function TurnActions({ turn, onEditPrompt, onResend }: TurnActionsProps) 
 						<button
 							type="button"
 							className={styles.action}
-							onClick={() => onEditPrompt(turn.userPrompt)}
-							{...editTip}
+							onClick={onFork}
+							{...forkTip}
 						>
 							<SvgIcon name="edit" size={12} className={styles.actionIcon} />
 							<span className={styles.label}>编辑重发</span>
@@ -114,14 +137,9 @@ export function TurnActions({ turn, onEditPrompt, onResend }: TurnActionsProps) 
 					</button>
 				) : null}
 				{finished && turn.userPrompt.trim().length > 0 ? (
-					<button
-						type="button"
-						className={styles.action}
-						onClick={onResend}
-						{...resendTip}
-					>
+					<button type="button" className={styles.action} onClick={onResend} {...resendTip}>
 						<SvgIcon name="refresh" size={12} className={styles.actionIcon} />
-						<span className={styles.label}>重新生成</span>
+						<span className={styles.label}>再问一次</span>
 					</button>
 				) : null}
 			</div>

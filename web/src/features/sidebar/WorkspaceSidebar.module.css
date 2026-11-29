@@ -200,6 +200,15 @@
   text-overflow: ellipsis;
 }
 
+/* A registered directory with no pi process: quiet, because it is the normal state. */
+.wsStatus {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--ink-hint);
+  white-space: nowrap;
+}
+
 .wsActiveDot {
   width: 5px;
   height: 5px;
@@ -280,6 +289,58 @@
   margin-left: 13px;
   padding-left: 9px;
   border-left: 1px solid var(--line-hairline);
+}
+
+/* The draft row: gray, temporary, and the only row that can be thrown away with ×. */
+.draftRow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 4px 0 8px;
+  border-radius: 6px;
+  color: var(--ink-hint);
+}
+
+.draftRow:hover {
+  background: var(--bg-recessed);
+}
+
+.draftGlyph {
+  width: 10px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-faint);
+  flex-shrink: 0;
+}
+
+.draftLabel {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-style: italic;
+  color: var(--ink-hint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.draftDiscard {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  color: var(--ink-muted);
+}
+
+.draftDiscard:hover {
+  background: var(--line-hairline);
+  color: var(--ink-primary);
 }
 
 .emptySessionBtn {
@@ -477,6 +538,17 @@
   color: var(--ink-secondary);
 }
 
+.menuItem:disabled,
+.menuItemDanger:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.menuItem:disabled:hover,
+.menuItemDanger:disabled:hover {
+  background: transparent;
+}
+
 .menuItemDanger:hover {
   color: var(--ink-primary);
 }
@@ -499,13 +571,36 @@
 
 .footer {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  flex-direction: column;
+  gap: 4px;
   padding: 8px 10px;
   background: transparent;
   border-top: 1px solid var(--line-hairline);
   flex-shrink: 0;
+}
+
+.footerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+/* Stopping every process is the one footer action that needs a colour of its own. */
+.footerStop {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 4px;
+  color: var(--state-danger);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+
+.footerStop:hover {
+  background: color-mix(in srgb, var(--state-danger) 12%, transparent);
 }
 
 .footerGroup {
@@ -685,6 +780,13 @@
 @media (max-width: 700px) {
   .footerLabel {
     display: none;
+  }
+
+  .footerStop {
+    width: 30px;
+    height: 28px;
+    justify-content: center;
+    padding: 0;
   }
 
   .footerToggle {

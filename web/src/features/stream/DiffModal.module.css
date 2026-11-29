@@ -1,0 +1,115 @@
+/* A unified diff: monospaced, one line per row, colour by line kind. */
+
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  overflow-y: auto;
+}
+
+.file {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fileHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-secondary);
+}
+
+.filePath {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-primary);
+}
+
+.stat {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat[data-kind="add"] {
+  color: var(--ansi-green);
+}
+
+.stat[data-kind="del"] {
+  color: var(--ansi-red);
+}
+
+.locked {
+  flex-shrink: 0;
+  padding: 0 5px;
+  border: 1px solid var(--line-mid);
+  border-radius: var(--radius-micro);
+  font-size: 9.5px;
+  color: var(--ink-hint);
+}
+
+.diff {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 6px 0;
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-micro);
+  background: var(--bg-recessed);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.55;
+  overflow-x: auto;
+}
+
+.line {
+  display: block;
+  padding: 0 8px;
+  white-space: pre;
+  color: var(--ink-secondary);
+}
+
+.line[data-kind="add"] {
+  background: color-mix(in srgb, var(--ansi-green) 12%, transparent);
+  color: var(--ansi-green);
+}
+
+.line[data-kind="del"] {
+  background: color-mix(in srgb, var(--ansi-red) 12%, transparent);
+  color: var(--ansi-red);
+}
+
+.line[data-kind="hunk"] {
+  color: var(--ink-hint);
+  background: var(--bg-panel);
+}
+
+.line[data-kind="meta"] {
+  color: var(--ink-hint);
+}
+
+.notice {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-hint);
+}
+
+.notice[data-level="error"] {
+  padding: 6px 8px;
+  border-left: 2px solid var(--state-danger);
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+}
+
+.footnote {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-hint);
+}

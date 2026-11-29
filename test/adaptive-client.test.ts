@@ -49,7 +49,7 @@ function fakeTransport(failing = false): FakeTransport {
 }
 
 /** The members the client answers with its own code, which are tested one by one. */
-const OWN_MEMBERS = new Set(["mode", "reset", "setWorkspace", "setSession", "subscribe"]);
+const OWN_MEMBERS = new Set(["mode", "reset", "setWorkspace", "setSession", "subscribe", "auth", "login", "logout"]);
 
 /** Every member the client forwards, read off the client so a new one cannot be missed. */
 function forwardedMembers(client: ConsoleTransport): string[] {
@@ -93,6 +93,44 @@ describe("picking a transport", () => {
 		await client.abort();
 		expect(bridge.calls).toEqual(["workspaces", "workspaces"]);
 		expect(demo.calls).toEqual(["abort", "abort", "abort"]);
+	});
+});
+
+describe("the password gate", () => {
+	it("asks for the auth status without probing the bridge first", async () => {
+		const bridge = fakeTransport();
+		const client = createAdaptiveClient(bridge, fakeTransport());
+
+		await client.auth();
+
+		// A probe here is `/api/workspaces`, which a password-protected bridge answers 401:
+		// the console would paint itself and only then discover it has no session.
+		expect(bridge.calls).toEqual(["auth"]);
+	});
+
+	it("takes the bridge as its transport once the auth status answers", async () => {
+		const bridge = fakeTransport();
+		const demo = fakeTransport();
+		const client = createAdaptiveClient(bridge, demo);
+
+		await client.auth();
+		await client.bootstrap();
+
+		expect(bridge.calls).toEqual(["auth", "bootstrap"]);
+		expect(demo.calls).toEqual([]);
+		expect(client.mode).toBe("bridge");
+	});
+
+	it("logs in and out through the bridge directly", async () => {
+		const bridge = fakeTransport();
+		const demo = fakeTransport();
+		const client = createAdaptiveClient(bridge, demo);
+
+		await client.login("shoko");
+		await client.logout();
+
+		expect(bridge.calls).toEqual(["login(1)", "logout"]);
+		expect(demo.calls).toEqual([]);
 	});
 });
 

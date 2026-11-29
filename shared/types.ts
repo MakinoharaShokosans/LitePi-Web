@@ -51,6 +51,45 @@ export interface LiveSession {
 	startedAt: number;
 	/** Absent until the process reported its first stats. */
 	usage?: SessionUsage;
+	/** Tab that started the turn in flight, so another tab can name it. */
+	origin?: string;
+}
+
+/**
+ * Whether this bridge asks for a password, and whether this browser has given it.
+ * `required: false` means the bridge is on loopback with no password configured.
+ */
+export interface AuthState {
+	required: boolean;
+	authenticated: boolean;
+}
+
+/** One file of a turn's change set, as the transcript's review panel shows it. */
+export interface FileDiff {
+	/** Workspace-relative path. */
+	path: string;
+	/** Unified diff text; empty when the file is new and untracked. */
+	diff: string;
+	insertions: number;
+	deletions: number;
+	/** False when the file cannot be put back: no git, untracked, or outside the repo. */
+	revertable: boolean;
+}
+
+/** A turn's review payload: the diffs plus whether the workspace can be reverted. */
+export interface DiffPayload {
+	git: boolean;
+	files: FileDiff[];
+}
+
+/** One page of an older conversation, read from the session file. */
+export interface MessagePage {
+	messages: PiMessage[];
+	compactions: CompactionRecord[];
+	/** False when this page starts at the first surviving entry. */
+	hasMore: boolean;
+	/** Offset to pass as `before` for the next page; 0 when there is none. */
+	oldestOffset: number;
 }
 
 /** A workspace the console knows about: running, or remembered from an earlier run. */
@@ -370,7 +409,9 @@ export interface ExtensionResponse {
 export type BridgeEvent =
 	/** The session list of a workspace changed: one was created, renamed or deleted. */
 	| { type: "sessions_changed"; workspace: string }
-	| { type: "workspaces_changed" };
+	| { type: "workspaces_changed" }
+	/** `models.json` or `auth.json` was written, possibly by another tab. */
+	| { type: "config_changed" };
 
 /** A compaction that already happened: the seam pi cut between earlier turns and now. */
 export interface CompactionRecord {
@@ -385,7 +426,14 @@ export interface BootstrapPayload {
 	/** Every workspace with a running pi process, in the order they were opened. */
 	workspaces: WorkspaceInfo[];
 	projects: ProjectSessions[];
-	state: SessionState;
+	/** Null when the workspace has no session: opening one is the browser's call. */
+	state: SessionState | null;
+	/** `stopped` means the transcript was read from the file; nothing was spawned. */
+	process: "stopped" | "running";
+	/** True when older messages of this session exist (see `GET /api/messages`). */
+	hasMore?: boolean;
+	/** Offset of the oldest entry in `messages`, for the next page request. */
+	oldestOffset?: number;
 	models: ModelChoice[];
 	thinkingLevels: ThinkingLevel[];
 	commands: CommandInfo[];

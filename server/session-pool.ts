@@ -19,9 +19,9 @@ import type { BridgeEvent, SessionUsage, WorkspaceInfo } from "../shared/types.t
 import { HttpError } from "./http-error.ts";
 import { PiProcess, type PiEvent } from "./pi-process.ts";
 import { latestSession } from "./sessions.ts";
-import { readState, writeState } from "./store.ts";
+import { readState, writeState, type BridgeState } from "./store.ts";
 
-const IDLE_TTL_MS = 60 * 60 * 1000;
+const DEFAULT_IDLE_TTL_MS = 60 * 60 * 1000;
 const SWEEP_INTERVAL_MS = 5 * 60 * 1000;
 
 export interface SessionPoolOptions {
@@ -31,6 +31,8 @@ export interface SessionPoolOptions {
 	stateFile: string;
 	/** pi's agent directory, so the pool can find the newest session of a directory. */
 	agentDir: string;
+	/** Idle milliseconds before a session's process is stopped; 0 never reclaims. */
+	idleTimeoutMs?: number;
 }
 
 /** One running pi process and the session it has loaded. */
@@ -89,16 +91,39 @@ export class SessionPool {
 	private readonly entries = new Map<string, SessionEntry>();
 	private readonly listeners = new Set<(session: SessionEntry, event: PiEvent) => void>();
 	private readonly bridgeListeners = new Set<(event: BridgeEvent) => void>();
-	private readonly sweeper: NodeJS.Timeout;
+	/** Undefined when reaping is off, so a disabled idle budget schedules no sweep at all. */
+	private readonly sweeper: NodeJS.Timeout | undefined;
 	/** Directories from an earlier run, newest last. */
 	private remembered: string[] = [];
+	/** The session file the console painted last in each directory. */
+	private lastSessions: Record<string, string> = {};
 	private active: string | undefined;
 	private writing: Promise<void> = Promise.resolve();
 
 	constructor(options: SessionPoolOptions) {
 		this.options = options;
-		this.sweeper = setInterval(() => void this.sweep(), SWEEP_INTERVAL_MS);
-		this.sweeper.unref();
+		const ttl = this.options.idleTimeoutMs;
+		if (ttl === undefined || ttl > 0) {
+			this.sweeper = setInterval(() => void this.sweep(), SWEEP_INTERVAL_MS);
+			this.sweeper.unref();
+		}
+	}
+
+	/** Idle budget of one process; `0` (or negative) disables reaping. */
+	private get idleTtlMs(): number {
+		return this.options.idleTimeoutMs ?? DEFAULT_IDLE_TTL_MS;
+	}
+
+	/**
+	 * Records a directory for the sidebar without starting a process.
+	 *
+	 * "Add a project" and "resume its newest conversation" are different intents, and the
+	 * console must be able to do the first without doing the second.
+	 */
+	async register(cwd: string): Promise<void> {
+		const normalized = await resolveWorkspacePath(cwd);
+		await this.remember(normalized);
+		this.notify({ type: "workspaces_changed" });
 	}
 
 	/**
@@ -116,6 +141,7 @@ export class SessionPool {
 			if (await isDirectory(cwd)) alive.push(cwd);
 		}
 		this.remembered = alive;
+		this.lastSessions = { ...state.lastSession };
 
 		const preferred = resume === "stored"
 			? [state.active, ...alive, fallbackCwd]
@@ -130,6 +156,23 @@ export class SessionPool {
 
 		if (alive.length !== state.workspaces.length) await this.persist();
 		return this.active;
+	}
+
+	/**
+	 * The session file the console painted last in `cwd`, if any.
+	 *
+	 * Read-only paints use it so a reload or a restart lands on the session the operator
+	 * left, not on whichever one is newest on disk.
+	 */
+	lastSessionFor(cwd: string): string | undefined {
+		return this.lastSessions[cwd];
+	}
+
+	/** Records the session the console painted in `cwd`; only a change reaches the disk. */
+	async rememberSession(cwd: string, sessionFile: string): Promise<void> {
+		if (sessionFile.length === 0 || this.lastSessions[cwd] === sessionFile) return;
+		this.lastSessions[cwd] = sessionFile;
+		await this.persist();
 	}
 
 	/** Subscribes to every process's events; the listener receives the session entry. */
@@ -217,6 +260,22 @@ export class SessionPool {
 		return sessionFile === undefined ? undefined : this.entries.get(sessionFile);
 	}
 
+	/**
+	 * The running process of one directory, most recently used first, without starting one.
+	 *
+	 * A page refresh names no session, but the operator may still be sitting in front of a
+	 * conversation whose process is alive: the console must find it instead of painting the
+	 * same session from disk as "stopped".
+	 */
+	liveIn(cwd: string): SessionEntry | undefined {
+		let found: SessionEntry | undefined;
+		for (const entry of this.entries.values()) {
+			if (entry.cwd !== cwd) continue;
+			if (found === undefined || entry.lastUsed > found.lastUsed) found = entry;
+		}
+		return found;
+	}
+
 	/** Stops one session's process. The session file stays on disk. */
 	async close(sessionFile: string): Promise<void> {
 		const entry = this.entries.get(sessionFile);
@@ -237,6 +296,7 @@ export class SessionPool {
 	async forget(cwd: string): Promise<void> {
 		await this.closeWorkspace(cwd);
 		this.remembered = this.remembered.filter((candidate) => candidate !== cwd);
+		delete this.lastSessions[cwd];
 		if (this.active === cwd) {
 			const remaining = this.remembered.at(-1);
 			this.active = remaining;
@@ -327,7 +387,11 @@ export class SessionPool {
 	}
 
 	private persist(): Promise<void> {
-		const state = { workspaces: this.remembered, ...(this.active !== undefined ? { active: this.active } : {}) };
+		const state: BridgeState = {
+			workspaces: this.remembered,
+			...(this.active !== undefined ? { active: this.active } : {}),
+			...(Object.keys(this.lastSessions).length > 0 ? { lastSession: this.lastSessions } : {}),
+		};
 		// Serialize writes: two openings at once must not interleave the file.
 		this.writing = this.writing.then(() => writeState(this.options.stateFile, state)).catch((error: unknown) => {
 			process.stderr.write(`[bridge] cannot write ${this.options.stateFile}: ${String(error)}\n`);
@@ -336,10 +400,12 @@ export class SessionPool {
 	}
 
 	private async sweep(): Promise<void> {
+		const ttl = this.idleTtlMs;
+		if (ttl <= 0) return;
 		const now = Date.now();
 		for (const entry of [...this.entries.values()]) {
 			if (entry.busy) continue;
-			if (now - entry.lastUsed < IDLE_TTL_MS) continue;
+			if (now - entry.lastUsed < ttl) continue;
 			await this.close(entry.sessionFile);
 		}
 	}

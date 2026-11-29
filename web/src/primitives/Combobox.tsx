@@ -126,7 +126,7 @@ export function Combobox({
 				aria-label={ariaLabel}
 				aria-expanded={open}
 				aria-autocomplete="list"
-				aria-controls="pi-web-combobox-list"
+				aria-controls="litepi-combobox-list"
 				autoComplete="off"
 				spellCheck={false}
 				disabled={disabled}
@@ -144,7 +144,7 @@ export function Combobox({
 				onKeyDown={onKeyDown}
 			/>
 			{open ? (
-				<div className={styles.list} role="listbox" id="pi-web-combobox-list">
+				<div className={styles.list} role="listbox" id="litepi-combobox-list">
 					{filtered.map((option, index) => (
 						<button
 							key={option.value}

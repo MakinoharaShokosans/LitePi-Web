@@ -1,4 +1,14 @@
 node_modules/
 dist/
 .vite/
+coverage/
 *.log
+.DS_Store
+.vscode/
+.idea/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+*.local.json
+litepi.config.json

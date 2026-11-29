@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef } from "react";
+import { type ReactNode, useCallback, useEffect, useRef } from "react";
 import { EngineeringCanvas } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
 import styles from "./EmptySurveyCanvas.module.css";
 
 export interface EmptySurveyCanvasProps {
 	projectName: string;
+	/** The first moves under the starters: resume, a new session, another project. */
+	children?: ReactNode;
 }
 
 /** Three first moves that need no typing: they fill the composer's draft. */
@@ -15,7 +17,7 @@ const STARTERS = [
 ] as const;
 
 /** Idle state: a slow surveying reticle instead of a blank transcript. */
-export function EmptySurveyCanvas({ projectName }: EmptySurveyCanvasProps) {
+export function EmptySurveyCanvas({ projectName, children }: EmptySurveyCanvasProps) {
 	const { state, setDraft } = useConsole();
 	const pointerRef = useRef({ x: 0, y: 0 });
 
@@ -124,13 +126,15 @@ export function EmptySurveyCanvas({ projectName }: EmptySurveyCanvasProps) {
 						onClick={() => {
 							setDraft(starter.prompt);
 							// The composer owns the textarea; focus it so Enter sends right away.
-							document.getElementById("pi-web-composer")?.focus();
+							document.getElementById("litepi-composer")?.focus();
 						}}
 					>
 						{starter.label}
 					</button>
 				))}
 			</div>
+
+			{children}
 		</div>
 	);
 }

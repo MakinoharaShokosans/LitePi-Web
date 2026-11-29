@@ -7,7 +7,13 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import type { CredentialSource, ProviderInput, ProviderSnapshot, ProviderView } from "../../api/types.ts";
+import type {
+	CredentialSource,
+	ProviderInput,
+	ProviderProbe,
+	ProviderSnapshot,
+	ProviderView,
+} from "../../api/types.ts";
 import {
 	BlueprintConfirmModal,
 	BlueprintModal,
@@ -49,7 +55,25 @@ interface Draft {
 	existing: boolean;
 }
 
-type Probe = { kind: "idle" } | { kind: "busy" } | { kind: "done"; ok: boolean; text: string };
+type Probe = { kind: "idle" } | { kind: "busy" } | { kind: "done"; result: ProviderProbe };
+
+/** What a reload of pi takes effect on: every session holding a process, busy ones later. */
+function effectOf(live: number, busy: number): string {
+	if (live === 0) return "当前没有正在运行的会话，下次启动 pi 时会读到新配置";
+	if (busy === 0) return `已对 ${live} 个会话生效`;
+	return `已对 ${live} 个会话生效（${busy} 个将在回合结束后重载）`;
+}
+
+/**
+ * Three levels, because "通过" hides the difference between a model list and a bare 200:
+ * an endpoint that answers but lists nothing still cannot pick a model on its own.
+ */
+function probeResult(result: ProviderProbe): { level: "reachable" | "empty" | "unreachable"; headline: string } {
+	const counted = /(\d+)\s*个模型/.exec(result.detail);
+	if (!result.ok) return { level: "unreachable", headline: "不可达" };
+	if (counted?.[1] === undefined) return { level: "empty", headline: "端点可达，但没有模型列表" };
+	return { level: "reachable", headline: `端点可达 · 列出 ${counted[1]} 个模型` };
+}
 
 interface Problems {
 	id?: string;
@@ -206,6 +230,7 @@ export function ProvidersPanel({ open, onClose }: { open: boolean; onClose: () =
 	const [keyValue, setKeyValue] = useState("");
 
 	const reloadTip = useLeadTip("重启 pi，让它重新读取 models.json 和 auth.json");
+	const checkTip = useLeadTip("只验证地址与密钥能读到模型列表");
 	const addTip = useLeadTip("接入一个 OpenAI 兼容端点，或给内置供应商填 baseUrl");
 
 	useEffect(() => {
@@ -234,22 +259,39 @@ export function ProvidersPanel({ open, onClose }: { open: boolean; onClose: () =
 		}
 	};
 
+	/** What a reload takes effect on, and the reason it must wait while a turn runs. */
+	const liveSessions = state.workspaces.reduce((total, workspace) => total + workspace.sessions.length, 0);
+	const busySessions = state.workspaces.reduce(
+		(total, workspace) => total + workspace.sessions.filter((session) => session.busy).length,
+		0,
+	);
+	/** Written but not loaded by the running pi; the console's flag and this panel's agree. */
+	const stale = state.configStale || needsReload;
+	// One policy for both buttons: a reload restarts pi, which would abort the turn.
+	const reloadBlocked = state.running;
+	const reloadHint = reloadBlocked ? "当前回合运行中，结束后再重载" : "重启 pi，让它重新读取 models.json 和 auth.json";
+
+	/** The one reload path: the stale bar, the footer button and a save all go through it. */
+	const reloadPi = async (done?: string): Promise<void> => {
+		await api.current.reloadModels();
+		setSnapshot(await api.current.providers());
+		setNeedsReload(false);
+		setNotice(`${done ?? "pi 已重载"} · ${effectOf(liveSessions, busySessions)}`);
+	};
+
 	/**
-	 * Restarts pi after a config write so the change is live. pi only reads these files
-	 * at startup, and a restart would abort a running turn, so that case waits for the
-	 * user instead (`done` names what was written).
+	 * Applies a config write. pi only reads these files at startup, and a restart would
+	 * abort a running turn, so that case waits for the turn to end (`done` names what was
+	 * written).
 	 */
-	const applyChange = async (done: string, hint?: string) => {
+	const applyChange = async (done: string) => {
 		if (state.running) {
 			setNeedsReload(true);
-			setNotice(`${done}。当前回合运行中，回合结束后再重载 pi。`);
+			setNotice(`${done}。当前回合运行中，回合结束后自动重载 pi。`);
 			return;
 		}
 		try {
-			await api.current.reloadModels();
-			setSnapshot(await api.current.providers());
-			setNeedsReload(false);
-			setNotice(`${done}，pi 已重载。${hint ?? ""}`);
+			await reloadPi(done);
 		} catch (cause) {
 			setNeedsReload(true);
 			setNotice(`${done}。`);
@@ -257,13 +299,7 @@ export function ProvidersPanel({ open, onClose }: { open: boolean; onClose: () =
 		}
 	};
 
-	const reload = () =>
-		run(async () => {
-			await api.current.reloadModels();
-			setSnapshot(await api.current.providers());
-			setNeedsReload(false);
-			setNotice("pi 已重载，模型列表已刷新。");
-		});
+	const reload = () => run(() => reloadPi());
 
 	const save = () => {
 		if (draft === null) return;
@@ -273,7 +309,7 @@ export function ProvidersPanel({ open, onClose }: { open: boolean; onClose: () =
 			setSnapshot(await api.current.saveProvider(toInput(draft)));
 			setDraft({ ...draft, apiKey: "", apiKeyTouched: false, existing: true });
 			setProbe({ kind: "idle" });
-			await applyChange("已写入 models.json", "可以点「测试连接」确认端点。");
+			await applyChange("已写入 models.json");
 		});
 	};
 
@@ -309,13 +345,15 @@ export function ProvidersPanel({ open, onClose }: { open: boolean; onClose: () =
 			await applyChange(`已注销 ${signingOut.name ?? signingOut.id} 的账号`);
 		});
 
-	const testConnection = () => {
+	const checkEndpoint = () => {
 		if (draft === null || !draft.existing) return;
 		setProbe({ kind: "busy" });
 		void api.current
 			.probeProvider(draft.id)
-			.then((result) => setProbe({ kind: "done", ok: result.ok, text: result.detail }))
-			.catch((cause: unknown) => setProbe({ kind: "done", ok: false, text: messageOf(cause) }));
+			.then((result) => setProbe({ kind: "done", result }))
+			.catch((cause: unknown) =>
+				setProbe({ kind: "done", result: { ok: false, detail: messageOf(cause), ms: 0 } }),
+			);
 	};
 
 	const edit = (provider: ProviderView) => {
@@ -408,6 +446,25 @@ export function ProvidersPanel({ open, onClose }: { open: boolean; onClose: () =
 				minHeight={440}
 			>
 				<div className={styles.panel}>
+					{/* Written to disk, not yet loaded: a state, so it survives closing the panel. */}
+					{stale ? (
+						<div className={styles.staleBar} role="status">
+							<span className={styles.staleTag}>配置待生效</span>
+							<span className={styles.staleText}>
+								{reloadBlocked ? "回合运行中，结束后再重载 pi（现在重载会丢弃未完成的输出）" : "pi 还在用旧配置"}
+							</span>
+							<button
+								type="button"
+								className={styles.staleAction}
+								disabled={busy || reloadBlocked}
+								title={reloadHint}
+								onClick={() => void reload()}
+							>
+								现在重载
+							</button>
+						</div>
+					) : null}
+
 					{error !== null ? (
 						<div className={styles.error}>
 							<span>{error}</span>
@@ -420,16 +477,6 @@ export function ProvidersPanel({ open, onClose }: { open: boolean; onClose: () =
 					{notice !== null ? (
 						<div className={styles.notice}>
 							<span>{notice}</span>
-							{needsReload ? (
-								<button
-									type="button"
-									className={styles.noticeAction}
-									onClick={() => void reload()}
-									disabled={busy || state.running}
-								>
-									重载 pi
-								</button>
-							) : null}
 							<button type="button" onClick={() => setNotice(null)} aria-label="关闭提示">
 								<SvgIcon name="close" size={10} />
 							</button>
@@ -555,10 +602,11 @@ export function ProvidersPanel({ open, onClose }: { open: boolean; onClose: () =
 										<button
 											type="button"
 											className={styles.textButton}
-											onClick={testConnection}
+											onClick={checkEndpoint}
 											disabled={busy || probe.kind === "busy"}
+											{...checkTip}
 										>
-											测试连接
+											检查端点
 										</button>
 									) : null}
 									<button type="button" className={styles.textButton} onClick={() => setDraft(null)}>
@@ -579,10 +627,16 @@ export function ProvidersPanel({ open, onClose }: { open: boolean; onClose: () =
 
 							{probe.kind === "busy" ? <div className={styles.probe}>正在探测模型列表 …</div> : null}
 							{probe.kind === "done" ? (
-								<div className={styles.probe} data-ok={probe.ok ? "true" : "false"}>
-									{probe.text}
+								<div className={styles.probe} data-level={probeResult(probe.result).level}>
+									<span className={styles.probeHeadline}>{probeResult(probe.result).headline}</span>
+									<span className={styles.probeDetail}>{probe.result.detail}</span>
+									<span className={styles.probeMs}>{probe.result.ms}ms</span>
 								</div>
 							) : null}
+							{/* Said every time: "可达" is not "能对话", and the difference costs money. */}
+							<span className={styles.probeNote}>
+								只验证地址与密钥能读到模型列表，不验证能否完成一次对话。
+							</span>
 
 							<div className={styles.grid}>
 								<label className={styles.field}>
@@ -720,10 +774,21 @@ export function ProvidersPanel({ open, onClose }: { open: boolean; onClose: () =
 					) : null}
 
 					<div className={styles.files}>
-						<button type="button" className={styles.textButton} onClick={() => void reload()} disabled={busy} {...reloadTip}>
+						<button
+							type="button"
+							className={styles.textButton}
+							onClick={() => void reload()}
+							disabled={busy || reloadBlocked}
+							title={reloadHint}
+							{...reloadTip}
+						>
 							重新读取配置
 						</button>
-						<span className={styles.fieldHint}>改完自动重载 pi；手动改过文件时点这里，或重启 pi。</span>
+						<span className={styles.fieldHint}>
+							{reloadBlocked
+								? "当前回合运行中，结束后再重载；现在重载会中止回合。"
+								: "与「现在重载」是同一个动作：重启 pi，重新读取两个配置文件。"}
+						</span>
 						<details className={styles.pathsBox}>
 							<summary className={styles.filesSummary}>本地配置文件</summary>
 							<div className={styles.paths}>

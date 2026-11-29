@@ -7,9 +7,16 @@ import { appendFile, mkdir, mkdtemp, readFile, rm, symlink, unlink, writeFile } 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { appendSessionName, deleteSessionFile, listProjects } from "../server/sessions.ts";
+import {
+	appendSessionName,
+	deleteSessionFile,
+	forkSessionFile,
+	listProjects,
+	readTranscript,
+	transcriptPage,
+} from "../server/sessions.ts";
 
-const PROJECT = "/tmp/pi-web-project";
+const PROJECT = "/tmp/litepi-project";
 
 function header(id: string, cwd: string, at = "2026-01-01T00:00:00.000Z"): string {
 	return `${JSON.stringify({ type: "session", id, timestamp: at, cwd })}\n`;
@@ -37,7 +44,7 @@ async function writeSession(project: string, name: string, body: string): Promis
 }
 
 beforeEach(async () => {
-	agentDir = await mkdtemp(join(tmpdir(), "pi-web-sessions-"));
+	agentDir = await mkdtemp(join(tmpdir(), "litepi-sessions-"));
 	sessionsDir = join(agentDir, "sessions");
 	projectDir = join(sessionsDir, "proj");
 	await mkdir(projectDir, { recursive: true });
@@ -59,7 +66,7 @@ describe("listProjects", () => {
 		);
 		const [project] = await listProjects(agentDir);
 
-		expect(project).toMatchObject({ cwd: PROJECT, name: "pi-web-project", exists: false });
+		expect(project).toMatchObject({ cwd: PROJECT, name: "litepi-project", exists: false });
 		expect(project?.sessions).toHaveLength(1);
 		expect(project?.sessions[0]).toMatchObject({
 			path,
@@ -136,8 +143,7 @@ describe("listProjects summary cache", () => {
 	});
 });
 
-describe("session file fence", () => {
-	it("appends a rename to a session file inside the tree", async () => {
+describe("session file fence", () => {	it("appends a rename to a session file inside the tree", async () => {
 		const path = await writeSession("proj", "s1.jsonl", header("s1", PROJECT) + message("m1", "user", "one"));
 		await appendSessionName(agentDir, path, "renamed");
 
@@ -180,5 +186,235 @@ describe("session file fence", () => {
 		const path = join(projectDir, "notes.txt");
 		await writeFile(path, "hi");
 		await expect(deleteSessionFile(agentDir, path)).rejects.toMatchObject({ status: 403 });
+	});
+});
+
+/**
+ * The read-only side: what a session file alone can paint. A bridge that reads the file
+ * must never need a pi process to show a conversation, and one bad line must not hide it.
+ */
+
+function messageEntry(role: string, text: string, at = "2026-01-01T00:00:01.000Z"): string {
+	const millis = Date.parse(at);
+	return `${JSON.stringify({
+		type: "message",
+		id: `m_${millis}_${role}`,
+		timestamp: at,
+		message: { role, content: text, timestamp: millis },
+	})}\n`;
+}
+
+function entry(value: Record<string, unknown>, at = "2026-01-01T00:00:02.000Z"): string {
+	return `${JSON.stringify({ id: "e", timestamp: at, ...value })}\n`;
+}
+
+describe("readTranscript", () => {
+	it("reads the conversation, its name, model and thinking level off the file", async () => {
+		const path = await writeSession(
+			"proj",
+			"s1.jsonl",
+			header("s1", PROJECT) +
+				messageEntry("user", "what changed?") +
+				entry({ type: "model_change", provider: "anthropic", modelId: "claude-sonnet" }) +
+				messageEntry("assistant", "the parser", "2026-01-01T00:00:03.000Z") +
+				entry({ type: "thinking_level_change", thinkingLevel: "high" }) +
+				info("i1", "  named session  "),
+		);
+
+		const transcript = await readTranscript(agentDir, path);
+
+		expect(transcript).toMatchObject({
+			id: "s1",
+			cwd: PROJECT,
+			name: "named session",
+			model: { provider: "anthropic", id: "claude-sonnet" },
+			thinkingLevel: "high",
+			counts: { user: 1, assistant: 1, toolCalls: 0, toolResults: 0 },
+		});
+		expect(transcript?.messages).toHaveLength(2);
+	});
+
+	it("counts tool calls and results the way the stats do", async () => {
+		const assistant = JSON.stringify({
+			type: "message",
+			id: "m2",
+			timestamp: "2026-01-01T00:00:02.000Z",
+			message: {
+				role: "assistant",
+				timestamp: Date.parse("2026-01-01T00:00:02.000Z"),
+				content: [
+					{ type: "text", text: "reading" },
+					{ type: "toolCall", id: "t1", name: "read", arguments: { path: "a.ts" } },
+				],
+			},
+		});
+		const result = JSON.stringify({
+			type: "message",
+			id: "m3",
+			timestamp: "2026-01-01T00:00:03.000Z",
+			message: {
+				role: "toolResult",
+				toolCallId: "t1",
+				toolName: "read",
+				content: [{ type: "text", text: "one" }],
+				timestamp: Date.parse("2026-01-01T00:00:03.000Z"),
+			},
+		});
+		const path = await writeSession("proj", "s1.jsonl", `${header("s1", PROJECT)}${assistant}\n${result}\n`);
+
+		const transcript = await readTranscript(agentDir, path);
+
+		expect(transcript?.counts).toEqual({ user: 0, assistant: 1, toolCalls: 1, toolResults: 1 });
+	});
+
+	it("skips unknown entry types and a line that is not JSON", async () => {
+		const path = await writeSession(
+			"proj",
+			"s1.jsonl",
+			header("s1", PROJECT) +
+				messageEntry("user", "one") +
+				entry({ type: "label", targetId: "m1", label: "checkpoint" }) +
+				"{not json\n" +
+				messageEntry("assistant", "two", "2026-01-01T00:00:03.000Z"),
+		);
+
+		const transcript = await readTranscript(agentDir, path);
+		expect(transcript?.messages.map((message) => message.role)).toEqual(["user", "assistant"]);
+	});
+
+	it("reads a compaction seam with the number of messages before it", async () => {
+		const path = await writeSession(
+			"proj",
+			"s1.jsonl",
+			header("s1", PROJECT) +
+				messageEntry("user", "one") +
+				entry({ type: "compaction", summary: "folded", tokensBefore: 1200 }),
+		);
+
+		const transcript = await readTranscript(agentDir, path);
+
+		expect(transcript?.compactions).toEqual([
+			{ at: Date.parse("2026-01-01T00:00:02.000Z"), summary: "folded", boundary: 1, tokensBefore: 1200 },
+		]);
+	});
+
+	it("reads nothing from a missing file, a foreign file or one outside the tree", async () => {
+		const outside = join(agentDir, "bashrc");
+		await writeFile(outside, messageEntry("user", "hi"));
+		const foreign = await writeSession("proj", "foreign.jsonl", messageEntry("user", "hi"));
+
+		expect(await readTranscript(agentDir, join(projectDir, "missing.jsonl"))).toBeNull();
+		expect(await readTranscript(agentDir, outside)).toBeNull();
+		expect(await readTranscript(agentDir, foreign)).toBeNull();
+	});
+});
+
+describe("transcriptPage", () => {
+	it("slices backwards without overlap and keeps each seam on one page", async () => {
+		const path = await writeSession(
+			"proj",
+			"s1.jsonl",
+			header("s1", PROJECT) +
+				messageEntry("user", "m0", "2026-01-01T00:00:00.000Z") +
+				messageEntry("user", "m1", "2026-01-01T00:00:01.000Z") +
+				entry({ type: "compaction", summary: "middle" }) +
+				messageEntry("user", "m2", "2026-01-01T00:00:02.000Z") +
+				messageEntry("user", "m3", "2026-01-01T00:00:03.000Z") +
+				messageEntry("user", "m4", "2026-01-01T00:00:04.000Z") +
+				entry({ type: "compaction", summary: "tail" }),
+		);
+		const transcript = (await readTranscript(agentDir, path))!;
+
+		const newest = transcriptPage(transcript, transcript.messages.length, 2);
+		expect(newest).toMatchObject({ hasMore: true, oldestOffset: 3 });
+		expect(newest.messages).toHaveLength(2);
+		// A seam that folded the tail stays on the newest page; the middle one belongs below.
+		expect(newest.compactions.map((seam) => seam.summary)).toEqual(["tail"]);
+
+		const older = transcriptPage(transcript, newest.oldestOffset, 2);
+		expect(older).toMatchObject({ hasMore: true, oldestOffset: 1 });
+		expect(older.messages).toHaveLength(2);
+		expect(older.compactions.map((seam) => seam.summary)).toEqual(["middle"]);
+
+		const first = transcriptPage(transcript, older.oldestOffset, 2);
+		expect(first).toMatchObject({ hasMore: false, oldestOffset: 0 });
+		expect(first.messages).toHaveLength(1);
+		expect(first.compactions).toEqual([]);
+	});
+
+	it("clamps an offset past the end to the newest page", async () => {
+		const path = await writeSession("proj", "s1.jsonl", header("s1", PROJECT) + messageEntry("user", "one"));
+		const transcript = (await readTranscript(agentDir, path))!;
+
+		expect(transcriptPage(transcript, 999, 30)).toMatchObject({ hasMore: false, oldestOffset: 0 });
+		expect(transcriptPage(transcript, 999, 30).messages).toHaveLength(1);
+	});
+});
+
+describe("forkSessionFile", () => {
+	/** Two turns: the second one is what a fork drops. */
+	async function twoTurns(): Promise<string> {
+		return writeSession(
+			"proj",
+			"s1.jsonl",
+			header("s1", PROJECT) +
+				messageEntry("user", "first question") +
+				messageEntry("assistant", "first answer", "2026-01-01T00:00:02.000Z") +
+				messageEntry("user", "second question", "2026-01-01T00:00:03.000Z") +
+				messageEntry("assistant", "second answer", "2026-01-01T00:00:04.000Z"),
+		);
+	}
+
+	it("copies the conversation up to the dropped turn into a file of its own", async () => {
+		const source = await twoTurns();
+		const before = await readFile(source, "utf8");
+
+		const forked = await forkSessionFile(agentDir, source, 1);
+		expect(forked.kept).toBe(2);
+		expect(forked.path).not.toBe(source);
+
+		const lines = (await readFile(forked.path, "utf8")).trim().split("\n").map((line) => JSON.parse(line));
+		expect(lines[0]).toMatchObject({ type: "session", cwd: PROJECT, parentSession: source, version: 3 });
+		expect(lines[0].id).not.toBe("s1");
+		expect(lines.slice(1).map((entry) => entry.message.content)).toEqual(["first question", "first answer"]);
+
+		// The original is a record, not a working copy: a fork must not edit it.
+		expect(await readFile(source, "utf8")).toBe(before);
+	});
+
+	it("keeps everything when no turn is dropped", async () => {
+		const source = await twoTurns();
+		const forked = await forkSessionFile(agentDir, source, 0);
+		expect(forked.kept).toBe(4);
+	});
+
+	it("writes a header-only session when every turn is dropped", async () => {
+		const source = await twoTurns();
+		const forked = await forkSessionFile(agentDir, source, 5);
+		expect(forked.kept).toBe(0);
+		const lines = (await readFile(forked.path, "utf8")).trim().split("\n");
+		expect(lines).toHaveLength(1);
+	});
+
+	it("carries the entries between turns, so a model change is not lost", async () => {
+		const source = await writeSession(
+			"proj",
+			"s1.jsonl",
+			header("s1", PROJECT) +
+				messageEntry("user", "first") +
+				entry({ type: "model_change", provider: "anthropic", modelId: "claude-sonnet" }) +
+				messageEntry("assistant", "answer", "2026-01-01T00:00:02.000Z") +
+				messageEntry("user", "second", "2026-01-01T00:00:03.000Z"),
+		);
+		const forked = await forkSessionFile(agentDir, source, 1);
+		const forkedTranscript = (await readTranscript(agentDir, forked.path))!;
+		expect(forkedTranscript.model).toEqual({ provider: "anthropic", id: "claude-sonnet" });
+		expect(forkedTranscript.messages).toHaveLength(2);
+	});
+
+	it("refuses to fork a file outside the session tree", async () => {
+		const outside = join(agentDir, "outside.jsonl");
+		await writeFile(outside, header("x", PROJECT));
+		await expect(forkSessionFile(agentDir, outside, 0)).rejects.toThrow(/outside the session/);
 	});
 });

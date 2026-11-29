@@ -1,29 +1,75 @@
-# pi-web
+# LitePi-Web
 
-A browser console for pi. The UI follows the "engineering instrument" look of the
-PanicLess frontend (hairline borders, mono labels, paper/blueprint themes); the data
-comes from real `pi --mode rpc` processes through a small HTTP bridge.
+[![CI](https://github.com/MakinoharaShokosans/LitePi-Web/actions/workflows/ci.yml/badge.svg)](https://github.com/MakinoharaShokosans/LitePi-Web/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Node](https://img.shields.io/badge/node-%E2%89%A522.18-informational.svg)](package.json)
 
-```
+A browser console for the **pi** coding agent. It drives real `pi --mode rpc` processes
+through a small HTTP bridge and paints what they do as an engineering instrument:
+hairline borders, mono labels, paper/blueprint themes, one conversation per tab.
+
+![The console mid-turn: transcript on the left, live tool calls, composer with model and reasoning selectors](docs/screenshot.png)
+
+_Screenshot captured on the built-in demo transport: no bridge attached, the turns are
+scripted, so nothing private can leak into a README._
+
+```text
 browser ──HTTP+SSE──> bridge (node) ──JSONL──> pi --mode rpc (one per session)
 ```
+
+It is a **client for pi, not a fork of it**: the bridge never reimplements the agent, it
+starts the real binary and speaks its RPC protocol, so models, tools, skills, extensions
+and provider keys are whatever your pi install already has.
+
+> **Unofficial.** Not affiliated with or endorsed by the pi authors.
+> **UI copy is Chinese today**; the code, comments and this README are English.
+
+## Requirements
+
+- **Node ≥ 22.18** — the bridge is TypeScript run directly by Node (native type
+  stripping), so the server has no build step. Node 20 fails on syntax.
+- **pi installed and configured** — `pi` on `PATH` (or `LITEPI_PI_BIN`), an agent
+  directory at `~/.pi/agent` (or `PI_CODING_AGENT_DIR`), and at least one provider key.
+  Built and tested against `@earendil-works/pi-coding-agent` 1.7.0.
+- Nothing else: 4 runtime dependencies (react, react-dom, marked, dompurify).
+
+## Status
+
+Pre-1.0 (`0.1.x`). The bridge API and `litepi.config.json` may still change between minor
+versions; conversations, workspaces and settings survive upgrades because they live in
+pi's agent directory, not in this app.
 
 ## Run
 
 ```bash
-npm install                 # from the repo root; this app is a workspace
-npm run build               # web/dist/web
-npm start                   # bridge as `bridge.config.json` says, serves the built UI
+npm install                                       # from the repo root
+cp litepi.config.example.json litepi.config.json   # optional: the defaults already work
+npm run build                                     # dist/web
+npm start                                         # bridge + built UI on http://127.0.0.1:4319
 ```
 
-`bridge.config.json` next to this file holds `host` and `port` (currently `0.0.0.0:4319`,
-so a phone on the same network reaches it at `<this machine's LAN address>:4319`). An
-environment variable still wins for a one-off run: `PI_WEB_HOST=127.0.0.1 npm start`
-keeps it on this machine. The bridge has no login, so anyone on the network can drive pi
-as you.
+`litepi.config.json` next to this file holds `host`, `port`, `password` and two behaviour
+switches (`startup.openSession`, `session.idleTimeoutMs`). The example ships loopback-only
+and without a password; the file itself is gitignored, because once it holds a password it
+is a secret. An environment variable still wins for a one-off run:
+`LITEPI_HOST=0.0.0.0 LITEPI_PASSWORD=... npm start` exposes it to the network with a gate.
 
-Start it anywhere: the directory you run it from is only the workspace it opens
-first, and you can add more from the UI.
+### Password
+
+A bridge that listens on `0.0.0.0` must have a password: it holds your shell and your
+provider keys, so `litepi-web` refuses to start on a wildcard address without one. The
+example config stays on loopback and needs none; to reach the console from a phone, set
+`"host": "0.0.0.0"` and a `password` in `litepi.config.json` (or `LITEPI_PASSWORD`) — 4 to
+8 letters and digits, which is what a phone keyboard makes tolerable and what `litepi-web`
+will accept. The browser asks for it once and keeps a cookie for 30 days;
+the cookie is an HMAC over a secret persisted beside the state file, so a bridge restart
+does not sign every device out.
+
+`/api/health`, `/api/auth` and `/api/auth/status` are the only endpoints reachable
+without the cookie; `/api/health` answers `{"ok": true}` and nothing else, and the auth
+pair exists so the login page can ask a question it is not allowed to answer yet. Every
+other `/api/*` call, including the event stream, needs the cookie. Passwords travel in clear text over plain HTTP: on an untrusted network, put the
+bridge behind TLS or a private overlay network instead of trusting the password alone.
 
 
 Development, two processes:
@@ -72,7 +118,7 @@ existing directory (`~` allowed); a project row carries its sessions under a che
 its hover actions are `＋` (new session there) and `⋯` (copy path, stop the processes, or
 drop the project from the list).
 
-The directory list lives in `<agentDir>/pi-web/workspaces.json` (its own directory: the
+The directory list lives in `<agentDir>/litepi-web/workspaces.json` (its own directory: the
 bridge never touches pi's settings, models or sessions). Restarting the bridge resumes
 the directory you were last in, at its newest session; the others come back as remembered
 entries with no process and start one when you click them. Removal is split on purpose:
@@ -117,9 +163,11 @@ Files edited by hand are picked up by **重新读取配置** at the bottom of th
 restarts pi without writing anything.
 
 pi's answer is not proof that the endpoint works, so the panel has **测试连接**: the
-bridge sends one `GET` to the provider's model list (`/models`, or `/v1/models` for
-Anthropic, `?key=` for Google) with the configured key and reports the status, the model
-count, or the reason (refused connection, DNS failure, expired certificate, HTTP body).
+bridge sends one `GET` to the provider's model list (`/models` for OpenAI-style APIs,
+`/v1/models` for Anthropic and Mistral, `?key=` for Google) with the configured key and
+reports the status, the model count, or the reason (refused connection, DNS failure,
+expired certificate, HTTP body). An `api` value it does not know says so instead of
+guessing.
 It reads only, so a wrong URL cannot send a billable request. `!command` keys are never
 executed by the probe.
 
@@ -130,20 +178,24 @@ An `oauth` credential is never overwritten here; the bridge refuses and says to 
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `PI_WEB_HOST` | `127.0.0.1` | bridge bind address |
-| `PI_WEB_PORT` | `4319` | bridge port |
-| `PI_WEB_CWD` | `process.cwd()` | workspace opened first, and the default for requests without `cwd` |
-| `PI_WEB_PI_BIN` | `pi` | pi executable |
-| `PI_WEB_PI_ARGS` | empty | extra args before the per-session `--session <file>` and `--mode rpc` |
+| `LITEPI_HOST` | `127.0.0.1` | bridge bind address |
+| `LITEPI_PORT` | `4319` | bridge port |
+| `LITEPI_CWD` | `process.cwd()` | workspace opened first, and the default for requests without `cwd` |
+| `LITEPI_PI_BIN` | `pi` | pi executable |
+| `LITEPI_PI_ARGS` | empty | extra args before the per-session `--session <file>` and `--mode rpc` |
+| `LITEPI_PASSWORD` | from the file | login password; required when `host` is a wildcard address (`0.0.0.0` or `::`) |
+| `LITEPI_STARTUP_OPEN` | `0` | `1` starts the resumed workspace's pi process at boot |
+| `LITEPI_IDLE_TIMEOUT_MS` | `3600000` | idle budget before a process is stopped; `0` never reclaims |
+| `LITEPI_OPEN` | `0` | `1` makes `bin/litepi-web` open the URL in a browser |
 | `PI_CODING_AGENT_DIR` | `~/.pi/agent` | where sessions are listed from |
-| `PI_WEB_STATE_FILE` | `<agentDir>/pi-web/workspaces.json` | remembered workspaces and the last active one |
+| `LITEPI_STATE_FILE` | `<agentDir>/litepi-web/workspaces.json` | remembered workspaces and the last active one |
 
 ## Bridge API
 
 All responses are JSON; `/api/events` is SSE carrying pi's session events, each frame
 tagged with the `workspace` and the `session` it came from. Every request names its
-workspace — `?cwd=` for GET, `cwd` in the JSON body for POST, omitted means
-`PI_WEB_CWD` — and the session it acts on, in the `X-Pi-Session` header. The header value
+workspace — `?cwd=` for GET, `cwd` in the JSON body for POST, omitted means the bridge's
+current workspace (the resumed one, or `LITEPI_CWD` when it was set) — and the session it acts on, in the `X-Pi-Session` header. The header value
 is percent-encoded, because header values are ISO-8859-1 and a session path can hold any
 Unicode the file system allows (pi names its session directories after the working
 directory). Without that header the bridge uses the newest session of the directory,
@@ -156,13 +208,25 @@ behind the request failed. The error body is always `{error}`.
 
 | Method | Path | Body |
 | --- | --- | --- |
-| GET | `/api/bootstrap` | project, workspaces, projects, session state, models, thinking levels, commands, stats, messages |
+| GET | `/api/bootstrap` | project, workspaces, projects, session state, models, thinking levels, commands, stats, messages. Never starts a pi process: a session with no process is read from its file |
 | GET | `/api/workspaces` | workspaces: `running`, `busy`, and their live `sessions[]`, plus remembered ones with `running: false` |
 | GET | `/api/files` | `@` completion list for the workspace (`{files, truncated}`) |
 | GET | `/api/sessions` | project/session list read from the session directory |
 | GET | `/api/state` | current state plus stats |
-| GET | `/api/health` | startup cwd, agent dir, open workspaces |
-| POST | `/api/workspace` | `{path}`: validate the directory, start its pi process, return its bootstrap |
+| GET | `/api/messages` | `?before=&limit=`: one older page of the painted session, read from its file |
+| GET | `/api/health` | `{ok: true}` only; the one endpoint reachable without the cookie |
+| POST | `/api/auth` | `{password}`: sets the session cookie |
+| GET | `/api/auth/status` | `{required, authenticated}` |
+| POST | `/api/auth/logout` | drops this browser's cookie |
+| POST | `/api/auth/logout-all` | rotates the cookie secret: every device is signed out |
+| POST | `/api/workspace` | `{path}`: validate the directory, add it to the sidebar, return its bootstrap (starts no process) |
+| POST | `/api/workspace/register` | `{path}`: add the directory to the sidebar and start nothing |
+| POST | `/api/workspace/delete` | `{cwd, confirm: true}`: stop its processes and delete every session file under it |
+| POST | `/api/workspaces/stop-all` | stops every process; conversations stay |
+| POST | `/api/session/open` | `{path}`: start one session's pi process (what picking a session does) |
+| POST | `/api/session/fork` | `{dropTurns}`: copy the session up to the last `dropTurns` turns into a new one, start it, and rename the original `(已分叉)` |
+| POST | `/api/diff` | `{paths[]}`: unified diffs of a turn's files, plus whether they can be reverted |
+| POST | `/api/revert` | `{paths[]}`: `git restore` the tracked ones |
 | POST | `/api/workspace/close` | `{cwd}`: stop every process of that workspace, keep it in the list |
 | POST | `/api/workspace/forget` | `{cwd}`: stop it and drop it from the list |
 | POST | `/api/prompt` | `{message, images?, files?, behavior?}` (`behavior` = `steer` \| `followUp`) |
@@ -171,7 +235,7 @@ behind the request failed. The error body is always `{error}`.
 | POST | `/api/model` | `{provider, id}` |
 | POST | `/api/thinking` | `{level}` |
 | POST | `/api/compact` | |
-| POST | `/api/session/new` | |
+| POST | `/api/session/new` | `{cwd}`: a new conversation with its own process |
 | POST | `/api/session/stop` | `{path}`: stop that one session's process, keep the file |
 | POST | `/api/session/rename` | `{path, name}` |
 | POST | `/api/session/delete` | `{path}` |
@@ -337,10 +401,16 @@ the transcript, not in the inspector.
 
 - SSE streams every workspace; the browser drops frames from workspaces it is not
   showing, so an agent running in the background cannot corrupt the painted session.
-- Session files are only written once they have a first entry, so a brand new session
-  is absent from the sidebar until you send something.
-- POSTs carrying an `Origin` from another host are refused. A script or `curl` sends
-  no `Origin` and is served, so only a browser page you visit cannot rewrite your config.
+- Session files are only written once they have a first entry. The console therefore makes
+  "new session" a draft: clicking `＋` creates no process and no file, and the first send
+  is what creates both. A draft you walk away from leaves nothing behind.
+- 编辑重发 forks instead of appending. The fork is its own session file — the header points
+  back at the source through `parentSession`, the dropped turn is simply not copied — so the
+  original keeps every answer it already gave and the two conversations continue apart. Only
+  the source's title changes, to `(已分叉)`.
+- Requests carrying a foreign `Origin` are refused, GET as well as POST, and so is a
+  request addressed to a `Host` this bridge does not answer to. A script or `curl` sends
+  neither, so only a browser page you visit cannot rewrite your config.
 - Markdown is sanitized with DOMPurify. A remote image in model output is shown as a
   placeholder with a link, not loaded: an image is the one thing markdown can make the
   browser fetch without a click, which would tell the sender the console is open.
@@ -348,8 +418,8 @@ the transcript, not in the inspector.
   definitions, which carry the display name and OAuth support, plus pi's env lookup, so a
   hint here cannot disagree with what pi reads. `npm run generate-catalog` rewrites it and
   `npm run check` fails while it is stale; the bridge still does not import pi.
-- `npm run check` here runs the type check and the provider table check; the repo-wide
-  Biome config excludes `apps/`.
+- `npm run check` runs the type check and the provider table check (it skips that check,
+  and says so, when no local pi is installed).
   `npm test` runs the vitest suite: the request guard and status codes, the session fence
   and summary cache, file inlining, markdown sanitizing, ANSI colour parsing, the modal
   focus trap, the frame coalescing event queue, the sidebar's project rows, the adaptive
@@ -357,3 +427,8 @@ the transcript, not in the inspector.
   session pool against a stand-in pi (one process per session, never a `switch_session`),
   the session header round trip, the sidebar's row merging for file-less sessions, and the
   reducer that turns events into the transcript.
+
+## License
+
+MIT — see [LICENSE](LICENSE). Security model and how to report a problem:
+[SECURITY.md](SECURITY.md). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md).

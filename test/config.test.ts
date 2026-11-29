@@ -1,5 +1,5 @@
 /**
- * `bridge.config.json` plus the environment: the file holds what never changes per run,
+ * `litepi.config.json` plus the environment: the file holds what never changes per run,
  * the environment can override it, and a hand-edited file with one bad value still starts.
  */
 
@@ -9,14 +9,14 @@ import { loadConfig, readBridgeFile } from "../server/config.ts";
 
 describe("readBridgeFile", () => {
 	it("reads the host and port it finds", () => {
-		expect(readBridgeFile(join(import.meta.dirname, "fixtures", "bridge.config.json"))).toEqual({
+		expect(readBridgeFile(join(import.meta.dirname, "fixtures", "litepi.config.json"))).toEqual({
 			host: "0.0.0.0",
 			port: 5000,
 		});
 	});
 
 	it("reads nothing from a missing file", () => {
-		expect(readBridgeFile("/nonexistent/bridge.config.json")).toEqual({});
+		expect(readBridgeFile("/nonexistent/litepi.config.json")).toEqual({});
 	});
 });
 
@@ -27,7 +27,7 @@ describe("loadConfig", () => {
 	});
 
 	it("prefers the environment over the file", () => {
-		const config = loadConfig({ PI_WEB_HOST: "127.0.0.1", PI_WEB_PORT: "6000" }, { host: "0.0.0.0", port: 5000 });
+		const config = loadConfig({ LITEPI_HOST: "127.0.0.1", LITEPI_PORT: "6000" }, { host: "0.0.0.0", port: 5000 });
 		expect(config).toMatchObject({ host: "127.0.0.1", port: 6000 });
 	});
 

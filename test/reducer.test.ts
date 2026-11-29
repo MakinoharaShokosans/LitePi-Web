@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import type { BootstrapPayload, PiEvent, PiMessage, Turn } from "../web/src/api/types.ts";
+import type { BootstrapPayload, PiEvent, PiMessage, SessionState, Turn } from "../web/src/api/types.ts";
 import { consoleReducer, type ConsoleState, initialState, type SessionFlag } from "../web/src/state/console-store.tsx";
 
 function bootstrap(overrides: Partial<BootstrapPayload> = {}): BootstrapPayload {
@@ -17,6 +17,7 @@ function bootstrap(overrides: Partial<BootstrapPayload> = {}): BootstrapPayload 
 		project: { cwd: "/work", name: "work" },
 		workspaces: [{ cwd: "/work", name: "work", busy: false, running: true, sessions: [{ path: "/sessions/s1.jsonl", busy: false, startedAt: 1 }] }],
 		projects: [],
+		process: "running",
 		state: {
 			sessionId: "s1",
 			sessionFile: "/sessions/s1.jsonl",
@@ -101,7 +102,7 @@ describe("hydrate", () => {
 			type: "set_session",
 			payload: bootstrap({
 				project: { cwd: "/other", name: "other" },
-				state: { ...bootstrap().state, sessionFile: "/sessions/s2.jsonl", sessionId: "s2" },
+				state: { ...(bootstrap().state as SessionState), sessionFile: "/sessions/s2.jsonl", sessionId: "s2" },
 			}),
 		});
 		expect(switched.sessions["/sessions/s1.jsonl"]).toMatchObject({ state: "running" });
@@ -652,6 +653,79 @@ describe("a slash command", () => {
 			{ type: "message_start", message: { role: "user", content: "普通提问", timestamp: 6 } },
 		]);
 		expect(state.turns.map((turn) => turn.userPrompt)).toEqual(["普通提问"]);
+	});
+});
+
+describe("a workspace with no session", () => {
+	it("paints the empty state instead of inventing a session", () => {
+		// #22: deleting the last session leaves a workspace with nothing to paint, and the
+		// console has to show that, not a process it made up.
+		const state = consoleReducer(initialState, {
+			type: "hydrate",
+			payload: bootstrap({ state: null, process: "stopped", messages: [], compactions: [] }),
+		});
+
+		expect(state.session).toBeNull();
+		expect(state.turns).toEqual([]);
+		expect(state.stats).toBeNull();
+		expect(state.process).toBe("stopped");
+		expect(state.running).toBe(false);
+		expect(state.pending).toBe(false);
+		expect(state.hasMore).toBe(false);
+		expect(state.project?.cwd).toBe("/work");
+	});
+});
+
+describe("a send that never landed", () => {
+	it("is pending until pi starts a turn, never running on the button alone", () => {
+		const sent = consoleReducer(hydrated(), { type: "set_pending", pending: true });
+		expect(sent.pending).toBe(true);
+		expect(sent.running).toBe(false);
+
+		const started = apply(sent, [{ type: "agent_start" }]);
+		expect(started.pending).toBe(false);
+		expect(started.running).toBe(true);
+	});
+
+	it("goes back to idle with the text restored and a card of its own", () => {
+		const failed = consoleReducer(consoleReducer(hydrated(), { type: "set_pending", pending: true }), {
+			type: "send_failed",
+			text: "写一个脚本",
+			reason: "HTTP 502 on /api/prompt",
+		});
+
+		expect(failed.pending).toBe(false);
+		expect(failed.running).toBe(false);
+		expect(failed.draft).toBe("写一个脚本");
+		const turn = lastTurn(failed);
+		expect(turn).toMatchObject({ userPrompt: "写一个脚本", status: "error" });
+		expect(turn.entries).toMatchObject([
+			{ kind: "error", error: { title: "消息未送达", kind: "request", retryable: true } },
+		]);
+	});
+
+	it("lands on the turn the failed command opened, not on a finished one", () => {
+		const finished = apply(hydrated(), [
+			{ type: "agent_start" },
+			{ type: "message_start", message: { role: "user", content: "first", timestamp: 1 } },
+			{ type: "agent_settled", aborted: false },
+		]);
+		const sent = consoleReducer(finished, { type: "begin_command_turn", prompt: "/skill:review" });
+		const failed = consoleReducer(sent, { type: "send_failed", text: "/skill:review", reason: "HTTP 500" });
+
+		expect(failed.turns).toHaveLength(2);
+		expect(failed.turns[0]).toMatchObject({ userPrompt: "first", status: "done" });
+		expect(failed.turns[1]).toMatchObject({ userPrompt: "/skill:review", status: "error" });
+		// The last entry of the old turn is not where the failure belongs.
+		expect(failed.turns[0]?.entries.some((entry) => entry.kind === "error")).toBe(false);
+	});
+
+	it("closes a settling turn as idle as well, so nothing stays pending forever", () => {
+		const settled = apply(consoleReducer(hydrated(), { type: "set_pending", pending: true }), [
+			{ type: "agent_settled", aborted: false },
+		]);
+		expect(settled.pending).toBe(false);
+		expect(settled.running).toBe(false);
 	});
 });
 

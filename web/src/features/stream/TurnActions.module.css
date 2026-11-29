@@ -11,10 +11,10 @@
 
 .files {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
   min-width: 0;
-  overflow: hidden;
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--ink-hint);
@@ -22,6 +22,15 @@
 
 .filesLabel {
   flex-shrink: 0;
+}
+
+/* One changed file per line: the path, then the two things you can do about it. */
+.fileRow {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* Paths wrap mid-name; each one is a copy target. */
@@ -48,6 +57,28 @@
 
 .more {
   flex-shrink: 0;
+}
+
+.fileAction {
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fileAction:hover {
+  color: var(--ink-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.fileAction[data-danger="true"]:hover {
+  color: var(--state-danger);
 }
 
 .actions {

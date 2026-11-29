@@ -1,9 +1,35 @@
 {
-	"name": "pi-web",
-	"version": "0.0.1",
+	"name": "litepi-web",
+	"version": "0.1.0",
 	"private": true,
-	"description": "Web console for pi: an engineering-instrument UI over pi's RPC mode",
+	"description": "A browser console for the pi coding agent: an engineering-instrument UI over pi's RPC mode",
+	"license": "MIT",
+	"author": "MakinoharaShokosans <Makinohara.Shoko@outlook.com>",
+	"keywords": [
+		"pi",
+		"pi-coding-agent",
+		"web-ui",
+		"console",
+		"agent",
+		"rpc",
+		"react",
+		"sse"
+	],
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/MakinoharaShokosans/LitePi-Web.git"
+	},
+	"homepage": "https://github.com/MakinoharaShokosans/LitePi-Web#readme",
+	"bugs": {
+		"url": "https://github.com/MakinoharaShokosans/LitePi-Web/issues"
+	},
+	"bin": {
+		"litepi-web": "./bin/litepi-web"
+	},
 	"type": "module",
+	"engines": {
+		"node": ">=22.18.0"
+	},
 	"scripts": {
 		"dev": "vite",
 		"dev:server": "node server/main.ts",
@@ -13,9 +39,6 @@
 		"test": "vitest --run",
 		"check": "npm run typecheck && node scripts/generate-provider-catalog.mjs --check",
 		"generate-catalog": "node scripts/generate-provider-catalog.mjs"
-	},
-	"engines": {
-		"node": ">=22.18.0"
 	},
 	"dependencies": {
 		"dompurify": "3.4.18",

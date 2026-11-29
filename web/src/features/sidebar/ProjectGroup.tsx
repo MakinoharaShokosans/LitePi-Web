@@ -71,6 +71,9 @@ export interface ProjectGroupProps {
 	projectMenuOpen: boolean;
 	/** Set only on the group that owns the session whose menu is open. */
 	sessionMenuPath: string | null;
+	/** True for the project holding the draft (新会话 · 未开始) nobody has sent yet. */
+	draftOpen?: boolean;
+	onDiscardDraft?: () => void;
 	onToggle: (cwd: string, expanded: boolean) => void;
 	onActivate: (cwd: string) => void;
 	onStartSession: (cwd: string) => void;
@@ -87,6 +90,8 @@ export const ProjectGroup = memo(function ProjectGroup({
 	flags,
 	projectMenuOpen,
 	sessionMenuPath,
+	draftOpen = false,
+	onDiscardDraft,
 	onToggle,
 	onActivate,
 	onStartSession,
@@ -134,6 +139,8 @@ export const ProjectGroup = memo(function ProjectGroup({
 							title={groupFlag === "error" ? "有会话的上一次后台运行失败" : "有会话的后台运行已结束"}
 						/>
 					) : null}
+					{/* A directory with no pi process: the row says so instead of pretending. */}
+					{entry.running ? null : <span className={styles.wsStatus}>未启动</span>}
 					{active ? <span className={styles.wsActiveDot} title="当前工作区" /> : null}
 				</button>
 
@@ -173,6 +180,22 @@ export const ProjectGroup = memo(function ProjectGroup({
 
 			{expanded ? (
 				<div className={styles.treeChildren}>
+					{/* A draft has no file and no process, so it gets a row that says exactly that. */}
+					{draftOpen ? (
+						<div className={styles.draftRow}>
+							<span className={styles.draftGlyph}>·</span>
+							<span className={styles.draftLabel}>新会话 · 未开始</span>
+							<button
+								type="button"
+								className={styles.draftDiscard}
+								onClick={onDiscardDraft}
+								aria-label="丢弃这个草稿会话"
+								title="丢弃这个草稿会话：什么都没创建，也不会有文件"
+							>
+								<SvgIcon name="close" size={11} />
+							</button>
+						</div>
+					) : null}
 					{entry.sessions.length === 0 ? (
 						<button
 							type="button"

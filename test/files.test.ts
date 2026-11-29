@@ -19,7 +19,7 @@ let workspace: string;
 let outside: string;
 
 beforeEach(async () => {
-	root = await mkdtemp(join(tmpdir(), "pi-web-files-"));
+	root = await mkdtemp(join(tmpdir(), "litepi-files-"));
 	workspace = join(root, "ws");
 	outside = join(root, "outside");
 	await mkdir(workspace, { recursive: true });

@@ -1,0 +1,128 @@
+/* Empty transcript: the moves that make it non-empty, and why nothing is running. */
+
+.page {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow-y: auto;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+  padding: 16px 18px;
+  border: 1px solid var(--line-hairline);
+  border-radius: 10px;
+  background: var(--bg-panel);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tag {
+  padding: 1px 6px;
+  border: 1px solid var(--line-mid);
+  border-radius: var(--radius-micro);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.headMeta {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-hint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lead {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.primary,
+.secondary,
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line-hairline);
+  border-radius: 6px;
+  background: var(--bg-panel);
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: nowrap;
+  transition:
+    border-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical),
+    background-color var(--duration-fast) var(--ease-mechanical);
+}
+
+.primary {
+  border-color: var(--ink-primary);
+  background: var(--ink-primary);
+  color: var(--ink-inverse);
+}
+
+.primary:hover {
+  opacity: 0.9;
+}
+
+.secondary:hover {
+  border-color: var(--line-strong);
+  color: var(--ink-primary);
+}
+
+.ghost {
+  border-color: transparent;
+  color: var(--ink-muted);
+}
+
+.ghost:hover {
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+}
+
+/* The one line that explains why nothing is running: quiet, but not hidden. */
+.status {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  color: var(--ink-hint);
+}
+
+@media (hover: none) {
+  .primary,
+  .secondary,
+  .ghost {
+    height: 34px;
+    padding: 0 12px;
+  }
+}

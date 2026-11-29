@@ -10,6 +10,7 @@ import {
 } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
 import { type MenuTarget, type ProjectEntry, ProjectGroup, sessionLabel } from "./ProjectGroup.tsx";
+import { DeleteProjectModal } from "./DeleteProjectModal.tsx";
 import { projectEntries } from "./project-entries.ts";
 import styles from "./WorkspaceSidebar.module.css";
 
@@ -24,14 +25,16 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 		state,
 		setSidebarCollapsed,
 		activateWorkspace,
-		openWorkspace,
+		registerWorkspace,
 		closeWorkspace,
-		forgetWorkspace,
 		switchSession,
-		newSession,
+		startDraft,
+		discardDraft,
 		renameSession,
 		deleteSession,
 		stopSession,
+		stopAll,
+		logout,
 		toggleTheme,
 		togglePrecisionCursor,
 		setInspectorOpen,
@@ -50,13 +53,18 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 		| { kind: "project"; cwd: string; name: string; live: number; busy: boolean }
 		| null
 	>(null);
+	/** The cascade delete: which project, and the two steps it takes to confirm it. */
+	const [projectDeletion, setProjectDeletion] = useState<{ cwd: string; name: string } | null>(null);
+	const [stopAllOpen, setStopAllOpen] = useState(false);
 	const [addOpen, setAddOpen] = useState(false);
 	const [workspacePath, setWorkspacePath] = useState("");
 	const [addError, setAddError] = useState<string | null>(null);
 
 	const collapseTip = useLeadTip(state.sidebarCollapsed ? "展开会话目录" : "收起会话目录", "Ctrl+B");
-	const newSessionTip = useLeadTip("新建会话");
-	const addWorkspaceTip = useLeadTip("添加工作区（任意目录）");
+	const newSessionTip = useLeadTip("新建会话（草稿，发出第一条消息才创建）");
+	const addWorkspaceTip = useLeadTip("添加项目：只登记目录，不启动 pi");
+	const stopAllTip = useLeadTip("停止所有 pi 进程，会话与文件保留");
+	const logoutTip = useLeadTip("退出登录：清掉这个浏览器里的口令 Cookie");
 	const searchTip = useLeadTip("筛选项目与会话", "Ctrl+K");
 	const themeTip = useLeadTip(state.theme === "light" ? "切换暗色模式" : "切换浅色模式");
 	const cursorTip = useLeadTip(state.precisionCursor ? "关闭精密准星光标" : "开启精密准星光标");
@@ -78,6 +86,11 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 		}
 		return busy;
 	}, [state.workspaces]);
+	/** Every session holding a pi process, for the 全部停止 confirmation. */
+	const liveSessionCount = useMemo(
+		() => state.workspaces.reduce((total, workspace) => total + workspace.sessions.length, 0),
+		[state.workspaces],
+	);
 	const sessionMenuPathOf = (entry: ProjectEntry): string | null =>
 		sessionMenuPath !== null && entry.sessions.some((session) => session.path === sessionMenuPath)
 			? sessionMenuPath
@@ -110,13 +123,30 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 	}, [entries, query]);
 
 	// Stable handlers: the tree below is memoized, so a callback that changed on every
-	// delta would defeat it. `activateWorkspace` already no-ops for the painted workspace.
-	const startSession = useCallback(
-		async (cwd: string) => {
-			await activateWorkspace(cwd);
-			await newSession();
+	// delta would defeat it.
+	/**
+	 * ＋ asks for a draft, once: no workspace switch, no second process, no file until the
+	 * first message. The project opens so the gray `新会话 · 未开始` row is visible.
+	 */
+	const startDraftIn = useCallback(
+		(cwd: string) => {
+			setCollapsedProjects((previous) => ({ ...previous, [cwd]: false }));
+			// Painting a project is a read: it spawns nothing. The draft then belongs to the
+			// project on screen, so the first message lands in it.
+			void activateWorkspace(cwd)
+				.catch(() => undefined)
+				.then(() => startDraft(cwd));
 		},
-		[activateWorkspace, newSession],
+		[activateWorkspace, startDraft],
+	);
+
+	/** Reading another session ends the draft: a conversation that never existed is dropped. */
+	const openSessionRow = useCallback(
+		(cwd: string, path: string) => {
+			discardDraft();
+			void switchSession(cwd, path);
+		},
+		[discardDraft, switchSession],
 	);
 
 	useEffect(() => {
@@ -129,7 +159,10 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 			setMenu(null);
 		};
 		const onKeyDown = (event: KeyboardEvent) => {
-			if (event.key === "Escape") setMenu(null);
+			if (event.key !== "Escape") return;
+			// An open menu closes first; the console's Esc-to-abort checks for this.
+			event.preventDefault();
+			setMenu(null);
 		};
 		window.addEventListener("pointerdown", onPointerDown);
 		window.addEventListener("keydown", onKeyDown);
@@ -168,7 +201,8 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 		const trimmed = path.trim();
 		if (trimmed.length === 0) return;
 		try {
-			await openWorkspace(trimmed);
+			// Registering only adds the row: the transcript and the process count stay as they are.
+			await registerWorkspace(trimmed);
 			setAddOpen(false);
 			setWorkspacePath("");
 			setAddError(null);
@@ -193,7 +227,7 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 				<div className={styles.topBar}>
 					{!collapsed ? (
 						<div className={styles.brand}>
-							<span className={styles.brandText}>PI</span>
+							<span className={styles.brandText}>LitePi</span>
 							<span className={styles.brandMeta}>ENGINEERING</span>
 						</div>
 					) : null}
@@ -210,7 +244,15 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 				{collapsed ? (
 					<div className={styles.collapsedRail}>
 						<div className={styles.collapsedGroup}>
-							<button type="button" className="eng-icon-btn" onClick={() => void newSession()} {...newSessionTip}>
+							<button
+								type="button"
+								className="eng-icon-btn"
+								disabled={state.project === null}
+								onClick={() => {
+									if (state.project !== null) startDraftIn(state.project.cwd);
+								}}
+								{...newSessionTip}
+							>
 								<SvgIcon name="plus" size={14} />
 							</button>
 							<button
@@ -314,8 +356,10 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 											sessionMenuPath={sessionMenuPathOf(entry)}
 											onToggle={toggleProject}
 											onActivate={activateWorkspace}
-											onStartSession={startSession}
-											onSwitchSession={switchSession}
+											draftOpen={state.draftSession?.cwd === entry.cwd}
+											onDiscardDraft={discardDraft}
+											onStartSession={startDraftIn}
+											onSwitchSession={openSessionRow}
 											onOpenMenu={openMenuAt}
 											onCloseMenu={closeMenu}
 										/>
@@ -325,41 +369,62 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 						</div>
 
 						<div className={styles.footer}>
-							<div className={styles.footerGroup}>
-								{/* Every footer control is named: two bare glyphs read as decoration. */}
+							<div className={styles.footerRow}>
+								<div className={styles.footerGroup}>
+									{/* Every footer control is named: two bare glyphs read as decoration. */}
+									<button
+										type="button"
+										className={styles.footerToggle}
+										data-active={state.theme === "dark" ? "true" : "false"}
+										onClick={toggleTheme}
+										{...themeTip}
+									>
+										<ThemeMorphIcon dark={state.theme === "dark"} size={13} />
+										<span className={styles.footerLabel}>主题</span>
+									</button>
+									<button
+										type="button"
+										className={styles.footerToggle}
+										data-active={state.precisionCursor ? "true" : "false"}
+										onClick={togglePrecisionCursor}
+										{...cursorTip}
+									>
+										<SvgIcon name="crosshair" size={13} />
+										<span className={styles.footerLabel}>光标</span>
+									</button>
+								</div>
+								{/* Named and shaped differently from the top bar's toggle: the two
+								    panels are easy to confuse when both are a bare frame glyph. */}
 								<button
 									type="button"
 									className={styles.footerToggle}
-									data-active={state.theme === "dark" ? "true" : "false"}
-									onClick={toggleTheme}
-									{...themeTip}
+									data-active={state.inspectorOpen ? "true" : "false"}
+									onClick={() => setInspectorOpen(!state.inspectorOpen)}
+									{...inspectorTip}
 								>
-									<ThemeMorphIcon dark={state.theme === "dark"} size={13} />
-									<span className={styles.footerLabel}>主题</span>
-								</button>
-								<button
-									type="button"
-									className={styles.footerToggle}
-									data-active={state.precisionCursor ? "true" : "false"}
-									onClick={togglePrecisionCursor}
-									{...cursorTip}
-								>
-									<SvgIcon name="crosshair" size={13} />
-									<span className={styles.footerLabel}>光标</span>
+									<span className={styles.footerLabel}>检视</span>
+									<SvgIcon name={state.inspectorOpen ? "chevronRight" : "chevron"} size={11} />
 								</button>
 							</div>
-							{/* Named and shaped differently from the top bar's toggle: the two
-							    panels are easy to confuse when both are a bare frame glyph. */}
-							<button
-								type="button"
-								className={styles.footerToggle}
-								data-active={state.inspectorOpen ? "true" : "false"}
-								onClick={() => setInspectorOpen(!state.inspectorOpen)}
-								{...inspectorTip}
-							>
-								<span className={styles.footerLabel}>检视</span>
-								<SvgIcon name={state.inspectorOpen ? "chevronRight" : "chevron"} size={11} />
-							</button>
+
+							<div className={styles.footerRow}>
+								{/* One click for every process in every project; it asks first. */}
+								<button
+									type="button"
+									className={styles.footerStop}
+									disabled={liveSessionCount === 0}
+									onClick={() => setStopAllOpen(true)}
+									{...stopAllTip}
+								>
+									<SvgIcon name="stop" size={11} />
+									<span className={styles.footerLabel}>全部停止</span>
+								</button>
+								{state.auth.required ? (
+									<button type="button" className={styles.footerToggle} onClick={() => void logout()} {...logoutTip}>
+										<span className={styles.footerLabel}>退出登录</span>
+									</button>
+								) : null}
+							</div>
 						</div>
 					</>
 				)}
@@ -379,7 +444,7 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 								role="menuitem"
 								className={styles.menuItem}
 								onClick={() => {
-									void startSession(menu.cwd);
+									startDraftIn(menu.cwd);
 									setMenu(null);
 								}}
 							>
@@ -396,38 +461,37 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 							>
 								<span>⧉ 复制工作目录路径</span>
 							</button>
-							{state.workspaces.some((workspace) => workspace.cwd === menu.cwd && workspace.running) ? (
-								<button
-									type="button"
-									role="menuitem"
-									className={styles.menuItemDanger}
-									onClick={() => {
-										const workspace = state.workspaces.find((candidate) => candidate.cwd === menu.cwd);
-										setMenu(null);
-										setStopTarget({
-											kind: "project",
-											cwd: menu.cwd,
-											name: menu.name,
-											live: workspace?.sessions.length ?? 0,
-											busy: workspace?.busy ?? false,
-										});
-									}}
-								>
-									<span>✕ 关闭这个项目的 pi 进程</span>
-								</button>
-							) : (
-								<button
-									type="button"
-									role="menuitem"
-									className={styles.menuItemDanger}
-									onClick={() => {
-										void forgetWorkspace(menu.cwd);
-										setMenu(null);
-									}}
-								>
-									<span>✕ 从侧栏移除这个项目</span>
-								</button>
-							)}
+							{/* Two ways out of a project, both named for what they do to the files. */}
+							<button
+								type="button"
+								role="menuitem"
+								className={styles.menuItemDanger}
+								disabled={!state.workspaces.some((workspace) => workspace.cwd === menu.cwd && workspace.running)}
+								onClick={() => {
+									const workspace = state.workspaces.find((candidate) => candidate.cwd === menu.cwd);
+									setMenu(null);
+									setStopTarget({
+										kind: "project",
+										cwd: menu.cwd,
+										name: menu.name,
+										live: workspace?.sessions.length ?? 0,
+										busy: workspace?.busy ?? false,
+									});
+								}}
+							>
+								<span>■ 关闭项目进程</span>
+							</button>
+							<button
+								type="button"
+								role="menuitem"
+								className={styles.menuItemDanger}
+								onClick={() => {
+									setProjectDeletion({ cwd: menu.cwd, name: menu.name });
+									setMenu(null);
+								}}
+							>
+								<span>✕ 删除项目…</span>
+							</button>
 						</>
 					) : (
 						<>
@@ -457,7 +521,7 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 										setMenu(null);
 									}}
 								>
-									<span>■ 停止这个会话的 pi 进程</span>
+									<span>■ 停止会话进程</span>
 								</button>
 							) : null}
 							<button
@@ -469,7 +533,7 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 									setMenu(null);
 								}}
 							>
-								<span>✕ 删除会话文件</span>
+								<span>✕ 删除会话…</span>
 							</button>
 						</>
 					)}
@@ -527,7 +591,7 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 			<BlueprintModal
 				open={addOpen}
 				onClose={() => setAddOpen(false)}
-				title="添加工作区"
+				title="添加项目"
 				codeTag="WORKSPACE"
 				maxWidth={520}
 				footer={
@@ -548,7 +612,9 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 				}
 			>
 				<div className={styles.modalForm}>
-					<span className="mono">桥会在该目录启动一个 pi 进程；相对路径按桥的启动目录解析，支持 ~</span>
+					<span className="mono">
+						只把这个目录登记到侧栏，不启动 pi 进程，也不切换转录；相对路径按桥的启动目录解析，支持 ~
+					</span>
 					<input
 						className={styles.modalInput}
 						placeholder="/home/you/projects/thing"
@@ -595,6 +661,7 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 								: "会话文件保留，下次点开时会重新启动 pi。"
 				}
 				targetDetail={stopTarget === null ? undefined : "name" in stopTarget ? stopTarget.name : stopTarget.title}
+				confirmLabel="停止进程"
 				onCancel={() => setStopTarget(null)}
 				onConfirm={() => {
 					if (stopTarget?.kind === "session") void stopSession(stopTarget.path);
@@ -606,13 +673,32 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 			<BlueprintConfirmModal
 				open={deleteTarget !== null}
 				title="删除会话确认"
-				message="删除会移除本地 .jsonl 会话文件，无法恢复。"
+				message="删除会移除本地 .jsonl 会话文件，无法恢复；如果它有 pi 进程，会先停掉。"
 				targetDetail={deleteTarget?.title}
+				confirmLabel="删除会话"
 				onCancel={() => setDeleteTarget(null)}
 				onConfirm={() => {
 					if (deleteTarget) void deleteSession(deleteTarget.cwd, deleteTarget.path);
 					setDeleteTarget(null);
 				}}
+			/>
+
+			<BlueprintConfirmModal
+				open={stopAllOpen}
+				title="全部停止"
+				message={`将停止 ${liveSessionCount} 个 pi 进程，会话与文件全部保留。正在运行的回合会被打断。`}
+				confirmLabel="全部停止"
+				onCancel={() => setStopAllOpen(false)}
+				onConfirm={() => {
+					setStopAllOpen(false);
+					void stopAll();
+				}}
+			/>
+
+			<DeleteProjectModal
+				key={projectDeletion?.cwd ?? "closed"}
+				target={projectDeletion}
+				onClose={() => setProjectDeletion(null)}
 			/>
 		</>
 	);

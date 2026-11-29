@@ -102,6 +102,12 @@
   font-size: 12px;
 }
 
+/* The demo transport cannot send: the field says so instead of swallowing keystrokes. */
+.textarea:disabled {
+  color: var(--ink-muted);
+  cursor: not-allowed;
+}
+
 .toolbar {
   display: flex;
   align-items: center;
@@ -128,8 +134,8 @@
   color: var(--ink-muted);
 }
 
-/* Shows why there is no menu instead of opening a one-item list. */
-.thinkingLocked {
+/* Shows why there is no menu instead of opening an empty one: MODEL and THINK both use it. */
+.lockedChip {
   display: inline-flex;
   align-items: center;
   height: 22px;
@@ -150,6 +156,27 @@
   align-items: center;
   gap: 8px;
   position: relative;
+}
+
+/* The send button keeps the icon-button frame and only widens when it has to say 发送中…. */
+.sendButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: width 120ms ease;
+}
+
+/* While a send is unacknowledged the button carries the word, so nobody sends twice. */
+.sendButton[data-pending="true"] {
+  width: auto;
+  gap: 6px;
+  padding: 0 10px;
+}
+
+.sendLabel {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  white-space: nowrap;
 }
 
 .contextMenu {

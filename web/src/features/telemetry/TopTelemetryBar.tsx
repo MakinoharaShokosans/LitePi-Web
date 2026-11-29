@@ -11,6 +11,7 @@ import { useState } from "react";
 import { SvgIcon, useLeadTip } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
 import { ProvidersPanel } from "../providers/ProvidersPanel.tsx";
+import { BackgroundSessionsPanel } from "./BackgroundSessionsPanel.tsx";
 import styles from "./TopTelemetryBar.module.css";
 
 const SEG_SLOTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
@@ -23,11 +24,13 @@ function compactTokens(tokens: number): string {
 }
 
 export function TopTelemetryBar() {
-	const { state, setInspectorOpen, renameSession, refreshStats, abortRun, reconnect } = useConsole();
+	const { state, setInspectorOpen, renameSession, refreshStats, abortRun, reconnect, retryBootstrap } = useConsole();
 
 	const [editingTitle, setEditingTitle] = useState(false);
 	const [providersOpen, setProvidersOpen] = useState(false);
 	const [draftTitle, setDraftTitle] = useState("");
+	/** The console state carries the flag but exposes no setter yet; the bar owns the toggle. */
+	const [bgOpen, setBgOpen] = useState(state.bgOpen);
 
 	const editTip = useLeadTip("重命名当前会话");
 	const refreshTip = useLeadTip("刷新会话统计与上下文占用");
@@ -44,7 +47,8 @@ export function TopTelemetryBar() {
 	// Compaction runs with no turn of its own: without this readout the bar looks idle.
 	const compacting = state.session?.isCompacting === true;
 	// pi's abort stops a compaction as well as a turn, so the control covers both.
-	const abortTip = useLeadTip(compacting ? "中止压缩" : "中止当前回合", "Esc");
+	const abortTip = useLeadTip(compacting ? "中止压缩" : "中止当前回合（Esc 需按两次）", "Esc");
+	const bgTip = useLeadTip("后台会话：其它还在跑的 pi 进程");
 	// 70% is where speed and cost start to move; 85% is where compaction is imminent.
 	const contextLevel = percent >= 85 ? "high" : percent >= 70 ? "warn" : "ok";
 	const contextHint =
@@ -88,7 +92,10 @@ export function TopTelemetryBar() {
 			{state.connection === "demo" ? (
 				<div className={styles.demoBanner} role="status">
 					<span className={styles.demoTag}>DEMO TRANSPORT</span>
-					<span>bridge 未连接，当前界面使用内置示例数据 · 运行 npm run dev:server 接入 pi</span>
+					<span>未连接 bridge · 当前为界面演示，发送已禁用</span>
+					<button type="button" className={styles.demoAction} onClick={() => void retryBootstrap()}>
+						重试连接
+					</button>
 				</div>
 			) : null}
 
@@ -139,6 +146,8 @@ export function TopTelemetryBar() {
 					<button type="button" className={styles.providersEntry} onClick={() => setProvidersOpen(true)} {...providersTip}>
 						<SvgIcon name="plug" size={12} />
 						<span className={styles.providersLabel}>供应商</span>
+						{/* Written to disk but not loaded by the running process: amber, not silent. */}
+						{state.configStale ? <span className={styles.staleDot} title="配置待生效" /> : null}
 					</button>
 				</div>
 
@@ -166,9 +175,11 @@ export function TopTelemetryBar() {
 					{/* Its own pill rather than part of the meter group: a phone hides CTX and USD,
 					    and the spend of sessions outside the transcript has to stay visible. */}
 					{background.length > 0 ? (
-						<div
+						<button
+							type="button"
 							className={styles.bgMeter}
-							title={`后台会话 ${background.length} 个${backgroundBusy > 0 ? `，${backgroundBusy} 个在跑` : ""}`}
+							onClick={() => setBgOpen(true)}
+							{...bgTip}
 						>
 							<span data-level={backgroundBusy > 0 ? "warn" : undefined}>BG</span>
 							<span className="tabular">
@@ -177,11 +188,18 @@ export function TopTelemetryBar() {
 							</span>
 							<span className="tabular">{compactTokens(backgroundTokens)}</span>
 							<span className="tabular">${backgroundCost.toFixed(3)}</span>
-						</div>
+						</button>
 					) : null}
 				</div>
 
 				<div className={styles.right}>
+					{/* A console with no pi process says so; it is a state, not an error. */}
+					{state.process === "stopped" && !state.running && !compacting ? (
+						<span className={styles.idlePill} title="没有 pi 进程在跑：点开会话或发送消息时才会启动">
+							○ 未启动
+						</span>
+					) : null}
+
 					{state.running || compacting || queued > 0 || state.connection === "demo" ? (
 						<span className={styles.statusPill}>
 							<span className={styles.calibDot} aria-hidden="true">
@@ -233,6 +251,7 @@ export function TopTelemetryBar() {
 			</div>
 
 			<ProvidersPanel open={providersOpen} onClose={() => setProvidersOpen(false)} />
+			<BackgroundSessionsPanel open={bgOpen} onClose={() => setBgOpen(false)} />
 		</header>
 	);
 }

@@ -8,11 +8,14 @@
 
 import { MockClient } from "./mock-transport.ts";
 import type {
+	AuthState,
 	BootstrapPayload,
 	BridgeEvent,
+	DiffPayload,
 	ExtensionResponse,
 	FileEntry,
 	ImageAttachment,
+	MessagePage,
 	ModelChoice,
 	PiEvent,
 	PiMessage,
@@ -38,8 +41,26 @@ export interface FileListing {
 	truncated: boolean;
 }
 
+/** The bridge answered 401: the cookie is gone or was never given. */
+export class UnauthorizedError extends Error {
+	constructor() {
+		super("unauthorized");
+		this.name = "UnauthorizedError";
+	}
+}
+
+/** One id per tab, so another tab can name the session this one started. */
+const CLIENT_ID =
+	typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+		? crypto.randomUUID()
+		: `tab_${Math.random().toString(36).slice(2, 10)}`;
+
 export interface ConsoleApi {
 	readonly mode: "bridge" | "demo";
+	/** Whether this bridge asks for a password, and whether this browser gave it. */
+	auth(): Promise<AuthState>;
+	login(password: string): Promise<void>;
+	logout(): Promise<void>;
 	/** Selects the workspace that every later call acts on. */
 	setWorkspace(cwd: string | null): void;
 	/** Selects the session that every later call acts on; null means the newest one. */
@@ -47,8 +68,21 @@ export interface ConsoleApi {
 	bootstrap(): Promise<BootstrapPayload>;
 	workspaces(): Promise<WorkspaceInfo[]>;
 	openWorkspace(path: string): Promise<BootstrapPayload>;
+	/** Adds the directory to the sidebar only: no process, no transcript. */
+	registerWorkspace(path: string): Promise<WorkspaceInfo[]>;
 	closeWorkspace(cwd: string): Promise<WorkspaceInfo[]>;
 	forgetWorkspace(cwd: string): Promise<WorkspaceInfo[]>;
+	/** Stops the processes of a directory and deletes every session file under it. */
+	deleteWorkspace(cwd: string): Promise<{ workspaces: WorkspaceInfo[]; projects: ProjectSessions[] }>;
+	/** Starts one session's pi process; the only call that may spawn on a click. */
+	openSession(cwd: string, path: string): Promise<BootstrapPayload>;
+	 /** Stops every process; conversations stay. */
+	stopAll(): Promise<WorkspaceInfo[]>;
+	/** One older page of the painted session, read from its file. */
+	messagePage(before: number, limit: number): Promise<MessagePage>;
+	/** Diffs of the files a turn touched; `git` tells whether they can be put back. */
+	diff(paths: string[]): Promise<DiffPayload>;
+	revert(paths: string[]): Promise<void>;
 	files(): Promise<FileListing>;
 	sessions(): Promise<ProjectSessions[]>;
 	prompt(text: string, options?: PromptOptions): Promise<void>;
@@ -60,6 +94,13 @@ export interface ConsoleApi {
 	compact(): Promise<void>;
 	liveState(): Promise<{ state: SessionState; stats: SessionStats }>;
 	newSession(): Promise<BootstrapPayload>;
+	/**
+	 * Copies the conversation up to `offset` into a new session and starts it.
+	 *
+	 * The turn at `offset` is not copied: forking is the operator's way of asking that
+	 * question differently, so the new conversation ends just before it.
+	 */
+	forkSession(offset: number): Promise<BootstrapPayload>;
 	/** Stops one session's pi process; the session file stays. */
 	stopSession(path: string): Promise<WorkspaceInfo[]>;
 	renameSession(path: string, name: string): Promise<ProjectSessions[]>;
@@ -89,6 +130,7 @@ export interface ConsoleApi {
 /** A helper for the bridge's JSON responses. */
 async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
 	const response = await fetch(path, init);
+	if (response.status === 401) throw new UnauthorizedError();
 	if (!response.ok) {
 		let message = `HTTP ${response.status} on ${path}`;
 		try {
@@ -152,6 +194,18 @@ class BridgeClient implements ConsoleApi {
 		return postJson<T>(path, this.withCwd(body), this.headers());
 	}
 
+	async auth(): Promise<AuthState> {
+		return fetchJson<AuthState>("/api/auth/status");
+	}
+
+	async login(password: string): Promise<void> {
+		await postJson<{ ok: true }>("/api/auth", { password });
+	}
+
+	async logout(): Promise<void> {
+		await postJson<{ ok: true }>("/api/auth/logout", {});
+	}
+
 	bootstrap(): Promise<BootstrapPayload> {
 		return this.get<BootstrapPayload>("/api/bootstrap");
 	}
@@ -163,6 +217,43 @@ class BridgeClient implements ConsoleApi {
 
 	async openWorkspace(path: string): Promise<BootstrapPayload> {
 		return this.post<BootstrapPayload>("/api/workspace", { path });
+	}
+
+	async registerWorkspace(path: string): Promise<WorkspaceInfo[]> {
+		const data = await postJson<{ workspaces: WorkspaceInfo[] }>("/api/workspace/register", { path }, this.headers());
+		return data.workspaces;
+	}
+
+	deleteWorkspace(cwd: string): Promise<{ workspaces: WorkspaceInfo[]; projects: ProjectSessions[] }> {
+		return postJson<{ workspaces: WorkspaceInfo[]; projects: ProjectSessions[] }>(
+			"/api/workspace/delete",
+			{ cwd, path: cwd, confirm: true },
+			this.headers(),
+		);
+	}
+
+	openSession(cwd: string, path: string): Promise<BootstrapPayload> {
+		return postJson<BootstrapPayload>("/api/session/open", { cwd, path }, this.headers());
+	}
+
+	async stopAll(): Promise<WorkspaceInfo[]> {
+		const data = await postJson<{ workspaces: WorkspaceInfo[] }>("/api/workspaces/stop-all", {});
+		return data.workspaces;
+	}
+
+	messagePage(before: number, limit: number): Promise<MessagePage> {
+		return fetchJson<MessagePage>(
+			`${this.scoped("/api/messages")}&before=${before}&limit=${limit}`,
+			{ headers: this.headers() },
+		);
+	}
+
+	diff(paths: string[]): Promise<DiffPayload> {
+		return this.post<DiffPayload>("/api/diff", { paths });
+	}
+
+	async revert(paths: string[]): Promise<void> {
+		await this.post<{ ok: true }>("/api/revert", { paths });
 	}
 
 	closeWorkspace(cwd: string): Promise<WorkspaceInfo[]> {
@@ -192,6 +283,7 @@ class BridgeClient implements ConsoleApi {
 			"/api/prompt",
 			{
 				message: text,
+				clientId: CLIENT_ID,
 				...(options?.behavior !== undefined ? { behavior: options.behavior } : {}),
 				...(images.length > 0
 					? { images: images.map((image) => ({ data: image.data, mimeType: image.mimeType })) }
@@ -257,6 +349,10 @@ class BridgeClient implements ConsoleApi {
 		return this.post<BootstrapPayload>("/api/session/new", {});
 	}
 
+	forkSession(offset: number): Promise<BootstrapPayload> {
+		return this.post<BootstrapPayload>("/api/session/fork", { offset });
+	}
+
 	async stopSession(path: string): Promise<WorkspaceInfo[]> {
 		const data = await this.post<{ workspaces: WorkspaceInfo[] }>("/api/session/stop", { path });
 		return data.workspaces;
@@ -319,6 +415,11 @@ export interface ConsoleTransport extends ConsoleApi {
  */
 export function createAdaptiveClient(bridge: ConsoleApi, demo: ConsoleApi): ConsoleTransport {
 	let active: ConsoleApi | null = null;
+	/**
+	 * Once a tab has talked to a real bridge, it never falls back to the demo: a transcript
+	 * that mixes real turns with scripted ones is worse than a visible link error.
+	 */
+	let everBridge = false;
 
 	/** The bridge answers a cheap GET when it is up; otherwise the demo takes over. */
 	const resolve = async (): Promise<ConsoleApi> => {
@@ -326,7 +427,16 @@ export function createAdaptiveClient(bridge: ConsoleApi, demo: ConsoleApi): Cons
 		try {
 			await bridge.workspaces();
 			active = bridge;
-		} catch {
+			everBridge = true;
+		} catch (error) {
+			// A 401 proves the bridge is there and wants a password: falling back to the demo
+			// would hide the login screen behind a convincing transcript of nothing.
+			if (error instanceof UnauthorizedError) {
+				active = bridge;
+				everBridge = true;
+				throw error;
+			}
+			if (everBridge) throw error;
 			active = demo;
 		}
 		return active;
@@ -364,6 +474,32 @@ export function createAdaptiveClient(bridge: ConsoleApi, demo: ConsoleApi): Cons
 		bootstrap: forward("bootstrap"),
 		workspaces: forward("workspaces"),
 		openWorkspace: forward("openWorkspace"),
+		registerWorkspace: forward("registerWorkspace"),
+		deleteWorkspace: forward("deleteWorkspace"),
+		openSession: forward("openSession"),
+		stopAll: forward("stopAll"),
+		messagePage: forward("messagePage"),
+		diff: forward("diff"),
+		revert: forward("revert"),
+		/**
+		 * The password gate answers before a transport is chosen. Probing first would send
+		 * `/api/workspaces` into a 401 and leave the console rendering instead of the login page.
+		 */
+		async auth(): Promise<AuthState> {
+			const state = await bridge.auth();
+			// A bridge that answered its auth status is the transport this tab talks to.
+			active = bridge;
+			everBridge = true;
+			return state;
+		},
+		async login(password: string): Promise<void> {
+			await bridge.login(password);
+			active = bridge;
+			everBridge = true;
+		},
+		async logout(): Promise<void> {
+			await bridge.logout();
+		},
 		closeWorkspace: forward("closeWorkspace"),
 		forgetWorkspace: forward("forgetWorkspace"),
 		files: forward("files"),
@@ -383,6 +519,7 @@ export function createAdaptiveClient(bridge: ConsoleApi, demo: ConsoleApi): Cons
 		reloadModels: forward("reloadModels"),
 		liveState: forward("liveState"),
 		newSession: forward("newSession"),
+		forkSession: forward("forkSession"),
 		stopSession: forward("stopSession"),
 		renameSession: forward("renameSession"),
 		deleteSession: forward("deleteSession"),

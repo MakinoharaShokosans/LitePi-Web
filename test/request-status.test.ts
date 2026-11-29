@@ -94,3 +94,30 @@ describe("other request boundaries", () => {
 		expect(error.status).toBe(400);
 	});
 });
+
+describe("session lifecycle boundaries", () => {
+	it("refuses a project delete the browser did not confirm", async () => {
+		const error = await failure(() => api.deleteWorkspace(UNREACHED, { cwd: "/w", body: { path: "/w" } }));
+		expect(error.status).toBe(400);
+		expect(error.message).toContain("confirm");
+	});
+
+	it("refuses a session delete without a path", async () => {
+		expect((await failure(() => api.deleteSession(UNREACHED, { cwd: "/w", body: {} }))).status).toBe(400);
+	});
+
+	it("answers an empty page when the request names no readable session", async () => {
+		expect(await api.messagePage(UNREACHED, { cwd: "/w", body: {} })).toEqual({
+			messages: [],
+			compactions: [],
+			hasMore: false,
+			oldestOffset: 0,
+		});
+		expect(await api.messagePage(UNREACHED, { cwd: "/w", session: "/w/ghost.jsonl", body: {} })).toEqual({
+			messages: [],
+			compactions: [],
+			hasMore: false,
+			oldestOffset: 0,
+		});
+	});
+});

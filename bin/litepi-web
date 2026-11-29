@@ -1,0 +1,56 @@
+#!/bin/sh
+# litepi: start the standalone pi web console from any directory.
+#
+#   litepi-web                 # serve the current directory as the first workspace
+#   LITEPI_CWD=~/proj litepi-web
+#   LITEPI_PORT=4400 litepi-web
+#   LITEPI_OPEN=1 litepi-web   # also open the URL in a browser (off by default)
+#
+# The bridge prints its URL and does nothing else: opening a browser is the operator's
+# call, not a side effect of starting a server.
+
+set -u
+
+SCRIPT_PATH="$0"
+while [ -L "$SCRIPT_PATH" ]; do
+	LINK_TARGET=$(readlink "$SCRIPT_PATH") || exit 1
+	case "$LINK_TARGET" in
+		/*) SCRIPT_PATH="$LINK_TARGET" ;;
+		*) SCRIPT_PATH="$(dirname "$SCRIPT_PATH")/$LINK_TARGET" ;;
+	esac
+done
+PROJECT_ROOT=$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)
+SERVER="${PROJECT_ROOT}/server/main.ts"
+# The launcher must probe the port the bridge will actually use, so it reads the same file.
+if [ -n "${LITEPI_PORT:-}" ]; then
+	PORT="$LITEPI_PORT"
+else
+	PORT=$(node -e 'try{const c=require(process.argv[1]+"/litepi.config.json");process.stdout.write(String(c.port||4319))}catch{process.stdout.write("4319")}' "$PROJECT_ROOT" 2>/dev/null || echo 4319)
+fi
+URL="http://127.0.0.1:${PORT}"
+
+if [ ! -f "$SERVER" ]; then
+	echo "litepi: cannot find $SERVER" >&2
+	exit 1
+fi
+
+open_url() {
+	[ "${LITEPI_OPEN:-0}" = "1" ] || return 0
+	if command -v xdg-open >/dev/null 2>&1; then
+		xdg-open "$URL" >/dev/null 2>&1
+	elif command -v open >/dev/null 2>&1; then
+		open "$URL" >/dev/null 2>&1
+	else
+		echo "litepi: no xdg-open or open on this system; browse to ${URL}" >&2
+	fi
+}
+
+if curl -sf -o /dev/null --max-time 1 "${URL}/api/health"; then
+	echo "litepi: already running at ${URL}"
+	open_url
+	exit 0
+fi
+
+echo "litepi: ${URL}"
+open_url
+exec node "$SERVER"

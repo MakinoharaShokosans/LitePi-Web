@@ -9,8 +9,20 @@
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { extname, join, normalize } from "node:path";
-import type { BridgeEvent } from "../shared/types.ts";
+import { dirname, extname, join, normalize } from "node:path";
+import type { AuthState, BridgeEvent } from "../shared/types.ts";
+import {
+	checkPassword,
+	clearCookie,
+	clearFailures,
+	isAuthenticated,
+	loadAuth,
+	loginBlocked,
+	noteFailure,
+	rotateSecret,
+	sessionCookie,
+	startupProblem,
+} from "./auth.ts";
 import { loadConfig } from "./config.ts";
 import { HttpError, statusOf } from "./http-error.ts";
 import { requestRefusal } from "./request-guard.ts";
@@ -19,11 +31,23 @@ import { sessionFromHeaders } from "./session-header.ts";
 import { SessionPool } from "./session-pool.ts";
 
 const config = loadConfig();
+
+// A bridge bound to a wildcard address would hand the operator's shell to the network.
+const broken = startupProblem(config.host, config.password);
+if (broken !== null) {
+	process.stderr.write(`[bridge] ${broken}\n`);
+	process.exit(1);
+}
+
+const stateDir = dirname(config.stateFile);
+const auth = await loadAuth(config.password, stateDir);
+
 const pool = new SessionPool({
 	piBin: config.piBin,
 	piArgs: config.piArgs,
 	stateFile: config.stateFile,
 	agentDir: config.agentDir,
+	idleTimeoutMs: config.idleTimeoutMs,
 });
 
 // Resume the workspace the console last used, unless one was passed explicitly.
@@ -44,17 +68,26 @@ const routes: Route[] = [
 	{ method: "GET", path: "/api/workspaces", handle: () => api.workspaces(context) },
 	{ method: "GET", path: "/api/files", handle: (request) => api.files(request) },
 	{ method: "GET", path: "/api/state", handle: (request) => api.sessionState(context, request) },
-	{
-		method: "GET",
-		path: "/api/health",
-		handle: async () => ({
-			ok: true,
-			cwd: config.cwd,
-			agentDir: config.agentDir,
-			workspaces: pool.list(),
-		}),
-	},
+	// A stranger may reach this one; it must not describe the machine behind it.
+	{ method: "GET", path: "/api/health", handle: async () => ({ ok: true }) },
+	{ method: "GET", path: "/api/messages", handle: (request) => api.messagePage(context, request) },
 	{ method: "POST", path: "/api/workspace", handle: (request) => api.openWorkspace(context, request) },
+	{
+		method: "POST",
+		path: "/api/workspace/register",
+		handle: (request) => api.registerWorkspace(context, request),
+	},
+	{
+		method: "POST",
+		path: "/api/workspace/delete",
+		handle: (request) => api.deleteWorkspace(context, request),
+	},
+	{
+		method: "POST",
+		path: "/api/workspaces/stop-all",
+		handle: (request) => api.stopAll(context, request),
+	},
+	{ method: "POST", path: "/api/session/open", handle: (request) => api.openSession(context, request) },
 	{
 		method: "POST",
 		path: "/api/workspace/close",
@@ -103,10 +136,13 @@ const routes: Route[] = [
 	{ method: "POST", path: "/api/thinking", handle: (request) => api.setThinking(context, request) },
 	{ method: "POST", path: "/api/compact", handle: (request) => api.compact(context, request) },
 	{ method: "POST", path: "/api/session/new", handle: (request) => api.newSession(context, request) },
+	{ method: "POST", path: "/api/session/fork", handle: (request) => api.forkSession(context, request) },
 	{ method: "POST", path: "/api/session/stop", handle: (request) => api.stopSession(context, request) },
 	{ method: "POST", path: "/api/session/rename", handle: (request) => api.renameSession(context, request) },
 	{ method: "POST", path: "/api/session/delete", handle: (request) => api.deleteSession(context, request) },
 	{ method: "POST", path: "/api/extension-ui", handle: (request) => api.extensionUi(context, request) },
+	{ method: "POST", path: "/api/diff", handle: (request) => api.turnDiff(context, request) },
+	{ method: "POST", path: "/api/revert", handle: (request) => api.revertFiles(context, request) },
 ];
 
 const MIME_TYPES: Record<string, string> = {
@@ -135,11 +171,12 @@ function broadcast(frame: BridgeEvent | Record<string, unknown>): void {
 pool.onEvent((session, event) => broadcast({ ...event, workspace: session.cwd, session: session.sessionFile }));
 pool.onBridgeEvent((event) => broadcast(event));
 
-function sendJson(response: ServerResponse, status: number, payload: unknown): void {
+function sendJson(response: ServerResponse, status: number, payload: unknown, headers: Record<string, string> = {}): void {
 	const body = JSON.stringify(payload);
 	response.writeHead(status, {
 		"Content-Type": "application/json; charset=utf-8",
 		"Cache-Control": "no-store",
+		...headers,
 	});
 	response.end(body);
 }
@@ -231,6 +268,50 @@ const server = createServer((request, response) => {
 			}
 		}
 
+		// The login itself, and the health probe `bin/litepi-web` uses, are the only endpoints
+		// a stranger may reach. Everything else needs the cookie.
+		if (url.pathname === "/api/auth/status") {
+			sendJson(response, 200, {
+				required: auth.required,
+				authenticated: isAuthenticated(auth, request.headers),
+			} satisfies AuthState);
+			return;
+		}
+
+		if (url.pathname === "/api/auth" && method === "POST") {
+			const address = request.socket.remoteAddress ?? "unknown";
+			const blockedFor = loginBlocked(address);
+			if (blockedFor > 0) {
+				sendJson(response, 429, { error: `too many attempts; wait ${Math.ceil(blockedFor / 1000)}s` });
+				return;
+			}
+			const body = (await readBody(request).catch(() => ({}))) as Record<string, unknown>;
+			const password = typeof body.password === "string" ? body.password : "";
+			if (!auth.required || !checkPassword(auth, password)) {
+				noteFailure(address);
+				sendJson(response, 401, { error: "password incorrect" });
+				return;
+			}
+			clearFailures(address);
+			sendJson(response, 200, { ok: true }, { "Set-Cookie": sessionCookie(auth) });
+			return;
+		}
+
+		if ((url.pathname === "/api/auth/logout" || url.pathname === "/api/auth/logout-all") && method === "POST") {
+			if (!isAuthenticated(auth, request.headers)) {
+				sendJson(response, 401, { error: "unauthorized" });
+				return;
+			}
+			if (url.pathname === "/api/auth/logout-all") await rotateSecret(auth, stateDir);
+			sendJson(response, 200, { ok: true }, { "Set-Cookie": clearCookie() });
+			return;
+		}
+
+		if (url.pathname.startsWith("/api/") && url.pathname !== "/api/health" && !isAuthenticated(auth, request.headers)) {
+			sendJson(response, 401, { error: "unauthorized: open the console and sign in" });
+			return;
+		}
+
 		if (method === "GET" && url.pathname === "/api/events") {
 			streamEvents(request, response);
 			return;
@@ -241,7 +322,14 @@ const server = createServer((request, response) => {
 			try {
 				const body = method === "POST" ? await readBody(request) : {};
 				const session = sessionFromHeaders(request.headers);
-				const resolved = { cwd: resolveCwd(method, url, body), body, ...(session !== undefined ? { session } : {}) };
+				// A GET's parameters (`?before=30&limit=20`) reach the handler the same way a
+				// POST's body does, so paging needs no second channel.
+				const payload = method === "GET" ? Object.fromEntries(url.searchParams) : body;
+				const resolved = {
+					cwd: resolveCwd(method, url, payload),
+					body: payload,
+					...(session !== undefined ? { session } : {}),
+				};
 				sendJson(response, 200, await route.handle(resolved));
 			} catch (error) {
 				const message = error instanceof Error ? error.message : String(error);
@@ -264,7 +352,7 @@ const server = createServer((request, response) => {
 
 		if (!(await serveStatic(url.pathname, response))) {
 			response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
-			response.end("pi-web: no built UI found. Run `npm run build` or use the Vite dev server.\n");
+			response.end("litepi: no built UI found. Run `npm run build` or use the Vite dev server.\n");
 		}
 	})().catch((error: unknown) => {
 		const message = error instanceof Error ? error.message : String(error);
@@ -285,11 +373,16 @@ process.on("SIGTERM", () => void shutdown());
 
 server.listen(config.port, config.host, () => {
 	process.stdout.write(
-		`pi-web bridge on http://${config.host}:${config.port} · cwd=${config.cwd} · pi=${config.piBin}\n`,
+		`litepi-web bridge on http://${config.host}:${config.port} · cwd=${config.cwd} · pi=${config.piBin}\n`,
 	);
 });
 
-// Start the resumed workspace's process so the first paint and the workspace list agree.
-void pool.open(config.cwd).catch((error: unknown) => {
-	process.stderr.write(`[bridge] cannot open ${config.cwd}: ${String(error)}\n`);
-});
+// Start the resumed workspace's process only when the operator asked for that: opening
+// a console must not spawn an agent nobody requested.
+if (config.startupOpenSession) {
+	void pool.open(config.cwd).catch((error: unknown) => {
+		process.stderr.write(`[bridge] cannot open ${config.cwd}: ${String(error)}\n`);
+	});
+} else {
+	process.stdout.write("[bridge] no pi process started; the console starts one on demand\n");
+}

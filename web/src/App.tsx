@@ -1,18 +1,77 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import styles from "./App.module.css";
+import { BootScreen, LoginPage } from "./features/auth/LoginPage.tsx";
 import { ExtensionPrompt } from "./features/extension/ExtensionPrompt.tsx";
 import { InspectorDrawer } from "./features/inspector/InspectorDrawer.tsx";
+import { AbortHint } from "./features/stream/AbortHint.tsx";
 import { WorkspaceSidebar } from "./features/sidebar/WorkspaceSidebar.tsx";
 import { InferenceStream } from "./features/stream/InferenceStream.tsx";
 import { TopTelemetryBar } from "./features/telemetry/TopTelemetryBar.tsx";
 import { GlobalLeadTipsProvider, PrecisionCursor } from "./primitives/index.ts";
 import { ConsoleProvider, useConsole } from "./state/console-store.tsx";
 
+/** How long the first Esc keeps the console armed. */
+const ESC_ARM_MS = 2000;
+
+/**
+ * True while a dialog or an open menu owns the keyboard: its own Esc handler closes it.
+ * Menus listen on `window` too, and this one is attached first, so the guard has to be
+ * a DOM question rather than `event.defaultPrevented`.
+ */
+function overlayOpen(): boolean {
+	return document.querySelector('[aria-modal="true"], [role="menu"], [role="listbox"]') !== null;
+}
+
 function ConsoleShell() {
 	const { state, setSidebarCollapsed, setInspectorOpen, abortRun, newSession } = useConsole();
 	const searchInputRef = useRef<HTMLInputElement | null>(null);
+	/** Esc is a two-step control: the first press asks, the second one stops. */
+	const [escArmed, setEscArmed] = useState(false);
+	const armedRef = useRef(false);
+	const armTimerRef = useRef<number | null>(null);
+
+	const disarmEsc = () => {
+		armedRef.current = false;
+		setEscArmed(false);
+		if (armTimerRef.current !== null) {
+			window.clearTimeout(armTimerRef.current);
+			armTimerRef.current = null;
+		}
+	};
+
+	/** A session switch makes an armed hint point at a turn that is no longer on screen. */
+	const paintedSession = state.session?.sessionFile ?? null;
 
 	useEffect(() => {
+		disarmEsc();
+	}, [paintedSession]);
+
+	useEffect(() => {
+		const armOrAbort = () => {
+			if (armedRef.current) {
+				// Second press inside the window: this is the deliberate one.
+				disarmEsc();
+				void abortRun();
+				return;
+			}
+			armedRef.current = true;
+			setEscArmed(true);
+			armTimerRef.current = window.setTimeout(() => {
+				armedRef.current = false;
+				setEscArmed(false);
+				armTimerRef.current = null;
+			}, ESC_ARM_MS);
+		};
+
+		const onEscape = () => {
+			if (state.running || state.session?.isCompacting === true) {
+				if (state.extensions.length > 0) return;
+				armOrAbort();
+				return;
+			}
+			disarmEsc();
+		};
+
 		const onKeyDown = (event: KeyboardEvent) => {
 			const mod = event.metaKey || event.ctrlKey;
 			if (mod && event.key.toLowerCase() === "b") {
@@ -24,18 +83,18 @@ function ConsoleShell() {
 			} else if (mod && event.key.toLowerCase() === "n") {
 				// New session lives here and in the sidebar, never on the composer's + button.
 				event.preventDefault();
+				disarmEsc();
 				void newSession();
 			} else if (mod && event.key.toLowerCase() === "k") {
 				event.preventDefault();
 				setSidebarCollapsed(false);
 				window.setTimeout(() => searchInputRef.current?.focus(), 60);
-			} else if (
-				event.key === "Escape" &&
-				(state.running || state.session?.isCompacting === true) &&
-				state.extensions.length === 0 &&
-				!event.defaultPrevented
-			) {
-				void abortRun();
+			} else if (event.key === "Escape") {
+				// A completion list, a menu or a dialog closes on the first Esc and says so by
+				// consuming the key; only a bare transcript Esc can reach the turn.
+				if (event.defaultPrevented || overlayOpen()) return;
+				event.preventDefault();
+				onEscape();
 			}
 		};
 		window.addEventListener("keydown", onKeyDown);
@@ -51,6 +110,11 @@ function ConsoleShell() {
 		state.sidebarCollapsed,
 	]);
 
+	// Nothing is painted until the bridge says whether it wants a password: a console drawn
+	// first would fire every call into a 401 and only then be replaced by the login page.
+	if (!state.authKnown) return <BootScreen />;
+	if (state.auth.required && !state.auth.authenticated) return <LoginPage />;
+
 	return (
 		<div className={styles.shell}>
 			<WorkspaceSidebar searchInputRef={searchInputRef} />
@@ -60,6 +124,7 @@ function ConsoleShell() {
 			</div>
 			<InspectorDrawer />
 			<ExtensionPrompt />
+			<AbortHint open={escArmed} compacting={state.session?.isCompacting === true} />
 			<PrecisionCursor enabled={state.precisionCursor} />
 		</div>
 	);

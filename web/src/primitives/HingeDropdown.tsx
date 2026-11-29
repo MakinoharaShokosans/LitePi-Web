@@ -9,6 +9,41 @@ export interface HingeOption<T extends string> {
   meta?: string;
 }
 
+/** Room a menu needs before a side of the trigger counts as usable. */
+const MIN_USABLE = 180;
+/** A menu taller than this scrolls even on a tall screen; 31 models should not fill it. */
+const MAX_MENU = 420;
+/** Air between the menu and the window edge, and between the menu and its trigger. */
+const VIEWPORT_EDGE = 8;
+const TRIGGER_GAP = 6;
+
+export interface MenuBox {
+  /** Open upward from the trigger instead of downward. */
+  up: boolean;
+  /** Height cap, so a long list scrolls instead of running off the screen. */
+  maxHeight: number;
+}
+
+/**
+ * Where a menu can open without leaving the window.
+ *
+ * The requested side wins when it can show a usable part of the list; otherwise the roomier
+ * side wins. A thirty-model list dropping up from a composer at the bottom of the screen
+ * would otherwise start a third of a screen above the top edge, where the first models are
+ * unreachable.
+ */
+export function menuBoxFor(
+  trigger: { top: number; bottom: number },
+  viewportHeight: number,
+  preferUp: boolean,
+): MenuBox {
+  const above = Math.max(0, trigger.top - TRIGGER_GAP - VIEWPORT_EDGE);
+  const below = Math.max(0, viewportHeight - trigger.bottom - TRIGGER_GAP - VIEWPORT_EDGE);
+  const up = preferUp ? above >= MIN_USABLE || above > below : !(below >= MIN_USABLE || below > above);
+  const room = up ? above : below;
+  return { up, maxHeight: Math.max(MIN_USABLE, Math.min(room, MAX_MENU)) };
+}
+
 export interface HingeDropdownProps<T extends string> {
   value: T;
   options: readonly HingeOption<T>[];
@@ -37,11 +72,48 @@ export function HingeDropdown<T extends string>({
 }: HingeDropdownProps<T>) {
   const [open, setOpen] = useState(false);
   const [focusIdx, setFocusIdx] = useState(0);
+  const [box, setBox] = useState<MenuBox>({ up: dropUp, maxHeight: MAX_MENU });
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
   const tipProps = useLeadTip(tipLabel);
   const hideTip = useLeadTipHide();
 
   const selected = options.find((o) => o.value === value) ?? options[0];
+  // A menu with nothing in it is not a menu: it would open as a sliver and say "no options"
+  // by being blank. The caller decides what to show instead; the trigger stops opening.
+  const inert = disabled || options.length === 0;
+
+  /** Measures the trigger again, so a resize or a flapped mobile keyboard cannot strand it. */
+  const placeMenu = () => {
+    const trigger = triggerRef.current;
+    if (trigger === null) return;
+    setBox(menuBoxFor(trigger.getBoundingClientRect(), window.innerHeight, dropUp));
+  };
+
+  const openMenu = () => {
+    placeMenu();
+    setFocusIdx(
+      Math.max(
+        0,
+        options.findIndex((o) => o.value === value),
+      ),
+    );
+    setOpen(true);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onResize = () => placeMenu();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [open]);
+
+  // Arrow keys move the highlight through a list taller than the menu: follow it.
+  useEffect(() => {
+    if (!open) return;
+    menuRef.current?.querySelector('[data-focused="true"]')?.scrollIntoView({ block: "nearest" });
+  }, [open, focusIdx]);
 
   useEffect(() => {
     if (!open) return;
@@ -55,16 +127,11 @@ export function HingeDropdown<T extends string>({
   }, [open]);
 
   const handleKeyDown = (e: KeyboardEvent<HTMLElement>) => {
-    if (disabled) return;
+    if (inert) return;
     if (!open) {
       if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") {
         e.preventDefault();
-        const idx = Math.max(
-          0,
-          options.findIndex((o) => o.value === value),
-        );
-        setFocusIdx(idx);
-        setOpen(true);
+        openMenu();
       }
       return;
     }
@@ -92,22 +159,24 @@ export function HingeDropdown<T extends string>({
     <div ref={rootRef} className={className ? `${styles.root} ${className}` : styles.root}>
       <button
         type="button"
+        ref={triggerRef}
         {...(id === undefined ? {} : { id })}
         className={styles.trigger}
         data-open={open ? "true" : "false"}
-        aria-haspopup="listbox"
+        data-inert={inert ? "true" : "false"}
+        aria-haspopup={inert ? undefined : "listbox"}
         aria-expanded={open}
-        disabled={disabled}
+        disabled={inert}
         onKeyDown={handleKeyDown}
         onClick={() => {
-          const idx = Math.max(
-            0,
-            options.findIndex((o) => o.value === value),
-          );
-          setFocusIdx(idx);
+          if (inert) return;
           // An open menu must not share the screen with its own hover tooltip.
           hideTip();
-          setOpen((v) => !v);
+          if (open) {
+            setOpen(false);
+            return;
+          }
+          openMenu();
         }}
         {...(open ? { "aria-label": tipProps["aria-label"] } : tipProps)}
       >
@@ -116,14 +185,16 @@ export function HingeDropdown<T extends string>({
         <SvgIcon name="chevron" size={12} rotated={open} />
       </button>
 
-      {open ? (
+      {open && !inert ? (
         <div
+          ref={menuRef}
           role="listbox"
           tabIndex={-1}
           onKeyDown={handleKeyDown}
           className={styles.menu}
+          style={{ maxHeight: `${box.maxHeight}px` }}
           data-align={align}
-          data-drop-up={dropUp ? "true" : "false"}
+          data-drop-up={box.up ? "true" : "false"}
         >
           {options.map((opt, idx) => (
             <button

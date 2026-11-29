@@ -86,6 +86,15 @@ export class PiProcess {
 
 		child.on("exit", (code, signal) => {
 			this.child = null;
+			// A process that dies on its own is a bug worth seeing: without this line the only
+			// trace is a session that quietly falls back to "stopped". A stop the bridge asked
+			// for is not one of those.
+			const asked = signal === "SIGTERM" || signal === "SIGKILL";
+			if (!asked && (code !== 0 || signal !== null)) {
+				process.stderr.write(
+					`[bridge] pi exited (code=${code ?? "null"} signal=${signal ?? "null"}): ${this.stderr() || "no stderr"}\n`,
+				);
+			}
 			this.failAll(
 				new Error(`pi process exited (code=${code ?? "null"} signal=${signal ?? "null"}): ${this.stderr()}`),
 			);
@@ -122,6 +131,10 @@ export class PiProcess {
 
 		const message = parsed as PiEvent;
 		if (message.type === "response") {
+			// SAFETY: the RPC protocol carries no schema for a reply's payload — it is whatever
+			// the command handler produced — so `pi.send<T>` is a promise the caller makes, not
+			// something checkable here. Only `id`, `type` and `error` are read before handing the
+			// payload back to the caller that named its shape.
 			const response = message as unknown as PiResponse;
 			if (response.id !== undefined) {
 				const pending = this.pending.get(response.id);

@@ -5,9 +5,12 @@
 
 import type { ConsoleApi, PromptOptions } from "./client.ts";
 import type {
+	AuthState,
 	BootstrapPayload,
+	DiffPayload,
 	ExtensionResponse,
 	FileEntry,
+	MessagePage,
 	ModelChoice,
 	PiAssistantMessage,
 	PiEvent,
@@ -126,7 +129,7 @@ function scriptedToolCall(): ToolCallView {
 	return {
 		id: "call_demo_bash_2",
 		name: "bash",
-		summary: "ls apps/pi-web && wc -l apps/pi-web/server/*.ts",
+		summary: "ls apps/litepi-web && wc -l apps/litepi-web/server/*.ts",
 		argumentsText: "",
 		output: "",
 		status: "preparing",
@@ -134,8 +137,8 @@ function scriptedToolCall(): ToolCallView {
 }
 
 function sessionPaths(): string[] {	return [
-		"/home/dev/.pi/agent/sessions/--home-dev-pi-web--/2026-11-17T09-12-00_3f9c1a2b.jsonl",
-		"/home/dev/.pi/agent/sessions/--home-dev-pi-web--/2026-11-16T18-40-11_77ab90cd.jsonl",
+		"/home/dev/.pi/agent/sessions/--home-dev-litepi--/2026-11-17T09-12-00_3f9c1a2b.jsonl",
+		"/home/dev/.pi/agent/sessions/--home-dev-litepi--/2026-11-16T18-40-11_77ab90cd.jsonl",
 		"/home/dev/.pi/agent/sessions/--home-dev-chord--/2026-11-15T11-02-47_1de4f0aa.jsonl",
 	];
 }
@@ -144,14 +147,14 @@ function projects(messages: PiMessage[]): ProjectSessions[] {
 	const [first, second, third] = sessionPaths();
 	return [
 		{
-			cwd: "/home/dev/pi-web",
-			name: "pi-web",
+			cwd: "/home/dev/litepi-web",
+			name: "litepi-web",
 			exists: true,
 			sessions: [
 				{
 					path: first ?? "",
 					id: "3f9c1a2b",
-					cwd: "/home/dev/pi-web",
+					cwd: "/home/dev/litepi-web",
 					name: "Web 控制台接入",
 					preview: "把 pi 的 RPC 客户端接一个 Web 控制台",
 					messageCount: messages.length,
@@ -160,7 +163,7 @@ function projects(messages: PiMessage[]): ProjectSessions[] {
 				{
 					path: second ?? "",
 					id: "77ab90cd",
-					cwd: "/home/dev/pi-web",
+					cwd: "/home/dev/litepi-web",
 					preview: "修一下 thinking 级别切换的持久化",
 					messageCount: 14,
 					updatedAt: new Date(Date.now() - 1000 * 60 * 60 * 14).toISOString(),
@@ -228,31 +231,31 @@ function statsFor(messages: PiMessage[]): SessionStats {
 
 const DEMO_DIRS = [
 	"apps",
-	"apps/pi-web",
-	"apps/pi-web/server",
-	"apps/pi-web/shared",
-	"apps/pi-web/web",
-	"apps/pi-web/web/src",
-	"apps/pi-web/web/src/api",
-	"apps/pi-web/web/src/features",
-	"apps/pi-web/web/src/state",
+	"apps/litepi-web",
+	"apps/litepi-web/server",
+	"apps/litepi-web/shared",
+	"apps/litepi-web/web",
+	"apps/litepi-web/web/src",
+	"apps/litepi-web/web/src/api",
+	"apps/litepi-web/web/src/features",
+	"apps/litepi-web/web/src/state",
 ];
 
 const DEMO_TEXTS = [
-	"apps/pi-web/README.md",
-	"apps/pi-web/package.json",
-	"apps/pi-web/server/config.ts",
-	"apps/pi-web/server/files.ts",
-	"apps/pi-web/server/main.ts",
-	"apps/pi-web/server/pi-process.ts",
-	"apps/pi-web/server/routes.ts",
-	"apps/pi-web/server/sessions.ts",
-	"apps/pi-web/server/session-pool.ts",
-	"apps/pi-web/shared/types.ts",
-	"apps/pi-web/web/index.html",
-	"apps/pi-web/web/src/App.tsx",
-	"apps/pi-web/web/src/api/client.ts",
-	"apps/pi-web/web/src/state/console-store.tsx",
+	"apps/litepi-web/README.md",
+	"apps/litepi-web/package.json",
+	"apps/litepi-web/server/config.ts",
+	"apps/litepi-web/server/files.ts",
+	"apps/litepi-web/server/main.ts",
+	"apps/litepi-web/server/pi-process.ts",
+	"apps/litepi-web/server/routes.ts",
+	"apps/litepi-web/server/sessions.ts",
+	"apps/litepi-web/server/session-pool.ts",
+	"apps/litepi-web/shared/types.ts",
+	"apps/litepi-web/web/index.html",
+	"apps/litepi-web/web/src/App.tsx",
+	"apps/litepi-web/web/src/api/client.ts",
+	"apps/litepi-web/web/src/state/console-store.tsx",
 ];
 
 const DEMO_FILES: FileEntry[] = [
@@ -269,10 +272,10 @@ export class MockClient implements ConsoleApi {
 	private thinking: ThinkingLevel = "medium";
 	private running = false;
 	private sessionName = "Web 控制台接入";
-	private cwd = "/home/dev/pi-web";
+	private cwd = "/home/dev/litepi-web";
 	private session: string | null = null;
 	private openWorkspaces: WorkspaceInfo[] = [
-		{ cwd: "/home/dev/pi-web", name: "pi-web", busy: false, running: true, sessions: [] },
+		{ cwd: "/home/dev/litepi-web", name: "litepi-web", busy: false, running: true, sessions: [] },
 		{ cwd: "/home/dev/chord", name: "chord", busy: false, running: false, sessions: [] },
 	];
 
@@ -315,6 +318,69 @@ export class MockClient implements ConsoleApi {
 		return Promise.resolve(this.openWorkspaces);
 	}
 
+	/** The demo never asks for a password: there is no bridge to protect. */
+	auth(): Promise<AuthState> {
+		return Promise.resolve({ required: false, authenticated: true });
+	}
+
+	login(_password: string): Promise<void> {
+		return Promise.resolve();
+	}
+
+	logout(): Promise<void> {
+		return Promise.resolve();
+	}
+
+	registerWorkspace(path: string): Promise<WorkspaceInfo[]> {
+		const name = path.split("/").filter(Boolean).at(-1) ?? path;
+		this.openWorkspaces = [
+			...this.openWorkspaces.filter((workspace) => workspace.cwd !== path),
+			{ cwd: path, name, busy: false, running: false, sessions: [] },
+		];
+		return Promise.resolve(this.openWorkspaces);
+	}
+
+	deleteWorkspace(cwd: string): Promise<{ workspaces: WorkspaceInfo[]; projects: ProjectSessions[] }> {
+		this.openWorkspaces = this.openWorkspaces.filter((workspace) => workspace.cwd !== cwd);
+		const remaining = projects(this.messages).filter((project) => project.cwd !== cwd);
+		return Promise.resolve({ workspaces: this.openWorkspaces, projects: remaining });
+	}
+
+	openSession(cwd: string, path: string): Promise<BootstrapPayload> {
+		this.cwd = cwd;
+		this.session = path;
+		return this.bootstrap();
+	}
+
+	stopAll(): Promise<WorkspaceInfo[]> {
+		this.openWorkspaces = this.openWorkspaces.map((workspace) => ({ ...workspace, running: false, busy: false, sessions: [] }));
+		this.stopTimers();
+		this.running = false;
+		return Promise.resolve(this.openWorkspaces);
+	}
+
+	messagePage(_before: number, _limit: number): Promise<MessagePage> {
+		// The demo transcript is short enough to arrive in one page.
+		return Promise.resolve({ messages: [], compactions: [], hasMore: false, oldestOffset: 0 });
+	}
+
+	diff(paths: string[]): Promise<DiffPayload> {
+		return Promise.resolve({
+			git: true,
+			files: paths.map((path) => ({
+				path,
+				diff: `--- a/${path}\n+++ b/${path}\n@@ -1,2 +1,3 @@\n const before = 1;\n+const added = 2;\n const after = 3;\n`,
+				insertions: 1,
+				deletions: 0,
+				revertable: true,
+			})),
+		});
+	}
+
+	revert(_paths: string[]): Promise<void> {
+		return Promise.resolve();
+	}
+
 	files(): Promise<{ files: FileEntry[]; truncated: boolean }> {
 		return Promise.resolve({ files: DEMO_FILES, truncated: false });
 	}
@@ -325,6 +391,7 @@ export class MockClient implements ConsoleApi {
 			project: { cwd: this.cwd, name: this.cwd.split("/").filter(Boolean).at(-1) ?? this.cwd },
 			workspaces: this.openWorkspaces,
 			projects: projectsList,
+			process: "running",
 			state: {
 				sessionId: "3f9c1a2b",
 				sessionFile: this.session ?? sessionPaths()[0],
@@ -373,6 +440,11 @@ export class MockClient implements ConsoleApi {
 		this.messages = [];
 		this.running = false;
 		return this.bootstrap();
+	}
+
+	/** The demo has one conversation, so a fork can only report that it is not available. */
+	async forkSession(_offset: number): Promise<BootstrapPayload> {
+		throw new Error("演示模式不能分叉会话");
 	}
 
 	renameSession(path: string, name: string): Promise<ProjectSessions[]> {
@@ -587,7 +659,7 @@ export class MockClient implements ConsoleApi {
 				type: "tool_execution_start",
 				toolCallId: tool.id,
 				toolName: tool.name,
-				args: { command: "ls apps/pi-web && wc -l apps/pi-web/server/*.ts" },
+				args: { command: "ls apps/litepi-web && wc -l apps/litepi-web/server/*.ts" },
 			});
 		});
 		steps.push(() => {
@@ -595,7 +667,7 @@ export class MockClient implements ConsoleApi {
 				type: "tool_execution_update",
 				toolCallId: tool.id,
 				toolName: tool.name,
-				partialResult: "apps/pi-web\n  server/main.ts\n  server/pi-rpc.ts",
+				partialResult: "apps/litepi-web\n  server/main.ts\n  server/pi-rpc.ts",
 			});
 		});
 		steps.push(() => {
@@ -607,7 +679,7 @@ export class MockClient implements ConsoleApi {
 					content: [
 						{
 							type: "text",
-							text: "apps/pi-web\n  server/main.ts\n  server/pi-rpc.ts\n  server/sessions.ts\n  612 total",
+							text: "apps/litepi-web\n  server/main.ts\n  server/pi-rpc.ts\n  server/sessions.ts\n  612 total",
 						},
 					],
 				} as unknown,
@@ -641,7 +713,7 @@ export class MockClient implements ConsoleApi {
 				role: "assistant",
 				content: [
 					{ type: "thinking", thinking: thinkingText },
-					{ type: "toolCall", id: tool.id, name: tool.name, arguments: { command: "ls apps/pi-web" } },
+					{ type: "toolCall", id: tool.id, name: tool.name, arguments: { command: "ls apps/litepi-web" } },
 					{ type: "text", text: answer },
 				],
 				usage: USAGE,

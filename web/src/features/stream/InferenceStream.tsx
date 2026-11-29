@@ -1,10 +1,18 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { TimelineEntry, ToolCallView, Turn } from "../../api/types.ts";
 import type { ThinkingDisplayMode } from "../../state/console-store.tsx";
-import { EngineeringScrollbar, HingeDropdown, type HingeOption, SvgIcon, useLeadTip } from "../../primitives/index.ts";
+import {
+	BlueprintConfirmModal,
+	EngineeringScrollbar,
+	HingeDropdown,
+	type HingeOption,
+	SvgIcon,
+	useLeadTip,
+} from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
 import { isReadOnlyTool } from "../../state/tool-view.ts";
-import { EmptySurveyCanvas } from "./EmptySurveyCanvas.tsx";
+import { DiffModal } from "./DiffModal.tsx";
+import { EmptyTranscript } from "./EmptyTranscript.tsx";
 import { EngineeringComposer } from "./EngineeringComposer.tsx";
 import { ErrorCard } from "./ErrorCard.tsx";
 import styles from "./InferenceStream.module.css";
@@ -241,9 +249,11 @@ export interface TurnBlockProps {
 	turn: Turn;
 	now: number;
 	running: boolean;
-	onEditPrompt: (text: string) => void;
+	onFork: (turn: Turn) => void;
 	onResend: (text: string) => void;
 	onSwitchModel: () => void;
+	onShowDiff: (path: string) => void;
+	onRevert: (path: string) => void;
 }
 
 /**
@@ -251,7 +261,16 @@ export interface TurnBlockProps {
  * changed, so streaming into the last one leaves the fifty above it untouched.
  */
 const TurnBlock = memo(
-	function TurnBlock({ turn, now, running, onEditPrompt, onResend, onSwitchModel }: TurnBlockProps) {
+	function TurnBlock({
+		turn,
+		now,
+		running,
+		onFork,
+		onResend,
+		onSwitchModel,
+		onShowDiff,
+		onRevert,
+	}: TurnBlockProps) {
 		const streaming = turn.status === "streaming";
 		const rows = useMemo(() => toRows(turn.entries), [turn.entries]);
 		const elapsedLabel = formatTurnElapsed(turn, now);
@@ -295,8 +314,10 @@ const TurnBlock = memo(
 
 				<TurnActions
 					turn={turn}
-					onEditPrompt={onEditPrompt}
+					onFork={() => onFork(turn)}
 					onResend={() => onResend(turn.userPrompt)}
+					onViewDiff={onShowDiff}
+					onRevert={onRevert}
 				/>
 			</section>
 		);
@@ -308,7 +329,7 @@ const TurnBlock = memo(
 );
 
 export function InferenceStream() {
-	const { state, setThinkingDisplay, setDraft, resend } = useConsole();
+	const { state, setThinkingDisplay, forkAt, resend, revert, loadOlder } = useConsole();
 	const viewTip = useLeadTip("思考过程怎么显示");
 	const scrollVpRef = useRef<HTMLDivElement | null>(null);
 	const turnRefs = useRef<Map<string, HTMLElement>>(new Map());
@@ -317,7 +338,16 @@ export function InferenceStream() {
 	const [activeTurnId, setActiveTurnId] = useState<string | null>(null);
 	const [hoveredTurnId, setHoveredTurnId] = useState<string | null>(null);
 	const [now, setNow] = useState(() => Date.now());
+	/** 再问一次 appends the same question to the same conversation, so it asks first. */
+	const [resendTarget, setResendTarget] = useState<string | null>(null);
+	/** 编辑重发 forks the conversation, so it names the turn it cuts at before doing it. */
+	const [forkTarget, setForkTarget] = useState<Turn | null>(null);
+	const [diffPath, setDiffPath] = useState<string | null>(null);
+	const [revertTarget, setRevertTarget] = useState<string | null>(null);
 
+	// A draft is a conversation that does not exist yet: the painted session's turns stay
+	// in the console state, but showing them next to "新会话 · 未开始" would be a lie.
+	const draft = state.draftSession !== null;
 	const turns = state.turns;
 	const sessionFile = state.session?.sessionFile ?? null;
 	const lastTurn = turns.at(-1);
@@ -403,30 +433,31 @@ export function InferenceStream() {
 	const windowed = useMemo(() => nodeWindow(turns, activeTurnId), [activeTurnId, turns]);
 	const effectiveActiveId = activeTurnId ?? turns.at(-1)?.id ?? null;
 
-	const editPrompt = useCallback(
-		(text: string) => {
-			setDraft(text);
-			document.getElementById("pi-web-composer")?.focus();
-		},
-		[setDraft],
-	);
+	/** A fork is a new conversation: the console names the turn it cuts at before it cuts. */
+	const askFork = useCallback((turn: Turn) => setForkTarget(turn), []);
 
-	const resendPrompt = useCallback(
-		(text: string) => {
-			void resend(text);
-		},
-		[resend],
-	);
+	const resendPrompt = useCallback((text: string) => setResendTarget(text), []);
+
+	const showDiff = useCallback((path: string) => setDiffPath(path), []);
+	const askRevert = useCallback((path: string) => setRevertTarget(path), []);
 
 	/** The error card's "换个模型重试" opens the picker the composer owns. */
 	const openModelPicker = useCallback(() => {
-		document.getElementById("pi-web-model-trigger")?.click();
+		document.getElementById("litepi-model-trigger")?.click();
 	}, []);
+
+	const title = state.session?.sessionName ?? (turns.length > 0 ? "当前会话" : "新会话");
 
 	return (
 		<main className={styles.container}>
 			<div className={styles.streamArea}>
-				{turns.length > 0 ? (
+				{state.stopFeedback === null ? null : (
+					<div className={styles.stopBar} role="status">
+						<span className={styles.stopTag}>STOPPED</span>
+						<span className={styles.stopText}>{state.stopFeedback}</span>
+					</div>
+				)}
+				{turns.length > 0 && !draft ? (
 					<div className={styles.viewBar}>
 						<span className={styles.viewLabel} {...viewTip}>
 							思考
@@ -440,12 +471,25 @@ export function InferenceStream() {
 						/>
 					</div>
 				) : null}
-				{turns.length === 0 ? (
-					<EmptySurveyCanvas projectName={state.project?.name ?? "pi"} />
+				{turns.length === 0 || draft ? (
+					<EmptyTranscript />
 				) : (
 					<div className={styles.scrollHost}>
 						<EngineeringScrollbar viewportRef={scrollVpRef}>
 							<div className={styles.turnList}>
+								{/* Older turns are read from the session file, so this works with no process. */}
+								{state.hasMore ? (
+									<button
+										type="button"
+										className={styles.loadOlder}
+										disabled={state.loadingOlder}
+										onClick={() => void loadOlder()}
+									>
+										{state.loadingOlder ? "载入中…" : "载入更早的回合"}
+									</button>
+								) : state.oldestOffset > 0 ? (
+									<span className={styles.loadOlderDone}>没有更早的回合了</span>
+								) : null}
 								{turns.map((turn) => (
 									<div
 										key={turn.id}
@@ -458,9 +502,11 @@ export function InferenceStream() {
 											turn={turn}
 											now={now}
 											running={state.running}
-											onEditPrompt={editPrompt}
+											onFork={askFork}
 											onResend={resendPrompt}
 											onSwitchModel={openModelPicker}
+											onShowDiff={showDiff}
+											onRevert={askRevert}
 										/>
 									</div>
 								))}
@@ -523,6 +569,52 @@ export function InferenceStream() {
 			</div>
 
 			<EngineeringComposer />
+
+			{/* 再问一次 and the error card's 重试 do the same thing: append the same question. */}
+			<BlueprintConfirmModal
+				open={resendTarget !== null}
+				title="再问一次"
+				message={`会在对话末尾追加同一条问题，旧回答仍在上下文里，${title} 会多一轮。`}
+				targetDetail={resendTarget === null ? undefined : resendTarget.slice(0, 160)}
+				confirmLabel="再问一次"
+				onCancel={() => setResendTarget(null)}
+				onConfirm={() => {
+					const text = resendTarget;
+					setResendTarget(null);
+					if (text !== null) void resend(text);
+				}}
+			/>
+
+			{/* 编辑重发 is a real fork (#10), so the console says what it cuts before it cuts. */}
+			<BlueprintConfirmModal
+				open={forkTarget !== null}
+				title="从这一轮分叉"
+				message="新会话会保留到这一轮之前的历史，本轮提问回到输入框等你改写。原会话完整保留并标记为 (已分叉)，两边可以分别继续。"
+				targetDetail={forkTarget?.userPrompt.slice(0, 160)}
+				confirmLabel="分叉"
+				onCancel={() => setForkTarget(null)}
+				onConfirm={() => {
+					const turn = forkTarget;
+					setForkTarget(null);
+					if (turn !== null) void forkAt(turn).catch(() => undefined);
+				}}
+			/>
+
+			<BlueprintConfirmModal
+				open={revertTarget !== null}
+				title="还原文件确认"
+				message="按 git 工作区（没有 git 时按回合开始时的快照）把这个文件写回改动之前。本轮的其它文件不受影响，这个操作不可撤销。"
+				targetDetail={revertTarget ?? undefined}
+				confirmLabel="还原"
+				onCancel={() => setRevertTarget(null)}
+				onConfirm={() => {
+					const path = revertTarget;
+					setRevertTarget(null);
+					if (path !== null) void revert([path]);
+				}}
+			/>
+
+			<DiffModal path={diffPath} onClose={() => setDiffPath(null)} />
 		</main>
 	);
 }

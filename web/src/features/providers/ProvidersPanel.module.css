@@ -448,9 +448,14 @@
   margin-left: auto;
 }
 
+/* Three outcomes, three colours: reachable with models, reachable but empty, unreachable. */
 .probe {
-  padding: 5px 9px;
-  border: 1px solid var(--line-hairline);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  padding: 6px 9px;
+  border: 1px dashed var(--line-mid);
   border-radius: var(--radius-micro);
   background: var(--bg-recessed);
   font-family: var(--font-mono);
@@ -459,14 +464,98 @@
   word-break: break-word;
 }
 
-.probe[data-ok="true"] {
-  border-color: var(--line-mid);
+.probeHeadline {
+  font-weight: 600;
   color: var(--ink-secondary);
 }
 
-.probe[data-ok="false"] {
+.probe[data-level="reachable"] {
+  border-style: solid;
+  border-color: var(--ansi-green);
+}
+
+.probe[data-level="reachable"] .probeHeadline {
+  color: var(--ansi-green);
+}
+
+.probe[data-level="unreachable"] {
+  border-style: solid;
   border-color: var(--state-danger, #b42318);
+}
+
+.probe[data-level="unreachable"] .probeHeadline {
   color: var(--state-danger, #b42318);
+}
+
+.probeDetail {
+  min-width: 0;
+  flex: 1;
+}
+
+.probeMs {
+  flex-shrink: 0;
+  color: var(--ink-faint);
+}
+
+/* The line that keeps 可达 from being read as 可用. */
+.probeNote {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--ink-hint);
+}
+
+/* 配置待生效: always the first row, so closing the panel never hides it. */
+.staleBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 6px 9px;
+  border: 1px solid var(--state-warn);
+  border-radius: var(--radius-micro);
+  background: color-mix(in srgb, var(--state-warn) 10%, transparent);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-primary);
+}
+
+.staleTag {
+  flex-shrink: 0;
+  padding: 1px 5px;
+  background: var(--state-warn);
+  color: var(--ink-inverse);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+}
+
+.staleText {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink-secondary);
+}
+
+.staleAction {
+  flex-shrink: 0;
+  height: 22px;
+  padding: 0 9px;
+  border: 1px solid var(--ink-primary);
+  border-radius: var(--radius-micro);
+  background: transparent;
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.staleAction:hover:not(:disabled) {
+  background: var(--ink-primary);
+  color: var(--ink-inverse);
+}
+
+.staleAction:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .files {
