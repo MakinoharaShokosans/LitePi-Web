@@ -1,14 +1,31 @@
+# Dependencies and builds
 node_modules/
 dist/
 .vite/
 coverage/
-*.log
-.DS_Store
-.vscode/
-.idea/
 *.tsbuildinfo
+.pnpm-store/
+.cache/
+test-results/
+playwright-report/
+
+# Secrets: the config file the bridge reads at startup can hold the password
+litepi.config.json
+litepi.config.*.json
+!litepi.config.example.json
+*.local.json
 .env
 .env.*
 !.env.example
-*.local.json
-litepi.config.json
+
+# Logs and editor/OS noise
+*.log
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.orig
+*.rej
