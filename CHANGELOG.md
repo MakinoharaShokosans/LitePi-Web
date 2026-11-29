@@ -40,7 +40,7 @@ All notable changes are listed here. The format follows
   letter. Nothing is joined in the browser, so a `C:\Projects` row cannot arrive as
   `/Projects`. `GET /api/fs` backs it, returns directories only, never file contents, and
   caps a listing at 2000 entries.
-- **The 40-field `settings.json` editor is gone.** The rail has six subjects left; the only
+- **The 40-field `settings.json` editor is gone.** The rail has seven subjects left; the only
   thing the console writes into `settings.json` is the default model (provider, model,
   thinking level), from API 端点. The table that drove the editor now holds those three
   leaves, and every key it does not list stays exactly as found.
