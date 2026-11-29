@@ -22,8 +22,13 @@ import type {
 	ProjectSessions,
 	ProviderInput,
 	ProviderProbe,
+	McpServerView,
+	ProjectConfigSnapshot,
 	ProviderSnapshot,
+	QueueMode,
+	SettingScope,
 	SessionState,
+	SettingsSnapshot,
 	SessionStats,
 	ThinkingLevel,
 	WorkspaceInfo,
@@ -40,6 +45,9 @@ interface RawSessionEntry {
 import { inlineFile, listFiles, type InlinedFile } from "./files.ts";
 import { diffFiles, restoreFiles } from "./diff.ts";
 import { HttpError } from "./http-error.ts";
+import { readMcpServers } from "./mcp.ts";
+import { readAgentFiles, readProjectFiles, readProjectText, readTrust } from "./project-files.ts";
+import { readSettings, writeSettingsPatch } from "./settings.ts";
 import {
 	describeProviders,
 	probeProvider,
@@ -85,6 +93,8 @@ interface RawSessionState {
 	isStreaming: boolean;
 	isCompacting: boolean;
 	autoCompactionEnabled: boolean;
+	steeringMode?: QueueMode;
+	followUpMode?: QueueMode;
 	messageCount: number;
 	pendingMessageCount: number;
 }
@@ -189,6 +199,8 @@ function toSessionState(state: RawSessionState): SessionState {
 		isStreaming: state.isStreaming,
 		isCompacting: state.isCompacting,
 		autoCompactionEnabled: state.autoCompactionEnabled,
+		...(state.steeringMode !== undefined ? { steeringMode: state.steeringMode } : {}),
+		...(state.followUpMode !== undefined ? { followUpMode: state.followUpMode } : {}),
 		messageCount: state.messageCount,
 		pendingMessageCount: state.pendingMessageCount,
 	};
@@ -523,6 +535,58 @@ export async function compact(context: BridgeContext, request: BridgeRequest): P
 	const entry = await context.pool.open(request.cwd, request.session);
 	await entry.pi.send({ type: "compact" });
 	return { ok: true };
+}
+
+/**
+ * The runtime switches: each one changes this process only, and none of them is written to
+ * `settings.json`. The settings dialog keeps that distinction visible rather than saving
+ * them, because the same knob has a file-backed twin that only a restart applies.
+ */
+async function runtimeSwitch(
+	context: BridgeContext,
+	request: BridgeRequest,
+	message: Record<string, unknown>,
+): Promise<{ ok: true }> {
+	const entry = await context.pool.open(request.cwd, request.session);
+	await entry.pi.send(message);
+	return { ok: true };
+}
+
+function requireBoolean(value: unknown, name: string): boolean {
+	if (typeof value !== "boolean") throw HttpError.badRequest(`${name} must be a boolean`);
+	return value;
+}
+
+function requireQueueMode(value: unknown, name: string): QueueMode {
+	if (value !== "all" && value !== "one-at-a-time") {
+		throw HttpError.badRequest(`${name} must be "all" or "one-at-a-time"`);
+	}
+	return value;
+}
+
+export async function setAutoCompaction(context: BridgeContext, request: BridgeRequest): Promise<{ ok: true }> {
+	const enabled = requireBoolean(request.body.enabled, "enabled");
+	return runtimeSwitch(context, request, { type: "set_auto_compaction", enabled });
+}
+
+export async function setAutoRetry(context: BridgeContext, request: BridgeRequest): Promise<{ ok: true }> {
+	const enabled = requireBoolean(request.body.enabled, "enabled");
+	return runtimeSwitch(context, request, { type: "set_auto_retry", enabled });
+}
+
+/** Cancels the retry pi is waiting on; a no-op when it is not retrying. */
+export async function abortRetry(context: BridgeContext, request: BridgeRequest): Promise<{ ok: true }> {
+	return runtimeSwitch(context, request, { type: "abort_retry" });
+}
+
+export async function setSteeringMode(context: BridgeContext, request: BridgeRequest): Promise<{ ok: true }> {
+	const mode = requireQueueMode(request.body.mode, "mode");
+	return runtimeSwitch(context, request, { type: "set_steering_mode", mode });
+}
+
+export async function setFollowUpMode(context: BridgeContext, request: BridgeRequest): Promise<{ ok: true }> {
+	const mode = requireQueueMode(request.body.mode, "mode");
+	return runtimeSwitch(context, request, { type: "set_follow_up_mode", mode });
 }
 
 export async function sessionState(
@@ -921,4 +985,88 @@ export async function revertFiles(
 ): Promise<{ ok: true }> {
 	await restoreFiles(await resolveWorkspacePath(request.cwd), toPaths(request.body.paths));
 	return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Settings. Three mechanisms, three answers: the live ones above, the agent
+// directory's file here, and the project's own configuration next to it.
+// ---------------------------------------------------------------------------
+
+function requireScope(value: unknown): SettingScope {
+	if (value !== "agent" && value !== "project") throw HttpError.badRequest(`scope must be "agent" or "project"`);
+	return value;
+}
+
+export async function settings(context: BridgeContext, request: BridgeRequest): Promise<SettingsSnapshot> {
+	const scope = requireScope(request.body.scope);
+	return readSettings(context.config.agentDir, request.cwd, scope);
+}
+
+/**
+ * Writes only the fields that changed, then leaves the restart to the console: two fields
+ * in one save must not cost two restarts, and a turn in flight must not lose its answer.
+ */
+export async function saveSettings(context: BridgeContext, request: BridgeRequest): Promise<SettingsSnapshot> {
+	const scope = requireScope(request.body.scope);
+	const patch = request.body.patch;
+	if (typeof patch !== "object" || patch === null || Array.isArray(patch)) {
+		throw HttpError.badRequest("patch must be an object of setting path → value");
+	}
+	return writeSettingsPatch(context.config.agentDir, request.cwd, scope, patch as Record<string, unknown>);
+}
+
+/**
+ * Whether built-in extensions are on. The last list that names `builtin:mcp` decides, so a
+ * project entry overrides the agent directory's — which is what pi does.
+ */
+function extensionSwitch(lists: unknown[]): boolean {
+	let enabled = true;
+	for (const list of lists) {
+		if (!Array.isArray(list)) continue;
+		for (const entry of list) {
+			if (entry === "-builtin:mcp") enabled = false;
+			else if (entry === "+builtin:mcp" || entry === "builtin:mcp") enabled = true;
+		}
+	}
+	return enabled;
+}
+
+/** Everything a project carries for pi, and what project trust decides about it. */
+export async function projectConfig(context: BridgeContext, request: BridgeRequest): Promise<ProjectConfigSnapshot> {
+	const cwd = request.cwd;
+	const agentDir = context.config.agentDir;
+	const [project, agent, trust, agentSettings, projectSettings] = await Promise.all([
+		readProjectFiles(cwd),
+		readAgentFiles(agentDir),
+		readTrust(agentDir, cwd),
+		readSettings(agentDir, null, "agent"),
+		readSettings(agentDir, cwd, "project"),
+	]);
+	const mcpEnabled = extensionSwitch([agentSettings.values.extensions, projectSettings.values.extensions]);
+	const mcp = await readMcpServers(agentDir, cwd, {
+		mcpEnabled,
+		projectTrusted: trust.trust === "trusted",
+	});
+	const problems = [...project.problems, ...agent.problems, ...trust.problems, ...mcp.problems];
+	// A project file the console is showing but pi would ignore needs saying out loud.
+	if (trust.trust !== "trusted" && project.files.some((file) => file.exists && file.protected)) {
+		problems.push("这个目录没有被 pi 信任，.pi 里的设置、MCP、扩展开关都不会被加载");
+	}
+	const servers: McpServerView[] = mcp.servers;
+	return {
+		cwd,
+		trust: trust.trust,
+		trustFile: trust.trustFile,
+		files: project.files,
+		agentFiles: agent.agentFiles,
+		mcp: servers,
+		problems,
+	};
+}
+
+/** One project configuration file, read-only, for the dialog's preview. */
+export async function projectFile(context: BridgeContext, request: BridgeRequest): Promise<{ path: string; text: string; bytes: number }> {
+	const path = request.body.path;
+	if (typeof path !== "string" || path.length === 0) throw HttpError.badRequest("path is required");
+	return readProjectText(context.config.agentDir, request.cwd, path);
 }

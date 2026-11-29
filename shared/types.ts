@@ -229,6 +229,9 @@ export interface SessionStats {
 	contextUsage?: ContextUsage;
 }
 
+/** How pi delivers queued steering or follow-up messages. */
+export type QueueMode = "all" | "one-at-a-time";
+
 export interface SessionState {
 	sessionId: string;
 	sessionFile?: string;
@@ -238,6 +241,13 @@ export interface SessionState {
 	isStreaming: boolean;
 	isCompacting: boolean;
 	autoCompactionEnabled: boolean;
+	steeringMode?: QueueMode;
+	followUpMode?: QueueMode;
+	/**
+	 * pi answers `get_state` without an auto-retry flag: the console knows only what it
+	 * itself last set on this process, so `undefined` means "whatever pi started with".
+	 */
+	autoRetryEnabled?: boolean;
 	messageCount: number;
 	pendingMessageCount: number;
 }
@@ -483,4 +493,110 @@ export interface PreflightReport {
 	 * deleted, so nothing was touched. The console can only offer to forget them.
 	 */
 	unmounted: string[];
+}
+
+// ---------------------------------------------------------------------------
+// Settings (`settings.json`, `mcp.json`, the project's `.pi`, prompt files)
+// ---------------------------------------------------------------------------
+
+/** Which `settings.json` a dialog is looking at: the agent directory or a project's `.pi`. */
+export type SettingScope = "agent" | "project";
+
+/** How a field is edited: a switch, a number, one of a fixed set, text, or a list of text. */
+export type SettingKind = "boolean" | "number" | "string" | "enum" | "string-list";
+
+/** Sections of the settings dialog, in the order they are painted. */
+export type SettingGroup =
+	| "model"
+	| "interaction"
+	| "tools"
+	| "compaction"
+	| "network"
+	| "shell"
+	| "resources";
+
+/**
+ * One editable field of pi's `settings.json`.
+ *
+ * The bridge owns this table (`server/settings.ts`), not the browser: what pi accepts is
+ * pi's business, and a field the console does not list is left exactly as it was found.
+ */
+export interface SettingField {
+	/** Dotted path in the file, e.g. `retry.maxRetries`. */
+	path: string;
+	group: SettingGroup;
+	/** Label for the dialog, in the UI's language. */
+	label: string;
+	/** One line of why, shown under the control. */
+	hint?: string;
+	kind: SettingKind;
+	/** Allowed values for `enum`. */
+	options?: string[];
+	min?: number;
+	max?: number;
+	step?: number;
+	/** pi ignores this key in a project file; the dialog greys it out there. */
+	agentOnly?: boolean;
+	/** What the field equals when the file says nothing. */
+	default?: unknown;
+}
+
+/** A whole `settings.json`, resolved against the descriptors above. */
+export interface SettingsSnapshot {
+	scope: SettingScope;
+	/** Absolute path of the file this snapshot describes. */
+	path: string;
+	exists: boolean;
+	/** Field path → the value in effect (the file's own, or the descriptor's default). */
+	values: Record<string, unknown>;
+	/** Keys the file holds that the console does not manage, so they are preserved. */
+	unknownKeys: string[];
+	/** Values in the file that the descriptors reject, with the reason. */
+	problems: string[];
+	fields: SettingField[];
+	schemaUrl: string;
+}
+
+/** One MCP server as `mcp.json` declares it. */
+export interface McpServerView {
+	name: string;
+	source: "agent" | "project";
+	/** `stdio` when the entry has a command, `http` when it has a URL. */
+	transport: "stdio" | "http" | "unknown";
+	command?: string;
+	url?: string;
+	/** False when `extensions` disables `builtin:mcp`, or the project is not trusted. */
+	loaded: boolean;
+	problems: string[];
+}
+
+/** One file of the project's pi configuration, or of the agent directory's prompts. */
+export interface ProjectFileView {
+	/** File name as pi reads it (`settings.json`, `SYSTEM.md`, …). */
+	name: string;
+	/** Path relative to where pi looks: `.pi/settings.json`, `prompts/`, … */
+	path: string;
+	/** Absolute path, for a copy button. */
+	absolutePath: string;
+	exists: boolean;
+	bytes?: number;
+	updatedAt?: string;
+	/** A directory: `entries` says how many things are in it. */
+	entries?: number;
+	/** pi skips this file until the project is trusted. */
+	protected: boolean;
+}
+
+export interface ProjectConfigSnapshot {
+	cwd: string;
+	/** What `trust.json` says about this directory, walking up to the closest decision. */
+	trust: "trusted" | "declined" | "undecided";
+	/** Absolute path of the agent directory's `trust.json`. */
+	trustFile: string;
+	/** The project's `.pi` files. */
+	files: ProjectFileView[];
+	/** The agent directory's prompt files, which apply in every project. */
+	agentFiles: ProjectFileView[];
+	mcp: McpServerView[];
+	problems: string[];
 }
