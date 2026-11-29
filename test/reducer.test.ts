@@ -103,6 +103,11 @@ describe("hydrate", () => {
 			payload: bootstrap({
 				project: { cwd: "/other", name: "other" },
 				state: { ...(bootstrap().state as SessionState), sessionFile: "/sessions/s2.jsonl", sessionId: "s2" },
+				// The process list is what the paint is reconciled against: the session that is
+				// still mid-turn has to be in it, or the paint would call it finished.
+				workspaces: [
+					{ cwd: "/work", name: "work", busy: true, running: true, sessions: [{ path: "/sessions/s1.jsonl", busy: true, startedAt: 1 }] },
+				],
 			}),
 		});
 		expect(switched.sessions["/sessions/s1.jsonl"]).toMatchObject({ state: "running" });
@@ -519,6 +524,66 @@ describe("background session flags", () => {
 		expect(state.sessions["/sessions/s1.jsonl"]).toBeDefined();
 		const opened = consoleReducer(state, { type: "mark_session_seen", path: "/sessions/s1.jsonl" });
 		expect(Object.keys(opened.sessions as Record<string, SessionFlag>)).toEqual([]);
+	});
+
+	it("seeds a running flag from the workspace list when the tab never saw the start", () => {
+		// A reload, a second tab or a turn pi ran from the terminal: no `agent_start` ever
+		// reached this tab, so the row of that session would go blank the moment you look
+		// away from it. The process list is the second account of who is busy.
+		const state = consoleReducer(initialState, {
+			type: "hydrate",
+			payload: bootstrap({
+				state: { ...bootstrap().state!, sessionId: "s2", sessionFile: "/sessions/s2.jsonl" },
+				workspaces: [
+					{
+						cwd: "/work",
+						name: "work",
+						busy: true,
+						running: true,
+						sessions: [
+							{ path: "/sessions/s1.jsonl", busy: true, startedAt: 1 },
+							{ path: "/sessions/s2.jsonl", busy: false, startedAt: 2 },
+						],
+					},
+				],
+			}),
+		});
+
+		expect(state.sessions["/sessions/s1.jsonl"]).toMatchObject({ state: "running", cwd: "/work" });
+		// The session on screen still shows its own state, not a flag of its own.
+		expect(state.sessions["/sessions/s2.jsonl"]).toBeUndefined();
+	});
+
+	it("keeps that flag when the console opens another session", () => {
+		const seeded = consoleReducer(initialState, {
+			type: "hydrate",
+			payload: bootstrap({
+				state: { ...bootstrap().state!, sessionId: "s2", sessionFile: "/sessions/s2.jsonl" },
+				workspaces: [
+					{ cwd: "/work", name: "work", busy: true, running: true, sessions: [{ path: "/sessions/s1.jsonl", busy: true, startedAt: 1 }] },
+				],
+			}),
+		});
+		const switched = consoleReducer(seeded, {
+			type: "set_session",
+			payload: bootstrap({
+				state: { ...bootstrap().state!, sessionId: "s3", sessionFile: "/sessions/s3.jsonl" },
+				workspaces: [
+					{
+						cwd: "/work",
+						name: "work",
+						busy: true,
+						running: true,
+						sessions: [
+							{ path: "/sessions/s1.jsonl", busy: true, startedAt: 1 },
+							{ path: "/sessions/s3.jsonl", busy: false, startedAt: 3 },
+						],
+					},
+				],
+			}),
+		});
+
+		expect(switched.sessions["/sessions/s1.jsonl"]).toMatchObject({ state: "running" });
 	});
 });
 

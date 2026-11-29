@@ -844,6 +844,11 @@ function hydrate(state: ConsoleState, payload: BootstrapPayload): ConsoleState {
 		oldestOffset: payload.oldestOffset ?? 0,
 		loadingOlder: false,
 		localQueue: sameSession ? state.localQueue : readLocalQueue(sessionFile),
+		// A session that was already busy when this tab arrived — a reload, a second tab, a turn
+		// pi ran from the terminal — never sent its `agent_start` here, so its row would have
+		// nothing to show once you look away from it. The workspace list carries every live
+		// session's run state, so every paint reconciles the flags against it.
+		sessions: mergeLiveFlags(state.sessions, payload.workspaces),
 		queued: { steering: [], followUp: [] },
 		extensions: [],
 		// A half-typed message belongs to the workspace it was typed in.
