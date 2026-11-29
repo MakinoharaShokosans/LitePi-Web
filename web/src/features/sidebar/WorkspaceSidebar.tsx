@@ -1,4 +1,5 @@
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { DirectoryPicker } from "./DirectoryPicker.tsx";
 import {
 	BlueprintConfirmModal,
 	BlueprintModal,
@@ -522,7 +523,8 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 				onClose={() => setAddOpen(false)}
 				title="添加项目"
 				codeTag="WORKSPACE"
-				maxWidth={520}
+				maxWidth={680}
+				minHeight={520}
 				footer={
 					<>
 						<button type="button" className="eng-icon-btn" onClick={() => setAddOpen(false)} {...cancelTip}>
@@ -542,7 +544,7 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 			>
 				<div className={styles.modalForm}>
 					<span className="mono">
-						只把这个目录登记到侧栏，不启动 pi 进程，也不切换转录；相对路径按桥的启动目录解析，支持 ~
+						只把这个目录登记到侧栏，不启动 pi 进程，也不切换转录。下面直接翻目录选，路径框也能粘贴。
 					</span>
 					<input
 						className={styles.modalInput}
@@ -552,6 +554,16 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 						onChange={(event) => setWorkspacePath(event.target.value)}
 						onKeyDown={(event) => {
 							if (event.key === "Enter") void submitWorkspace(workspacePath);
+						}}
+					/>
+					{/* The bridge lists the host's directories: typing a path is the fallback, not
+					    the way in. A pick both fills the field and registers, so browsing costs one
+					    click after navigation; a refused directory keeps the dialog open. */}
+					<DirectoryPicker
+						initialPath={workspacePath.trim()}
+						onPick={(path) => {
+							setWorkspacePath(path);
+							void submitWorkspace(path);
 						}}
 					/>
 					{addError ? <span className={styles.modalError}>{addError}</span> : null}

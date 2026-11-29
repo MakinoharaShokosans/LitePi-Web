@@ -15,6 +15,7 @@ import type {
 	CompactionRecord,
 	DiffPayload,
 	FileEntry,
+	FsListing,
 	MessagePage,
 	ModelChoice,
 	PiMessage,
@@ -50,6 +51,7 @@ import { readMcpServers } from "./mcp.ts";
 import { readAgentFiles, readProjectFiles, readProjectText, readTrust } from "./project-files.ts";
 import { readSettings, writeSettingsPatch } from "./settings.ts";
 import { readSkills, readSkillText } from "./skills.ts";
+import { browseDirectory } from "./fs-browse.ts";
 import {
 	describeProviders,
 	probeProvider,
@@ -1064,6 +1066,16 @@ export async function projectConfig(context: BridgeContext, request: BridgeReque
 		mcp: servers,
 		problems,
 	};
+}
+
+/**
+ * One directory on the bridge host, for 添加项目. The browser sends a path it got from this
+ * endpoint (or typed); it never joins one itself, because only the bridge knows whether
+ * this machine says `C:\` or `/`.
+ */
+export async function browse(context: BridgeContext, request: BridgeRequest): Promise<FsListing> {
+	const path = typeof request.body.path === "string" ? request.body.path : null;
+	return browseDirectory(path);
 }
 
 /** Every skill pi would advertise in this workspace, and why any of them was skipped. */

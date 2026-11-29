@@ -27,6 +27,7 @@ import type {
 	ProviderView,
 	QueueMode,
 	SettingField,
+	FsListing,
 	SettingScope,
 	SettingsSnapshot,
 	SkillView,
@@ -646,6 +647,45 @@ export class MockClient implements ConsoleApi {
 			],
 			problems: [],
 		};
+	}
+
+	/**
+	 * A small fake tree: the picker is about navigating, and three levels show navigation
+	 * without pretending to know this machine's layout.
+	 */
+	browse(path: string): Promise<FsListing> {
+		const home = "/home/dev";
+		const tree: Record<string, string[]> = {
+			[home]: ["litepi-web", "notes", ".config"],
+			[`${home}/litepi-web`]: ["docs", "server", "web", ".git"],
+			[`${home}/litepi-web/docs`]: [],
+			[`${home}/notes`]: ["2025"],
+			[`${home}/notes/2025`]: [],
+			[home + "/.config"]: [],
+		};
+		const current = path === "" ? home : path;
+		const names = tree[current];
+		if (names === undefined) {
+			return Promise.reject(new Error(`不是目录，或演示数据里没有：${current}`));
+		}
+		const parent = current === "/" ? null : current.slice(0, current.lastIndexOf("/")) || "/";
+		return Promise.resolve({
+			path: current,
+			parent,
+			separator: "/",
+			home,
+			roots: [
+				{ label: "~", path: home },
+				{ label: "/", path: "/" },
+			],
+			entries: names.map((name) => ({
+				name,
+				path: current === "/" ? `/${name}` : `${current}/${name}`,
+				hidden: name.startsWith("."),
+			})),
+			truncated: false,
+			problems: [],
+		});
 	}
 
 	skill(path: string): Promise<{ path: string; text: string; bytes: number }> {

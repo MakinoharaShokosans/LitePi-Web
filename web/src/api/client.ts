@@ -27,6 +27,7 @@ import type {
 	ProviderSnapshot,
 	QueueMode,
 	SessionState,
+	FsListing,
 	SettingScope,
 	SettingsSnapshot,
 	SkillView,
@@ -147,6 +148,8 @@ export interface ConsoleApi {
 	skills(): Promise<{ skills: SkillView[]; problems: string[] }>;
 	/** One skill's instructions, read-only. */
 	skill(path: string): Promise<{ path: string; text: string; bytes: number }>;
+	/** One directory on the bridge host, for picking a project without typing a path. */
+	browse(path: string): Promise<FsListing>;
 	/**
 	 * Streams pi's session events plus the bridge's own bookkeeping frames. Session
 	 * events carry the workspace they came from; the demo transport omits it.
@@ -404,6 +407,14 @@ class BridgeClient implements ConsoleApi {
 		});
 	}
 
+	browse(path: string): Promise<FsListing> {
+		const params = new URLSearchParams();
+		if (path !== "") params.set("path", path);
+		if (this.cwd !== null) params.set("cwd", this.cwd);
+		const query = params.toString();
+		return fetchJson<FsListing>(`/api/fs${query === "" ? "" : `?${query}`}`, { headers: this.headers() });
+	}
+
 	providers(): Promise<ProviderSnapshot> {
 		return this.get<ProviderSnapshot>("/api/providers");
 	}
@@ -620,6 +631,7 @@ export function createAdaptiveClient(bridge: ConsoleApi, demo: ConsoleApi): Cons
 		projectFile: forward("projectFile"),
 		skills: forward("skills"),
 		skill: forward("skill"),
+		browse: forward("browse"),
 		liveState: forward("liveState"),
 		newSession: forward("newSession"),
 		forkSession: forward("forkSession"),

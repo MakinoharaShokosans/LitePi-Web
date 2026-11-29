@@ -671,3 +671,32 @@ export interface SkillView {
 	/** Why pi would not load it, in the words of the check that found it. */
 	problems: string[];
 }
+
+/** One directory the project picker can open: names only, never contents. */
+export interface FsEntry {
+	name: string;
+	/** Absolute path, joined by the bridge so the browser never builds one itself. */
+	path: string;
+	hidden: boolean;
+}
+
+/**
+ * A directory listing for 添加项目, produced by the bridge host rather than the browser,
+ * because the two may be different machines and only one of them knows its separators.
+ */
+export interface FsListing {
+	/** Absolute path of the directory listed; the operator's home when none was asked for. */
+	path: string;
+	/** Null at a filesystem root. */
+	parent: string | null;
+	/** `/` on POSIX, `\` on Windows, as the bridge's path module reports it. */
+	separator: string;
+	home: string;
+	/** Places worth starting from: home, the root, and on Windows one per drive. */
+	roots: { label: string; path: string }[];
+	entries: FsEntry[];
+	/** True when the listing stopped at the entry cap. */
+	truncated: boolean;
+	/** Directories that exist but could not be read, with the reason. */
+	problems: string[];
+}
