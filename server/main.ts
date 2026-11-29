@@ -138,6 +138,8 @@ const routes: Route[] = [
 	{ method: "POST", path: "/api/settings", handle: (request) => api.saveSettings(context, request) },
 	{ method: "GET", path: "/api/project-config", handle: (request) => api.projectConfig(context, request) },
 	{ method: "GET", path: "/api/project-file", handle: (request) => api.projectFile(context, request) },
+	{ method: "GET", path: "/api/skills", handle: (request) => api.skills(context, request) },
+	{ method: "GET", path: "/api/skill", handle: (request) => api.skill(context, request) },
 	{ method: "GET", path: "/api/providers", handle: (request) => api.providers(context, request) },
 	{
 		method: "POST",

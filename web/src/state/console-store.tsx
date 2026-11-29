@@ -39,6 +39,7 @@ import type {
 	SessionState,
 	SettingScope,
 	SettingsSnapshot,
+	SkillView,
 	SessionStats,
 	Theme,
 	ThinkingLevel,
@@ -1120,6 +1121,9 @@ export interface ConsoleActions {
 	saveSettings: (scope: SettingScope, patch: Record<string, unknown>) => Promise<SettingsSnapshot>;
 	projectConfig: () => Promise<ProjectConfigSnapshot>;
 	projectFile: (path: string) => Promise<{ path: string; text: string; bytes: number }>;
+	/** The skills pi would advertise in the painted workspace. */
+	skills: () => Promise<{ skills: SkillView[]; problems: string[] }>;
+	skill: (path: string) => Promise<{ path: string; text: string; bytes: number }>;
 	providers: () => Promise<ProviderSnapshot>;
 	saveProvider: (input: ProviderInput) => Promise<ProviderSnapshot>;
 	probeProvider: (provider: string) => Promise<ProviderProbe>;
@@ -1840,6 +1844,8 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 			},
 			projectConfig: () => apiClient.projectConfig(),
 			projectFile: (path) => apiClient.projectFile(path),
+			skills: () => apiClient.skills(),
+			skill: (path) => apiClient.skill(path),
 			// #16: the files are written, but the painted session keeps running the old ones.
 			saveProvider: async (input) => {
 				const snapshot = await apiClient.saveProvider(input);

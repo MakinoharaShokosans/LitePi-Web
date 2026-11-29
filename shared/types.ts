@@ -650,3 +650,24 @@ export interface ProjectConfigSnapshot {
 	mcp: McpServerView[];
 	problems: string[];
 }
+
+/** Where a skill was found: the agent directory, or the project being worked on. */
+export type SkillSource = "agent" | "project";
+
+/**
+ * One skill as the console lists it. The description is what pi advertises to the model,
+ * which is why an entry without one is worth reporting rather than hiding.
+ */
+export interface SkillView {
+	name: string;
+	description: string;
+	/** Absolute path of the `SKILL.md` (or the standalone `.md`) this entry came from. */
+	path: string;
+	source: SkillSource;
+	/** True when pi skips it until the project is trusted. */
+	protected: boolean;
+	bytes: number;
+	updatedAt?: string;
+	/** Why pi would not load it, in the words of the check that found it. */
+	problems: string[];
+}

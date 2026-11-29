@@ -29,6 +29,7 @@ import type {
 	SessionState,
 	SettingScope,
 	SettingsSnapshot,
+	SkillView,
 	SessionStats,
 	ThinkingLevel,
 	WorkspaceInfo,
@@ -142,6 +143,10 @@ export interface ConsoleApi {
 	projectConfig(): Promise<ProjectConfigSnapshot>;
 	/** One configuration file, read-only. */
 	projectFile(path: string): Promise<{ path: string; text: string; bytes: number }>;
+	/** Every skill pi would advertise here: agent directory, `~/.agents`, project. */
+	skills(): Promise<{ skills: SkillView[]; problems: string[] }>;
+	/** One skill's instructions, read-only. */
+	skill(path: string): Promise<{ path: string; text: string; bytes: number }>;
 	/**
 	 * Streams pi's session events plus the bridge's own bookkeeping frames. Session
 	 * events carry the workspace they came from; the demo transport omits it.
@@ -387,6 +392,18 @@ class BridgeClient implements ConsoleApi {
 		});
 	}
 
+	skills(): Promise<{ skills: SkillView[]; problems: string[] }> {
+		return this.get<{ skills: SkillView[]; problems: string[] }>("/api/skills");
+	}
+
+	skill(path: string): Promise<{ path: string; text: string; bytes: number }> {
+		const params = new URLSearchParams({ path });
+		if (this.cwd !== null) params.set("cwd", this.cwd);
+		return fetchJson<{ path: string; text: string; bytes: number }>(`/api/skill?${params.toString()}`, {
+			headers: this.headers(),
+		});
+	}
+
 	providers(): Promise<ProviderSnapshot> {
 		return this.get<ProviderSnapshot>("/api/providers");
 	}
@@ -601,6 +618,8 @@ export function createAdaptiveClient(bridge: ConsoleApi, demo: ConsoleApi): Cons
 		saveSettings: forward("saveSettings"),
 		projectConfig: forward("projectConfig"),
 		projectFile: forward("projectFile"),
+		skills: forward("skills"),
+		skill: forward("skill"),
 		liveState: forward("liveState"),
 		newSession: forward("newSession"),
 		forkSession: forward("forkSession"),

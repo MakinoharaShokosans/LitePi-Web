@@ -29,6 +29,7 @@ import type {
 	SettingField,
 	SettingScope,
 	SettingsSnapshot,
+	SkillView,
 	SessionState,
 	SessionStats,
 	ThinkingLevel,
@@ -607,6 +608,49 @@ export class MockClient implements ConsoleApi {
 			],
 			problems: ["这个目录没有被 pi 信任，.pi 里的设置、MCP、扩展开关都不会被加载"],
 		};
+	}
+
+	async skills(): Promise<{ skills: SkillView[]; problems: string[] }> {
+		return {
+			skills: [
+				{
+					name: "blueprint-ui",
+					description: "工程仪表风格：细线边框、等宽标签、图纸底纹。做界面时用。",
+					path: "/home/dev/.pi/agent/skills/blueprint-ui/SKILL.md",
+					source: "agent",
+					protected: false,
+					bytes: 1840,
+					updatedAt: "2025-02-08T10:20:00.000Z",
+					problems: [],
+				},
+				{
+					name: "rpc-traces",
+					description: "抓 pi 的 RPC 帧：把 stdin/stdout 记到文件再比对命令族。",
+					path: "/home/dev/.pi/agent/skills/rpc-traces/SKILL.md",
+					source: "agent",
+					protected: false,
+					bytes: 612,
+					updatedAt: "2025-01-22T16:02:00.000Z",
+					problems: [],
+				},
+				{
+					name: "release-notes",
+					description: "",
+					path: "/home/dev/litepi-web/.pi/skills/release-notes/SKILL.md",
+					source: "project",
+					protected: true,
+					bytes: 220,
+					updatedAt: "2025-02-11T08:00:00.000Z",
+					problems: ["没有 description：pi 不会加载它"],
+				},
+			],
+			problems: [],
+		};
+	}
+
+	skill(path: string): Promise<{ path: string; text: string; bytes: number }> {
+		const text = `---\nname: ${path.split("/").at(-2) ?? "skill"}\ndescription: demo skill\n---\n\n# 演示技能\n\n这是演示数据，真连接 bridge 时会读出 SKILL.md 的全文。\n`;
+		return Promise.resolve({ path, text, bytes: text.length });
 	}
 
 	projectFile(path: string): Promise<{ path: string; text: string; bytes: number }> {
