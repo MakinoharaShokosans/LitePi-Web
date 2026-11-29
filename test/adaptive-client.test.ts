@@ -126,7 +126,7 @@ describe("the password gate", () => {
 		const demo = fakeTransport();
 		const client = createAdaptiveClient(bridge, demo);
 
-		await client.login("shoko");
+		await client.login("admin");
 		await client.logout();
 
 		expect(bridge.calls).toEqual(["login(1)", "logout"]);
