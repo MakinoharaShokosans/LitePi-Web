@@ -3,10 +3,14 @@
  * into the subject rather than into a button.
  *
  * 会话 talks to the running process and applies on the spot; Skills, MCP and API 端点 read
- * the files pi reads at startup, and the endpoint half writes them; 外观 is this browser
- * only; 项目 shows what the directory carries and what project trust decides about it;
- * 账户 holds the door out. A single Save across all of it would have to lie about at least
- * three of those, which is why there is no single Save.
+ * the files pi reads at startup, and the endpoint half writes three leaves of `settings.json`
+ * and nothing else; 外观 is this browser only; 项目 shows what the directory carries and what
+ * project trust decides about it; 账户 holds the door out. A single Save across all of it
+ * would have to lie about at least three of those, which is why there is no single Save.
+ *
+ * There is deliberately no field-by-field editor for the whole of `settings.json`: forty
+ * fields, of which an operator changes maybe three, is a table nobody reads. What pi accepts
+ * is documented in pi; what this console writes is the default model.
  */
 
 import { useEffect, useState } from "react";
@@ -17,7 +21,6 @@ import { AppearanceSection } from "./AppearanceSection.tsx";
 import { AccountSection } from "./AccountSection.tsx";
 import { EndpointsSection } from "./EndpointsSection.tsx";
 import { McpSection } from "./McpSection.tsx";
-import { PiTab } from "./PiTab.tsx";
 import { ProjectTab } from "./ProjectTab.tsx";
 import { SessionTab } from "./SessionTab.tsx";
 import { SkillsSection } from "./SkillsSection.tsx";
@@ -29,7 +32,6 @@ const SECTIONS = [
 	{ id: "mcp", label: "MCP", icon: "plug", code: "LIST" },
 	{ id: "endpoints", label: "API 端点", icon: "chip", code: "FILE" },
 	{ id: "appearance", label: "外观", icon: "image", code: "LOCAL" },
-	{ id: "settings", label: "设置文件", icon: "drawer", code: "FILE" },
 	{ id: "project", label: "项目", icon: "folder", code: "READ" },
 	{ id: "account", label: "账户", icon: "shield", code: "AUTH" },
 ] as const satisfies readonly { id: string; label: string; icon: SvgIconName; code: string }[];
@@ -80,7 +82,6 @@ export function SettingsDialog() {
 					{section === "mcp" ? <McpSection /> : null}
 					{section === "endpoints" ? <EndpointsSection /> : null}
 					{section === "appearance" ? <AppearanceSection /> : null}
-					{section === "settings" ? <PiTab /> : null}
 					{section === "project" ? <ProjectTab /> : null}
 					{section === "account" ? <AccountSection /> : null}
 				</div>
