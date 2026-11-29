@@ -33,6 +33,17 @@ All notable changes are listed here. The format follows
 - `GET /api/skills` and `GET /api/skill` on the bridge: the agent directory, `~/.agents` and
   the project's `.pi/skills` and `.agents/skills` scanned the way pi scans them, with the
   reason any entry would not load, and one file's text read back behind a containment check.
+- **添加项目 browses the bridge's filesystem.** The dialog opens a directory browser — home,
+  `..` through 上级, a filter, and one chip per root — instead of asking for a typed path. The
+  listing is produced by the bridge, which knows its own separators: Fedora gets `/`, the
+  home directory and its `/media` and `/run/media` mounts, Windows gets one chip per drive
+  letter. Nothing is joined in the browser, so a `C:\Projects` row cannot arrive as
+  `/Projects`. `GET /api/fs` backs it, returns directories only, never file contents, and
+  caps a listing at 2000 entries.
+- **The 40-field `settings.json` editor is gone.** The rail has six subjects left; the only
+  thing the console writes into `settings.json` is the default model (provider, model,
+  thinking level), from API 端点. The table that drove the editor now holds those three
+  leaves, and every key it does not list stays exactly as found.
 - **The panes behind the rail.** 会话 holds the five switches pi has always been able to
   take at runtime and the console never sent: `set_auto_compaction`, `set_auto_retry`,
   `abort_retry`, `set_steering_mode`, `set_follow_up_mode`, plus the session name. 设置文件

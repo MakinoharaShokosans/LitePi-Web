@@ -127,8 +127,6 @@ otherwise:
   `settings.json`) and the providers themselves: `models.json` and `auth.json`, keys
   write-only.
 - **外观** — paper or blueprint, this browser only.
-- **设置文件** — the agent directory's `settings.json` field by field, saving only what
-  changed and leaving keys it does not show untouched.
 - **项目** — what the directory carries (`.pi` files, MCP declarations, prompt files) and
   what project trust decides about it. Read-only.
 - **账户** — whether the bridge wants a password, and the door out.
@@ -138,6 +136,13 @@ otherwise:
 **Keyboard.** `Ctrl+B` sidebar, `Ctrl+I` session panel, `Ctrl+N` new session, `Ctrl+K`
 sidebar search, `Ctrl+,` settings, `Esc` stop (twice). Below 1100px the sidebar becomes a drawer and the right
 drawer an overlay; below 700px the top bar drops to glyphs, so four controls fit on one row.
+
+**Adding a project.** 添加项目 opens a directory browser instead of asking for a path: the
+bridge lists its own filesystem, so the panel works the same on Fedora (`/`, home, `/media`
+and `/run/media` mounts) and on Windows (one chip per drive letter), with `~`, `..` via 上级,
+and a filter. Nothing is joined in the browser — every path shown was built by the bridge,
+which is why a `C:\Projects` row cannot become `/Projects` in transit. Typing or pasting a
+path still works, and 已有会话的项目 still lists what pi has run here before.
 
 ## The bridge
 
