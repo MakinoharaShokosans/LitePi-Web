@@ -24,6 +24,10 @@ All notable changes are listed here. The format follows
 
 ### Changed
 
+- **The README is a document, not a changelog.** It opens with a contents list, puts the
+  console before the bridge reference, groups the API table by area (read, auth, workspace,
+  session, turn, providers, files), and drops a duplicated paragraph and a stale
+  "`Esc` aborts the turn" line in favour of the two-step key the console actually has.
 - **The BG panel owns its own flag.** `ConsoleState.bgOpen` and the `set_bg_open` action were
   never dispatched from anywhere; the top bar was keeping the same boolean in local state.
   The dead state and action are gone, so there is one place that decides whether the panel
