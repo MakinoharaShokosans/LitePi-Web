@@ -36,6 +36,10 @@ All notable changes are listed here. The format follows
   (a pi run from a terminal) was listed in the sidebar and answered `404` when opened. Its
   folder moves to the trash like any other, and the same "parent still exists" rule decides
   deleted from unmounted. A folder that also holds a live project is left in place and named.
+- **A tab on a pruned project recovers by itself.** If the startup check removed the
+  directory this tab was painting, `GET /api/bootstrap` can only answer `404 no such
+  directory`; the console now forgets that workspace and takes the bridge's own choice
+  instead of leaving an error on a tab whose row no longer exists.
 - **The dev proxy can POST.** `Origin` (the Vite port) and `Host` (the bridge's) disagree
   behind a proxy, so the request guard refused every POST in `pnpm dev` — logins and the
   first session open included — while GETs worked. `LITEPI_ALLOW_ORIGINS` names the dev

@@ -1368,6 +1368,25 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 	};
 
 	/**
+	 * The bootstrap call a tab makes for "whatever project it was on".
+	 *
+	 * The startup check may have pruned the directory this tab remembered — a project that
+	 * was deleted while the tab sat open, an unmounted drive, a folder renamed in a shell.
+	 * Asking for it again can only answer `404 no such directory`, so the second attempt
+	 * forgets the workspace and takes the bridge's own choice: a row that is gone should not
+	 * leave a tab stuck on an error, and the sidebar it repaints no longer offers the row.
+	 */
+	const bootstrapOrAnyProject = useCallback(async (): Promise<BootstrapPayload> => {
+		try {
+			return await apiClient.bootstrap();
+		} catch (error) {
+			if (!(error instanceof Error) || !/no such directory/.test(error.message)) throw error;
+			apiClient.setWorkspace(null);
+			return apiClient.bootstrap();
+		}
+	}, []);
+
+	/**
 	 * Repaints from whatever transport answers now.
 	 *
 	 * Used after a login, after a project is deleted, and by the demo banner's retry: in
@@ -1381,12 +1400,12 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 		} catch {
 			// A bridge that cannot answer `/api/auth/status` is not a bridge this tab can use.
 		}
-		const payload = await apiClient.bootstrap();
+		const payload = await bootstrapOrAnyProject();
 		apiClient.setWorkspace(payload.project.cwd);
 		dispatch({ type: "hydrate", payload: await startPainted(payload) });
 		// A repaint is the one moment a mounted drive or a pruned project can have changed.
 		void checkPreflight();
-	}, [checkPreflight, dispatch]);
+	}, [bootstrapOrAnyProject, checkPreflight, dispatch]);
 
 	/**
 	 * #25: one action behind both banners. Forgetting the transport choice is what lets a tab
@@ -1444,7 +1463,7 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 				if (auth.required && !auth.authenticated) return undefined;
 				// No bridge yet is not an error: `bootstrap` falls back to the demo transport,
 				// so the console paints something explorable instead of an empty frame.
-				return apiClient.bootstrap();
+				return bootstrapOrAnyProject();
 			})
 			.then(async (payload) => {
 				if (cancelled || payload === undefined) return;
