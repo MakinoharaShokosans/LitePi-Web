@@ -22,20 +22,26 @@ All notable changes are listed here. The format follows
   deleted, so the transcripts can be moved back. A project whose parent is gone too is
   reported as unmounted and left untouched.
 
+### Fixed
+
+- **A session that was already running when the tab arrived keeps its spinner.** The
+  sidebar's flags were written only by `agent_start` frames and by workspace-list refreshes,
+  so a turn that started before the paint — a reload, a second tab, a run pi did from the
+  terminal — had no flag at all: click that conversation, click another, and the row showed
+  nothing while pi was still working in it. Every paint now reconciles the flags against the
+  bootstrap's process list, which carries every live session's run state, so the row says
+  what the bridge says instead of forgetting a turn it never saw start.
+
 ### Changed
 
-- **The README is a document, not a changelog.** It opens with a contents list, puts the
-  console before the bridge reference, groups the API table by area (read, auth, workspace,
-  session, turn, providers, files), and drops a duplicated paragraph and a stale
-  "`Esc` aborts the turn" line in favour of the two-step key the console actually has. It
-  also carries screenshots now — the console, both drawer panels, and a phone — where before
-  there was one image from a version that still had the crosshair toggle.
-- **The README exists in Chinese too.** `README.zh-CN.md` mirrors the English one heading
-  for heading, and both open with a language line so a reader lands on a language they can
-  read. The Chinese file translates the prose and leaves every command, path, env var and
-  identifier alone, so the two can be diffed against each other. The hero is now a real
-  session at work rather than the demo transport, which is what the console looks like the
-  day you point it at a repository.
+- **The README is short, and in two languages.** Six hundred lines of reference became
+  about two hundred: the seven API tables (69 rows) are gone in favour of the endpoint list
+  and a pointer at `server/routes.ts` and `shared/types.ts`, the per-chapter prose became one
+  paragraph per area, and the contents list went with the depth that needed it. The hero is a
+  real session at work rather than the demo transport. `README.zh-CN.md` mirrors it heading
+  for heading — same twelve headings, same four code fences — and both open with a language
+  line, because the UI copy is Chinese and the Chinese reader should not get the older file.
+  Commands, paths, env vars and identifiers stay English in both, so they can be diffed.
 - **The demo transport lists this repository.** Its file fixture was the pre-rename
   monorepo (`apps/litepi-web/server/pi-rpc.ts`), so the `@` menu, the file panel and the
   scripted bash card all named files that no longer exist. The demo now mirrors `server/`,
