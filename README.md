@@ -447,7 +447,7 @@ server/               bridge: config, workspace pool, pi child process, provider
 web/src/api/          browser client, demo transport, view types
 web/src/state/        reducer that turns pi events into turns and timeline entries,
                       plus pure helpers for tool arguments, failures and file paths
-web/src/primitives/   design-system pieces (modals, dropdowns, tip layer, cursor)
+web/src/primitives/   design-system pieces (modals, dropdowns, tip layer)
 web/src/features/     sidebar, telemetry bar, stream, composer, inspector, extension prompts
 web/src/tokens/       design tokens and global resets
 ```

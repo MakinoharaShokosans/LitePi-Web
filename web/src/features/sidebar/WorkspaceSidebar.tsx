@@ -36,7 +36,6 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 		stopAll,
 		logout,
 		toggleTheme,
-		togglePrecisionCursor,
 		setInspectorOpen,
 	} = useConsole();
 
@@ -67,7 +66,6 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 	const logoutTip = useLeadTip("退出登录：清掉这个浏览器里的口令 Cookie");
 	const searchTip = useLeadTip("筛选项目与会话", "Ctrl+K");
 	const themeTip = useLeadTip(state.theme === "light" ? "切换暗色模式" : "切换浅色模式");
-	const cursorTip = useLeadTip(state.precisionCursor ? "关闭精密准星光标" : "开启精密准星光标");
 	const inspectorTip = useLeadTip("会话与上下文检视", "Ctrl+I");
 	const cancelTip = useLeadTip("取消", "Esc");
 	const confirmTip = useLeadTip("确认提交");
@@ -381,16 +379,6 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 									>
 										<ThemeMorphIcon dark={state.theme === "dark"} size={13} />
 										<span className={styles.footerLabel}>主题</span>
-									</button>
-									<button
-										type="button"
-										className={styles.footerToggle}
-										data-active={state.precisionCursor ? "true" : "false"}
-										onClick={togglePrecisionCursor}
-										{...cursorTip}
-									>
-										<SvgIcon name="crosshair" size={13} />
-										<span className={styles.footerLabel}>光标</span>
 									</button>
 								</div>
 								{/* Named and shaped differently from the top bar's toggle: the two

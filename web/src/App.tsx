@@ -8,7 +8,7 @@ import { AbortHint } from "./features/stream/AbortHint.tsx";
 import { WorkspaceSidebar } from "./features/sidebar/WorkspaceSidebar.tsx";
 import { InferenceStream } from "./features/stream/InferenceStream.tsx";
 import { TopTelemetryBar } from "./features/telemetry/TopTelemetryBar.tsx";
-import { GlobalLeadTipsProvider, PrecisionCursor } from "./primitives/index.ts";
+import { GlobalLeadTipsProvider } from "./primitives/index.ts";
 import { ConsoleProvider, useConsole } from "./state/console-store.tsx";
 
 /** How long the first Esc keeps the console armed. */
@@ -128,7 +128,6 @@ function ConsoleShell() {
 			<InspectorDrawer />
 			<ExtensionPrompt />
 			<AbortHint open={escArmed} compacting={state.session?.isCompacting === true} />
-			<PrecisionCursor enabled={state.precisionCursor} />
 		</div>
 	);
 }

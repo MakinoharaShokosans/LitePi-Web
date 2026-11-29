@@ -163,7 +163,6 @@ export type ConnectionStatus = "bridge" | "demo" | "reconnecting";
 export interface ConsoleState {
 	theme: Theme;
 	thinkingDisplay: ThinkingDisplayMode;
-	precisionCursor: boolean;
 	sidebarCollapsed: boolean;
 	inspectorOpen: boolean;
 	connection: ConnectionStatus;
@@ -245,7 +244,6 @@ type Action =
 	| { type: "hydrate"; payload: BootstrapPayload }
 	| { type: "set_theme"; theme: Theme }
 	| { type: "set_thinking_display"; mode: ThinkingDisplayMode }
-	| { type: "toggle_cursor" }
 	| { type: "set_sidebar_collapsed"; collapsed: boolean }
 	| { type: "set_inspector_open"; open: boolean }
 	| { type: "set_connection"; connection: ConnectionStatus }
@@ -294,7 +292,6 @@ type Action =
 export const initialState: ConsoleState = {
 	theme: "light",
 	thinkingDisplay: "collapsed",
-	precisionCursor: false,
 	// A phone opens with the rail collapsed: expanded it is a drawer over the transcript.
 	sidebarCollapsed: typeof window !== "undefined" && window.innerWidth <= 1099,
 	// The transcript and diffs get the width; the monitor is opt-in.
@@ -878,8 +875,6 @@ export function consoleReducer(state: ConsoleState, action: Action): ConsoleStat
 			return { ...state, theme: action.theme };
 		case "set_thinking_display":
 			return { ...state, thinkingDisplay: action.mode };
-		case "toggle_cursor":
-			return { ...state, precisionCursor: !state.precisionCursor };
 		case "set_sidebar_collapsed":
 			return { ...state, sidebarCollapsed: action.collapsed };
 		case "set_inspector_open":
@@ -1017,7 +1012,6 @@ export function consoleReducer(state: ConsoleState, action: Action): ConsoleStat
 export interface ConsoleActions {
 	toggleTheme: () => void;
 	setThinkingDisplay: (mode: ThinkingDisplayMode) => void;
-	togglePrecisionCursor: () => void;
 	setSidebarCollapsed: (collapsed: boolean) => void;
 	setInspectorOpen: (open: boolean) => void;
 	setDraft: (draft: string) => void;
@@ -1589,7 +1583,6 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 		() => ({
 			toggleTheme: () => dispatch({ type: "set_theme", theme: stateRef.current.theme === "light" ? "dark" : "light" }),
 			setThinkingDisplay: (mode) => dispatch({ type: "set_thinking_display", mode }),
-			togglePrecisionCursor: () => dispatch({ type: "toggle_cursor" }),
 			setSidebarCollapsed: (collapsed) => dispatch({ type: "set_sidebar_collapsed", collapsed }),
 			setInspectorOpen: (open) => dispatch({ type: "set_inspector_open", open }),
 			setDraft: (draft) => dispatch({ type: "set_draft", draft }),

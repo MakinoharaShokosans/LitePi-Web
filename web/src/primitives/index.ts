@@ -4,7 +4,6 @@ export { EngineeringCanvas } from "./EngineeringCanvas.tsx";
 export { EngineeringScrollbar } from "./EngineeringScrollbar.tsx";
 export { GlobalLeadTipsProvider, useLeadTip, useLeadTipHide } from "./GlobalLeadTips.tsx";
 export { HingeDropdown, type HingeOption } from "./HingeDropdown.tsx";
-export { PrecisionCursor } from "./PrecisionCursor.tsx";
 export {
 	SendStopMorphIcon,
 	SidebarMorphIcon,
