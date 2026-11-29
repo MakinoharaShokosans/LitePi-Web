@@ -31,6 +31,11 @@ All notable changes are listed here. The format follows
   start, so every request came back `ECONNREFUSED` and the console looked broken rather
   than unstarted. The script reuses a bridge that already answers, starts both otherwise,
   and stops the other half if either one exits.
+- **Dead projects are pruned from the session tree too**, not only from remembered
+  workspaces: a project relative to a deleted directory that only `sessions/` still knows
+  (a pi run from a terminal) was listed in the sidebar and answered `404` when opened. Its
+  folder moves to the trash like any other, and the same "parent still exists" rule decides
+  deleted from unmounted. A folder that also holds a live project is left in place and named.
 - **The dev proxy can POST.** `Origin` (the Vite port) and `Host` (the bridge's) disagree
   behind a proxy, so the request guard refused every POST in `pnpm dev` — logins and the
   first session open included — while GETs worked. `LITEPI_ALLOW_ORIGINS` names the dev

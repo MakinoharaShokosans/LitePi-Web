@@ -155,16 +155,24 @@ with, the `pi` binary (runnable, and answering `--version`), the agent directory
 `sessions/` folder, the syntax of the five files pi reads at startup (`settings.json`,
 `models.json`, `models-store.json`, `auth.json`, `trust.json`), the built UI under
 `dist/web`, the free space on the volume holding the agent directory (under 200 MB warns),
-the cookie secret, and the projects the console remembers. A check that is fine stays
+the cookie secret, and the projects on disk — both the ones the console remembers and the
+ones only the session tree still has (a pi run from a terminal leaves one there). A check
+that is fine stays
 quiet, so a healthy start prints two check lines and not a wall of green; the full report is
 `GET /api/preflight`.
 
-Only three things are ever changed, and only when they are provably safe. A remembered
-project whose directory is gone is dropped from the list — but only when its **parent
-directory still exists**. A missing parent is what an unmounted drive, a share that is down
-and a volume that is not ready all look like, so such a project is reported under
-`unmounted` and left untouched. The session folders of a dropped project are **moved, never
-deleted**, into `<agentDir>/litepi-web/trash/<timestamp>/`, beside a `manifest.json` that
+Only three things are ever changed, and only when they are provably safe. A project whose
+directory is gone is dropped from the list — but only when its **parent directory still
+exists**. A missing parent is what an unmounted drive, a share that is down and a volume that
+is not ready all look like, so such a project is reported under `unmounted` and left
+untouched. The session tree is checked the same way, because it is where the sidebar comes
+from: a dead project that the state file never held leaves only there, and dropping the
+entry without moving its folder would leave a row that cannot be opened. A session folder is
+moved only when every session in it belongs to a dead project — pi names folders after a
+project but does not promise it, and a folder shared with a live project stays where it is.
+The folders of a dropped project are **moved, never deleted**, into
+`<agentDir>/litepi-web/trash/<timestamp>/`, beside a `manifest.json` that
+records every move; into `<agentDir>/litepi-web/trash/<timestamp>/`, beside a `manifest.json` that
 records every move; that folder is the only copy of those transcripts, so recovery is a `mv`
 back into `sessions/` plus `＋` in the sidebar to add the directory again. A cookie secret
 that other users can read is set to `0600`, and one shorter than 32 characters is replaced —
@@ -430,7 +438,7 @@ both edges instead of stretching to the window.
 
 ## Layout
 
-```
+```text
 shared/types.ts        wire contract shared by the bridge and the browser
 server/               bridge: config, workspace pool, pi child process, provider and
                       key files, file listing, session listing, routes, http

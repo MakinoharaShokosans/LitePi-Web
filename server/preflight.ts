@@ -215,12 +215,26 @@ export async function runPreflight(
 	const startedAt = Date.now();
 	const draft: Draft = { checks: [], changes: [], unmounted: [] };
 
-	await checkStateFile(config, deps, draft, apply);
+	const fromState = await checkStateFile(config, deps, draft, apply);
+	const fromSessions = await checkSessionTree(config, deps, draft);
 	await checkProjects(config, deps, draft);
 	await checkEnvironment(config, deps, draft);
 	await checkSecret(config, deps, draft, apply);
 	for (const note of options.configNotes ?? []) {
 		draft.checks.push({ id: "config.values", level: "warn", title: note });
+	}
+
+	// One pass over the union, so a project both sources know about is moved once and the
+	// report says "moved 3 folders" rather than the same folder twice.
+	const pruned = [...new Set([...fromState, ...fromSessions])];
+	if (pruned.length > 0) await trashProjects(config, deps, pruned, draft, apply);
+	for (const cwd of fromSessions) {
+		if (fromState.includes(cwd)) continue;
+		draft.changes.push({
+			kind: "workspace_pruned",
+			detail: `${cwd} is gone; its sessions ${apply ? "were removed" : "would be removed"} from the list`,
+			cwd,
+		});
 	}
 
 	return {
@@ -233,13 +247,19 @@ export async function runPreflight(
 	};
 }
 
-/** Reads the state file for real, so a corrupt one is reported instead of silently emptied. */
+/**
+ * Reads the state file for real, so a corrupt one is reported instead of silently emptied.
+ *
+ * Returns the projects it proved dead. Moving their session files happens once for the
+ * state file and the session tree together, because the tree may prove more of them dead
+ * and a single folder move keeps the report and the trash manifest in one piece.
+ */
 async function checkStateFile(
 	config: BridgeConfig,
 	deps: PreflightDeps,
 	draft: Draft,
 	apply: boolean,
-): Promise<void> {
+): Promise<string[]> {
 	const text = await deps.readFile(config.stateFile).catch(() => null);
 	if (text !== null && text.trim().length > 0) {
 		try {
@@ -276,9 +296,8 @@ async function checkStateFile(
 		inspection.keep.workspaces.length !== state.workspaces.length ||
 		inspection.keep.active !== state.active ||
 		Object.keys(inspection.keep.lastSession ?? {}).length !== Object.keys(state.lastSession ?? {}).length;
-	if (!stateChanged) return;
+	if (!stateChanged) return inspection.pruned;
 
-	if (inspection.pruned.length > 0) await trashProjects(config, deps, inspection.pruned, draft, apply);
 	if (apply) await deps.writeState(config.stateFile, inspection.keep).catch(() => undefined);
 	for (const cwd of inspection.pruned) {
 		draft.changes.push({
@@ -287,6 +306,49 @@ async function checkStateFile(
 			cwd,
 		});
 	}
+	return inspection.pruned;
+}
+
+/**
+ * Projects the session tree still lists whose directory is gone.
+ *
+ * The tree is where the sidebar comes from, so a project the state file never remembered
+ * (one pi created from a terminal, say) can still be a dead row. `listProjects` reports
+ * `exists` from an `access` call, which answers "no" for a permission error as well, so
+ * every unreachable project is probed again here: only a proven `ENOENT` whose parent still
+ * exists counts as deleted, and the rest are reported the way an unmounted drive is.
+ */
+async function checkSessionTree(config: BridgeConfig, deps: PreflightDeps, draft: Draft): Promise<string[]> {
+	const projects = await deps.listProjects(config.agentDir).catch(() => []);
+	const deleted: string[] = [];
+	let listed = 0;
+	for (const project of projects) {
+		if (project.sessions.length === 0) continue;
+		listed += 1;
+		const here = await deps.probe(project.cwd);
+		if (here === "ok") continue;
+		const parent = here === "denied" ? "denied" : await deps.probe(dirname(project.cwd));
+		if (parent === "ok") {
+			deleted.push(project.cwd);
+			continue;
+		}
+		if (draft.unmounted.includes(project.cwd)) continue;
+		draft.unmounted.push(project.cwd);
+		draft.checks.push({
+			id: "workspace.unmounted",
+			level: "warn",
+			title: `cannot reach ${project.cwd}`,
+			detail: "its parent directory is gone too, so it looks unmounted rather than deleted; nothing was changed",
+		});
+	}
+	if (listed > 0) {
+		draft.checks.push({
+			id: "sessions.projects",
+			level: "ok",
+			title: `${listed} project${listed === 1 ? "" : "s"} in the session tree`,
+		});
+	}
+	return deleted;
 }
 
 /**
@@ -305,10 +367,35 @@ async function trashProjects(
 ): Promise<void> {
 	const projects = await deps.listProjects(config.agentDir).catch(() => []);
 	const wanted = new Set(pruned);
-	const directories = new Map<string, string>();
+	// A session folder is named after a project, but pi does not promise that, so what a
+	// folder holds decides: it moves only when every session in it belongs to a dead
+	// project, and a mixed folder stays where it is.
+	const directories = new Map<string, Set<string>>();
 	for (const project of projects) {
-		if (!wanted.has(project.cwd)) continue;
-		for (const session of project.sessions) directories.set(dirname(session.path), project.cwd);
+		for (const session of project.sessions) {
+			const directory = dirname(session.path);
+			const cwds = directories.get(directory) ?? new Set<string>();
+			cwds.add(project.cwd);
+			directories.set(directory, cwds);
+		}
+	}
+	// "Mixed" means both kinds in one folder; a folder with no dead project in it is simply
+	// not interesting and is dropped without a word.
+	const mixed: string[] = [];
+	for (const [directory, cwds] of directories) {
+		const hasDead = [...cwds].some((cwd) => wanted.has(cwd));
+		const hasAlive = [...cwds].some((cwd) => !wanted.has(cwd));
+		if (hasDead && !hasAlive) continue;
+		if (hasDead && hasAlive) mixed.push(directory);
+		directories.delete(directory);
+	}
+	if (mixed.length > 0) {
+		draft.checks.push({
+			id: "workspace.trash",
+			level: "warn",
+			title: `${mixed.length} session folder${mixed.length === 1 ? "" : "s"} left in place`,
+			detail: `each also holds a project that still exists: ${mixed.join(", ")}`,
+		});
 	}
 	if (directories.size === 0) return;
 
@@ -317,7 +404,7 @@ async function trashProjects(
 	if (apply) await deps.mkdir(target).catch(() => undefined);
 
 	const moved: { cwd: string; from: string; to: string }[] = [];
-	for (const [directory, cwd] of directories) {
+	for (const [directory, cwds] of directories) {
 		const to = join(target, basename(directory));
 		const done = apply
 			? await deps.rename(directory, to).then(
@@ -325,7 +412,7 @@ async function trashProjects(
 					() => false,
 				)
 			: true;
-		if (done) moved.push({ cwd, from: directory, to });
+		if (done) moved.push({ cwd: [...cwds][0] ?? directory, from: directory, to });
 	}
 	if (moved.length === 0) {
 		draft.checks.push({

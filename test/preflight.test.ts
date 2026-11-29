@@ -277,6 +277,105 @@ describe("pruning a deleted project", () => {
 	});
 });
 
+/** A session folder the state file never remembered, as a pi run from a terminal leaves it. */
+function withSessionOnlyProject(): Machine {
+	const machine = newMachine();
+	machine.dirs.add("/work");
+	machine.dirs.add("/work/live");
+	machine.dirs.add(SESSION_DIR);
+	machine.files.set(SESSION_FILE, '{"type":"session","id":"s1"}\n');
+	machine.files.set(STATE_FILE, `${JSON.stringify({ workspaces: ["/work/live"] }, null, 2)}\n`);
+	machine.projects = [{ cwd: "/work/ghost", exists: false, sessions: [{ path: SESSION_FILE }] }];
+	return machine;
+}
+
+describe("a dead project only the session tree knows about", () => {
+	it("moves its folder to the trash, because that tree is where the sidebar comes from", async () => {
+		const machine = withSessionOnlyProject();
+
+		const report = await runPreflight(config(), { deps: depsFor(machine) });
+
+		expect(report.ok).toBe(true);
+		expect(machine.files.has(SESSION_FILE)).toBe(false);
+		expect(textAt(machine, join(TRASH, "proj", "s1.jsonl"))).toContain('"id":"s1"');
+		// The state file never held it, so it is not rewritten; the tree is what changes.
+		expect(JSON.parse(textAt(machine, STATE_FILE))).toEqual({ workspaces: ["/work/live"] });
+		expect(changesOf(report, "workspace_pruned")).toEqual([
+			{
+				kind: "workspace_pruned",
+				detail: expect.stringContaining("its sessions were removed from the list"),
+				cwd: "/work/ghost",
+			},
+		]);
+		expect(changesOf(report, "sessions_trashed")[0]?.detail).toContain("moved 1 session folder to");
+		expect(checkById(report, "sessions.projects")?.title).toBe("1 project in the session tree");
+	});
+
+	it("reports it and touches nothing on a dry run", async () => {
+		const machine = withSessionOnlyProject();
+		const before = fileTree(machine);
+
+		const report = await runPreflight(config(), { deps: depsFor(machine), dryRun: true });
+
+		expect(fileTree(machine)).toEqual(before);
+		expect(machine.renames).toEqual([]);
+		expect(changesOf(report, "sessions_trashed")[0]?.detail).toContain("would move");
+		expect(changesOf(report, "workspace_pruned")[0]?.detail).toContain("would be removed");
+	});
+
+	it("leaves it alone when its parent is gone too, and says why", async () => {
+		const machine = newMachine();
+		machine.dirs.add(SESSION_DIR);
+		machine.files.set(SESSION_FILE, '{"type":"session","id":"s1"}\n');
+		machine.projects = [{ cwd: "/media/usb/proj", exists: false, sessions: [{ path: SESSION_FILE }] }];
+
+		const report = await runPreflight(config(), { deps: depsFor(machine) });
+
+		expect(machine.renames).toEqual([]);
+		expect(report.unmounted).toEqual(["/media/usb/proj"]);
+		expect(changesOf(report, "workspace_pruned")).toEqual([]);
+		expect(report.checks.filter((entry) => entry.id === "workspace.unmounted")).toHaveLength(1);
+	});
+
+	it("says nothing about a folder that holds only live projects", async () => {
+		const machine = newMachine();
+		machine.dirs.add("/work");
+		machine.dirs.add("/work/alive");
+		machine.dirs.add(SESSION_DIR);
+		machine.files.set(SESSION_FILE, '{"type":"session","id":"s1"}\n');
+		machine.projects = [{ cwd: "/work/alive", exists: true, sessions: [{ path: SESSION_FILE }] }];
+
+		const report = await runPreflight(config(), { deps: depsFor(machine) });
+
+		expect(machine.renames).toEqual([]);
+		expect(checkById(report, "workspace.trash")).toBeUndefined();
+		expect(checkById(report, "sessions.projects")?.title).toBe("1 project in the session tree");
+	});
+
+	it("never moves a folder that also holds a project which still exists", async () => {
+		const machine = newMachine();
+		machine.dirs.add("/work");
+		machine.dirs.add("/work/alive");
+		machine.dirs.add(SESSION_DIR);
+		const aliveFile = join(SESSION_DIR, "a.jsonl");
+		machine.files.set(aliveFile, '{"type":"session","id":"a"}\n');
+		machine.files.set(SESSION_FILE, '{"type":"session","id":"s1"}\n');
+		// One folder, two projects: pi names folders after a project, but does not promise it.
+		machine.projects = [
+			{ cwd: "/work/alive", exists: true, sessions: [{ path: aliveFile }] },
+			{ cwd: "/work/ghost", exists: false, sessions: [{ path: SESSION_FILE }] },
+		];
+
+		const report = await runPreflight(config(), { deps: depsFor(machine) });
+
+		expect(machine.renames).toEqual([]);
+		expect(machine.files.has(aliveFile)).toBe(true);
+		expect(machine.files.has(SESSION_FILE)).toBe(true);
+		expect(checkById(report, "workspace.trash")?.title).toContain("left in place");
+		expect(changesOf(report, "sessions_trashed")).toEqual([]);
+	});
+});
+
 describe("a project that looks unmounted", () => {
 	it("warns and leaves the state file alone", async () => {
 		const machine = newMachine();
