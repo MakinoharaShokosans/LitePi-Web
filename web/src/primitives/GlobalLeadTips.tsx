@@ -26,9 +26,19 @@ interface TipContextValue {
 
 const TipContext = createContext<TipContextValue | null>(null);
 
+/**
+ * How long one tip stays up.
+ *
+ * A tooltip is a hint, not a label. A pointer that lands on a button and stays there — or
+ * a click that opens a panel under it — would otherwise leave the tag hanging over the
+ * thing it just opened until the pointer moves, which reads as a glitch.
+ */
+const TIP_DWELL_MS = 3500;
+
 export function GlobalLeadTipsProvider({ children }: { children: ReactNode }) {
   const [tip, setTip] = useState<TipPayload | null>(null);
   const hideTimerRef = useRef<number | null>(null);
+  const dwellTimerRef = useRef<number | null>(null);
 
   const clearHideTimer = useCallback(() => {
     if (hideTimerRef.current !== null) {
@@ -37,30 +47,48 @@ export function GlobalLeadTipsProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const clearDwellTimer = useCallback(() => {
+    if (dwellTimerRef.current !== null) {
+      window.clearTimeout(dwellTimerRef.current);
+      dwellTimerRef.current = null;
+    }
+  }, []);
+
   const showTip = useCallback(
     (el: HTMLElement, label: string, shortcut?: string) => {
       clearHideTimer();
+      clearDwellTimer();
       const rect = el.getBoundingClientRect();
       setTip({ label, shortcut, rect });
+      dwellTimerRef.current = window.setTimeout(() => {
+        dwellTimerRef.current = null;
+        setTip(null);
+      }, TIP_DWELL_MS);
     },
-    [clearHideTimer],
+    [clearDwellTimer, clearHideTimer],
   );
 
   const hideTip = useCallback(() => {
     clearHideTimer();
+    clearDwellTimer();
     setTip(null);
-  }, [clearHideTimer]);
+  }, [clearDwellTimer, clearHideTimer]);
 
   useEffect(() => {
-    const onScrollOrResize = () => setTip(null);
+    // A tip is anchored to a rectangle: once the page moves, that rectangle is a lie.
+    const onScrollOrResize = () => {
+      clearDwellTimer();
+      setTip(null);
+    };
     window.addEventListener("scroll", onScrollOrResize, true);
     window.addEventListener("resize", onScrollOrResize);
     return () => {
       clearHideTimer();
+      clearDwellTimer();
       window.removeEventListener("scroll", onScrollOrResize, true);
       window.removeEventListener("resize", onScrollOrResize);
     };
-  }, [clearHideTimer]);
+  }, [clearDwellTimer, clearHideTimer]);
 
   return (
     <TipContext.Provider value={{ showTip, hideTip }}>
@@ -156,6 +184,10 @@ export function useLeadTip(label: string, shortcut?: string) {
       ctx?.showTip(e.currentTarget, label, shortcut);
     },
     onMouseLeave: () => {
+      ctx?.hideTip();
+    },
+    // Clicking is acting on the thing the tip describes: the tag has said enough.
+    onPointerDown: () => {
       ctx?.hideTip();
     },
     onFocus: (e: FocusEvent<HTMLElement>) => {
