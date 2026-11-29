@@ -33,6 +33,22 @@ All notable changes are listed here. The format follows
 - `GET /api/skills` and `GET /api/skill` on the bridge: the agent directory, `~/.agents` and
   the project's `.pi/skills` and `.agents/skills` scanned the way pi scans them, with the
   reason any entry would not load, and one file's text read back behind a containment check.
+- **Skills and MCP are one list each, and a row opens a dialog.** They were master-detail
+  panes with a 220px column of names; the column was a second navigation the operator never
+  asked for. Now each pane is a single full-width list, a row opens the same detail in a
+  dialog, and a pane with nothing in it shows an icon and a sentence in the middle instead
+  of a grey line at the top.
+- **The settings dialog holds one size.** Seven panes of very different lengths used to
+  re-measure the sheet on every click, which moved the next rail row out from under the
+  pointer that was about to hit it. It is 1040 × 720 now, clamped to the viewport.
+- **会话 has only the general switches.** The session name is renamed on its sidebar row, and
+  automatic retry is gone entirely: pi never reports that switch back, so the control could
+  only ever guess what it had done.
+- **A save button that draws its own check.** The default-model pane saves through an icon
+  button: the save glyph retracts and a check draws on for 1.2s, and the whole thing holds
+  still under `prefers-reduced-motion`.
+- **Lead tips stay out of dialogs.** A bubble anchored to a button inside a dialog landed on
+  the field under the pointer, which is the one place a hint costs more than it tells.
 - **添加项目 browses the bridge's filesystem.** The dialog opens a directory browser — home,
   `..` through 上级, a filter, and one chip per root — instead of asking for a typed path. The
   listing is produced by the bridge, which knows its own separators: Fedora gets `/`, the

@@ -116,13 +116,16 @@ More screenshots: [项目目录](docs/drawer-files.png) · [a phone](docs/narrow
 per row, because what a save costs differs by subject and the console should not imply
 otherwise:
 
-- **会话** — the switches a running pi takes on the spot: auto-compaction, auto-retry, both
-  queue modes, the session name. No restart.
-- **Skills** — every skill pi would advertise here, from the agent directory, `~/.agents`
-  and the project, each with the description it routes on, a badge for the location, and
-  the full `SKILL.md` on click. A skill pi would skip says why.
-- **MCP** — the servers `mcp.json` declares, loaded or blocked, with the trust decision
-  that decides it and the exact command each one runs.
+- **会话** — the general switches a running pi takes on the spot: auto-compaction and both
+  queue modes. No restart. Renaming a session is not here: the name is a label on a row, so
+  it is renamed on that row.
+- **Skills** — every skill pi would advertise here, as one list: the agent directory,
+  `~/.agents` and the project, each row with the description it routes on and a badge for
+  where it came from. A row opens `SKILL.md` in a dialog. A skill pi would skip says why;
+  no skills at all leaves an icon and a sentence in the middle of the pane.
+- **MCP** — the servers `mcp.json` declares, also one list: loaded or blocked, and which
+  transport. A row opens the exact command it runs, and the trust decision that decides
+  whether it starts.
 - **API 端点** — the default model (provider, model, thinking level, written to
   `settings.json`) and the providers themselves: `models.json` and `auth.json`, keys
   write-only.
@@ -131,7 +134,7 @@ otherwise:
   what project trust decides about it. Read-only.
 - **账户** — whether the bridge wants a password, and the door out.
 
-![The settings dialog: the rail, with a skill's SKILL.md beside the list it came from](docs/settings.png)
+![The settings dialog: the rail on the left, and Skills as one list](docs/settings.png)
 
 **Keyboard.** `Ctrl+B` sidebar, `Ctrl+I` session panel, `Ctrl+N` new session, `Ctrl+K`
 sidebar search, `Ctrl+,` settings, `Esc` stop (twice). Below 1100px the sidebar becomes a drawer and the right
