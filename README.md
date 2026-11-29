@@ -8,9 +8,9 @@ A browser console for the **pi** coding agent. It drives real `pi --mode rpc` pr
 through a small HTTP bridge and paints what they do as an engineering instrument:
 hairline borders, mono labels, paper/blueprint themes, one conversation per tab.
 
-![The console mid-turn: transcript on the left, live tool calls, composer with model and reasoning selectors](docs/screenshot.png)
+![The console on one finished turn: the project tree on the left, the transcript with a folded tool call in the middle, the composer with model and reasoning selectors at the bottom](docs/screenshot.png)
 
-_Screenshot captured on the built-in demo transport: no bridge attached, the turns are
+_Screenshots are taken on the built-in demo transport: no bridge attached, the turns are
 scripted, so nothing private can leak into a README._
 
 ```text
@@ -267,6 +267,16 @@ compositor runs without touching layout. The shell stays mounted at zero width w
 — an element inserted already-open has no earlier style to transition from — and
 `prefers-reduced-motion` reduces the whole thing to one frame.
 
+![The 会话检视 panel: session id and log path with copy buttons, a context occupancy meter, the token breakdown, queue depths](docs/drawer-session.png)
+
+_会话检视: identity and log path (both copy targets), context occupancy as a meter, the
+token breakdown, and what is waiting in the queue._
+
+![The 项目目录 panel: the workspace tree with server expanded, a filter field above, and a footer counting the items](docs/drawer-files.png)
+
+_项目目录: the workspace tree from the same walk as the `@` menu, filterable, with a
+directory open and the item count in the footer._
+
 ## Runtime control
 
 - While a turn runs the send button becomes 中止 (or press `Esc` twice), and during a
@@ -309,6 +319,14 @@ out of the dialog.
 `interactive-widget=resizes-content` plus `100dvh` keeps the composer above the on-screen
 keyboard, and `viewport-fit=cover` with `env(safe-area-inset-*)` keeps the shell clear of
 the notch and the gesture bar when the page is added to the home screen.
+
+<p>
+<img src="docs/narrow.png" width="360" alt="A phone-width console: the rail collapsed to a 48px column of glyphs, the model and thinking selectors on the composer">
+<img src="docs/narrow-drawer.png" width="360" alt="The right drawer as an overlay over the transcript, the rail still visible behind the scrim">
+</p>
+
+_Below 700px: glyphs instead of words, and the composer still carries model and thinking.
+Below 1100px: the drawer floats over the transcript instead of squeezing it._
 
 ## Providers and keys
 

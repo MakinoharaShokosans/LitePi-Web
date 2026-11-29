@@ -27,7 +27,13 @@ All notable changes are listed here. The format follows
 - **The README is a document, not a changelog.** It opens with a contents list, puts the
   console before the bridge reference, groups the API table by area (read, auth, workspace,
   session, turn, providers, files), and drops a duplicated paragraph and a stale
-  "`Esc` aborts the turn" line in favour of the two-step key the console actually has.
+  "`Esc` aborts the turn" line in favour of the two-step key the console actually has. It
+  also carries screenshots now — the console, both drawer panels, and a phone — where before
+  there was one image from a version that still had the crosshair toggle.
+- **The demo transport lists this repository.** Its file fixture was the pre-rename
+  monorepo (`apps/litepi-web/server/pi-rpc.ts`), so the `@` menu, the file panel and the
+  scripted bash card all named files that no longer exist. The demo now mirrors `server/`,
+  `web/src/…`, `test/` and the rest, so the offline page reads as the real thing.
 - **The BG panel owns its own flag.** `ConsoleState.bgOpen` and the `set_bg_open` action were
   never dispatched from anywhere; the top bar was keeping the same boolean in local state.
   The dead state and action are gone, so there is one place that decides whether the panel

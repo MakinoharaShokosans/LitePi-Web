@@ -130,14 +130,15 @@ function scriptedToolCall(): ToolCallView {
 	return {
 		id: "call_demo_bash_2",
 		name: "bash",
-		summary: "ls apps/litepi-web && wc -l apps/litepi-web/server/*.ts",
+		summary: "ls && wc -l server/*.ts",
 		argumentsText: "",
 		output: "",
 		status: "preparing",
 	};
 }
 
-function sessionPaths(): string[] {	return [
+function sessionPaths(): string[] {
+	return [
 		"/home/dev/.pi/agent/sessions/--home-dev-litepi--/2026-11-17T09-12-00_3f9c1a2b.jsonl",
 		"/home/dev/.pi/agent/sessions/--home-dev-litepi--/2026-11-16T18-40-11_77ab90cd.jsonl",
 		"/home/dev/.pi/agent/sessions/--home-dev-chord--/2026-11-15T11-02-47_1de4f0aa.jsonl",
@@ -230,33 +231,50 @@ function statsFor(messages: PiMessage[]): SessionStats {
 	};
 }
 
+/** The demo tree mirrors this repository, so the `@` menu and the file panel read as real. */
 const DEMO_DIRS = [
-	"apps",
-	"apps/litepi-web",
-	"apps/litepi-web/server",
-	"apps/litepi-web/shared",
-	"apps/litepi-web/web",
-	"apps/litepi-web/web/src",
-	"apps/litepi-web/web/src/api",
-	"apps/litepi-web/web/src/features",
-	"apps/litepi-web/web/src/state",
+	"bin",
+	"docs",
+	"scripts",
+	"server",
+	"shared",
+	"test",
+	"web",
+	"web/src",
+	"web/src/api",
+	"web/src/features",
+	"web/src/features/inspector",
+	"web/src/features/stream",
+	"web/src/state",
+	"web/src/tokens",
 ];
 
 const DEMO_TEXTS = [
-	"apps/litepi-web/README.md",
-	"apps/litepi-web/package.json",
-	"apps/litepi-web/server/config.ts",
-	"apps/litepi-web/server/files.ts",
-	"apps/litepi-web/server/main.ts",
-	"apps/litepi-web/server/pi-process.ts",
-	"apps/litepi-web/server/routes.ts",
-	"apps/litepi-web/server/sessions.ts",
-	"apps/litepi-web/server/session-pool.ts",
-	"apps/litepi-web/shared/types.ts",
-	"apps/litepi-web/web/index.html",
-	"apps/litepi-web/web/src/App.tsx",
-	"apps/litepi-web/web/src/api/client.ts",
-	"apps/litepi-web/web/src/state/console-store.tsx",
+	"CHANGELOG.md",
+	"README.md",
+	"package.json",
+	"vite.config.ts",
+	"bin/litepi-web",
+	"docs/screenshot.png",
+	"scripts/dev.mjs",
+	"scripts/generate-provider-catalog.mjs",
+	"server/auth.ts",
+	"server/config.ts",
+	"server/files.ts",
+	"server/main.ts",
+	"server/preflight.ts",
+	"server/routes.ts",
+	"server/session-pool.ts",
+	"server/sessions.ts",
+	"shared/types.ts",
+	"test/files-panel.test.ts",
+	"web/index.html",
+	"web/src/App.tsx",
+	"web/src/api/client.ts",
+	"web/src/features/inspector/FilesPanel.tsx",
+	"web/src/features/stream/EngineeringComposer.tsx",
+	"web/src/state/console-store.tsx",
+	"web/src/tokens/global.css",
 ];
 
 const DEMO_FILES: FileEntry[] = [
@@ -672,7 +690,7 @@ export class MockClient implements ConsoleApi {
 				type: "tool_execution_start",
 				toolCallId: tool.id,
 				toolName: tool.name,
-				args: { command: "ls apps/litepi-web && wc -l apps/litepi-web/server/*.ts" },
+				args: { command: "ls && wc -l server/*.ts" },
 			});
 		});
 		steps.push(() => {
@@ -680,7 +698,7 @@ export class MockClient implements ConsoleApi {
 				type: "tool_execution_update",
 				toolCallId: tool.id,
 				toolName: tool.name,
-				partialResult: "apps/litepi-web\n  server/main.ts\n  server/pi-rpc.ts",
+				partialResult: "bin\ndocs\nscripts\nserver\n  server/main.ts\n  server/routes.ts",
 			});
 		});
 		steps.push(() => {
@@ -692,7 +710,7 @@ export class MockClient implements ConsoleApi {
 					content: [
 						{
 							type: "text",
-							text: "apps/litepi-web\n  server/main.ts\n  server/pi-rpc.ts\n  server/sessions.ts\n  612 total",
+							text: "bin\ndocs\nscripts\nserver\n  server/main.ts\n  server/routes.ts\n  server/sessions.ts\n  server/session-pool.ts\n  3182 total",
 						},
 					],
 				} as unknown,
@@ -726,7 +744,7 @@ export class MockClient implements ConsoleApi {
 				role: "assistant",
 				content: [
 					{ type: "thinking", thinking: thinkingText },
-					{ type: "toolCall", id: tool.id, name: tool.name, arguments: { command: "ls apps/litepi-web" } },
+					{ type: "toolCall", id: tool.id, name: tool.name, arguments: { command: "ls" } },
 					{ type: "text", text: answer },
 				],
 				usage: USAGE,
@@ -743,7 +761,7 @@ export class MockClient implements ConsoleApi {
 						role: "toolResult",
 						toolCallId: tool.id,
 						toolName: tool.name,
-						content: [{ type: "text", text: "612 total" }],
+						content: [{ type: "text", text: "3182 total" }],
 						isError: false,
 						timestamp: Date.now(),
 					},
