@@ -36,10 +36,39 @@ Out of scope:
 | `LITEPI_OPEN` | off | the console never opens a browser you did not ask for |
 | `startup.openSession` | off | starting the bridge spawns no agent |
 | session idle timeout | 1 hour | a forgotten process stops itself |
+| `auth-secret` | `0600`, regenerated when shorter than 32 characters | the cookie's HMAC key: readable by another local user, it forges a session |
 
 `/api/health`, `/api/auth` and `/api/auth/status` are the only endpoints reachable without
 the cookie, and `/api/health` answers `{"ok":true}` and nothing else — no version, no
 paths, no session names.
+
+## State and secrets on disk
+
+The bridge keeps its own files in `<agentDir>/litepi-web/` so that nothing pi reads or writes
+is touched. Protection is the file system's: none of this is encrypted, and all of it is as
+private as your user account.
+
+- `workspaces.json` — which directories the console has open, which one is active, and which
+  session was painted there last. No conversation content, but it does name paths on your
+  disk.
+- `auth-secret` — the HMAC key behind the session cookie, written `0600`. The startup check
+  tightens a secret that other users can read, because a readable one is a forged cookie and
+  therefore a skipped password; a secret shorter than 32 characters is replaced, which signs
+  every device out at once.
+- `trash/<timestamp>/` — session folders the bridge moved out of pi's `sessions/` tree when
+  their project no longer exists. These are transcripts, so they have exactly the sensitivity
+  of `sessions/` itself: they stay on this machine, nothing is uploaded, and the bridge never
+  deletes them. Recovery is a `mv` back into `sessions/`; to dispose of them, delete the
+  folder.
+
+A `workspaces.json` that is not valid JSON is renamed to `workspaces.json.corrupt-<stamp>`
+rather than deleted: the console then starts with no projects, and the old file is still
+there if you want to read or restore the list. It is not read again, so remove it when you
+are done with it.
+
+The startup check runs once before the bridge listens, and `litepi-web doctor` runs the same
+check in report-only mode. Neither touches pi's own files: a `settings.json` that does not
+parse is reported, not rewritten.
 
 ## Reporting a vulnerability
 

@@ -6,6 +6,32 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Startup check (`server/preflight.ts`) that runs before the bridge listens: the Node version,
+  the `pi` binary and its `--version`, the agent directory and its `sessions/`, the syntax of
+  the five files pi reads at startup, the built UI, the free disk space (under 200 MB warns),
+  the cookie secret and the projects the console remembers. The terminal gets the warnings and
+  errors; the whole report is `GET /api/preflight`, and `?refresh=1` runs it again.
+- `litepi-web doctor` runs that check on demand and prints every line plus the changes the
+  next start would make. It is report-only: nothing is renamed, written or chmodded. The
+  launcher also checks the Node floor (`>= 22.18`) before it does anything else.
+- A remembered project whose directory is gone is dropped from the list when its parent
+  directory still exists, and its session folders are moved to
+  `<agentDir>/litepi-web/trash/<timestamp>/` beside a `manifest.json` instead of being
+  deleted, so the transcripts can be moved back. A project whose parent is gone too is
+  reported as unmounted and left untouched.
+
+### Changed
+
+- `litepi.config.json` that is not valid JSON is now fatal: the bridge refuses to start and
+  says why, instead of running on defaults that may differ in every field. A value it cannot
+  use is still ignored, but with a warning that names the key, and an unknown key is reported
+  as well.
+- The startup check tightens an `auth-secret` that other users can read to `0600`, and sets a
+  `workspaces.json` that is not JSON aside as `workspaces.json.corrupt-<stamp>` instead of
+  overwriting it.
+
 ## [0.1.0] - 2026-11-29
 
 First public release.

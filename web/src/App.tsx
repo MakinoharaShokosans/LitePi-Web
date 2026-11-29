@@ -3,6 +3,7 @@ import styles from "./App.module.css";
 import { BootScreen, LoginPage } from "./features/auth/LoginPage.tsx";
 import { ExtensionPrompt } from "./features/extension/ExtensionPrompt.tsx";
 import { InspectorDrawer } from "./features/inspector/InspectorDrawer.tsx";
+import { PreflightBar } from "./features/preflight/PreflightBar.tsx";
 import { AbortHint } from "./features/stream/AbortHint.tsx";
 import { WorkspaceSidebar } from "./features/sidebar/WorkspaceSidebar.tsx";
 import { InferenceStream } from "./features/stream/InferenceStream.tsx";
@@ -120,6 +121,8 @@ function ConsoleShell() {
 			<WorkspaceSidebar searchInputRef={searchInputRef} />
 			<div className={styles.centerCol}>
 				<TopTelemetryBar />
+				{/* Above the transcript, so it spans the whole conversation area. */}
+				<PreflightBar />
 				<InferenceStream />
 			</div>
 			<InspectorDrawer />

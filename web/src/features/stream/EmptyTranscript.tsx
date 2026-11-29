@@ -6,6 +6,7 @@
  * the three first moves (resume, new, another project) instead of "正在加载会话".
  */
 
+import type { PreflightChange } from "../../api/types.ts";
 import { SvgIcon } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
 import { EmptySurveyCanvas } from "./EmptySurveyCanvas.tsx";
@@ -22,10 +23,21 @@ function openProjects(setSidebarCollapsed: (collapsed: boolean) => void) {
 	setSidebarCollapsed(false);
 }
 
+/**
+ * A project the bridge pruned, or one it took its sessions off, is why this screen may be
+ * emptier than the operator remembers. Said once, with where the conversations went.
+ */
+function movedToTrash(changes: readonly PreflightChange[]): boolean {
+	return changes.some((change) => change.kind === "sessions_trashed" || change.kind === "workspace_pruned");
+}
+
+const TRASHED_NOTE = "控制台移除了目录已不存在的项目，这些项目的对话已移入回收站文件夹，可以恢复。";
+
 export function EmptyTranscript() {
 	const { state, startDraft, discardDraft, openSession, setSidebarCollapsed } = useConsole();
 	const cwd = state.project?.cwd ?? null;
 	const session = state.session;
+	const trashed = movedToTrash(state.preflight?.changes ?? []);
 
 	if (state.draftSession !== null) {
 		const draftCwd = state.draftSession.cwd;
@@ -41,6 +53,7 @@ export function EmptyTranscript() {
 					<p className={styles.lead}>
 						还没有发出任何消息：没有进程，也没有会话文件。发出第一条消息时才会创建它。
 					</p>
+					{trashed ? <p className={styles.note}>{TRASHED_NOTE}</p> : null}
 					<div className={styles.actions}>
 						<button
 							type="button"
@@ -74,6 +87,7 @@ export function EmptyTranscript() {
 							? "侧栏是空的。添加一个目录，桥会读出它已有的会话；不会启动任何进程。"
 							: "新建一个会话，或者换一个项目。两者都不会立刻启动 pi。"}
 					</p>
+					{trashed ? <p className={styles.note}>{TRASHED_NOTE}</p> : null}
 					<div className={styles.actions}>
 						{cwd === null ? (
 							<button type="button" className={styles.primary} onClick={() => openProjects(setSidebarCollapsed)}>
@@ -125,6 +139,7 @@ export function EmptyTranscript() {
 					</button>
 				</div>
 				<span className={styles.status}>{statusLine}</span>
+				{trashed ? <p className={styles.note}>{TRASHED_NOTE}</p> : null}
 			</EmptySurveyCanvas>
 		</div>
 	);

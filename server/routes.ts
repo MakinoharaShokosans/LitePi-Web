@@ -18,6 +18,7 @@ import type {
 	MessagePage,
 	ModelChoice,
 	PiMessage,
+	PreflightReport,
 	ProjectSessions,
 	ProviderInput,
 	ProviderProbe,
@@ -97,6 +98,8 @@ interface RawImage {
 export interface BridgeContext {
 	config: BridgeConfig;
 	pool: SessionPool;
+	/** Startup check, re-run on demand; cached by the caller so a reload costs nothing. */
+	preflight: (refresh: boolean) => Promise<PreflightReport>;
 }
 
 /** One browser request, already resolved to the session it acts on. */
@@ -869,6 +872,17 @@ function pageSizeOf(value: unknown): number {
 }
 
 /** One older page of a conversation; the session file is the source, not the process. */
+/**
+ * The startup check: what is wrong with this machine, and what the bridge changed on disk.
+ *
+ * `?refresh=1` runs it again — a mounted drive, a fixed `settings.json` or a deleted
+ * project should not need a bridge restart to show up.
+ */
+export async function preflight(context: BridgeContext, request: BridgeRequest): Promise<PreflightReport> {
+	const flag = request.body.refresh;
+	return context.preflight(flag === "1" || flag === "true");
+}
+
 export async function messagePage(
 	context: BridgeContext,
 	request: BridgeRequest,

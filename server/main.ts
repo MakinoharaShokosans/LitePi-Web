@@ -10,7 +10,7 @@ import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { dirname, extname, join, normalize } from "node:path";
-import type { AuthState, BridgeEvent } from "../shared/types.ts";
+import type { AuthState, BridgeEvent, PreflightReport } from "../shared/types.ts";
 import {
 	checkPassword,
 	clearCookie,
@@ -23,14 +23,30 @@ import {
 	sessionCookie,
 	startupProblem,
 } from "./auth.ts";
-import { loadConfig } from "./config.ts";
+import { loadConfig, readBridgeFileDetailed } from "./config.ts";
 import { HttpError, statusOf } from "./http-error.ts";
+import { runPreflight } from "./preflight.ts";
 import { requestRefusal } from "./request-guard.ts";
 import * as api from "./routes.ts";
 import { sessionFromHeaders } from "./session-header.ts";
 import { SessionPool } from "./session-pool.ts";
 
-const config = loadConfig();
+const configFile = readBridgeFileDetailed();
+if (configFile.syntaxError !== undefined) {
+	// Silence would be the dangerous part: every setting in that file is unused, so a
+	// bridge that looks password-protected may be listening on a wildcard with none.
+	process.stderr.write(
+		[
+			`[bridge] litepi.config.json is not valid JSON: ${configFile.syntaxError}`,
+			"[bridge] refusing to start: no setting in that file was read, so host, port and password",
+			"         would all fall back to their defaults.",
+			"[bridge] fix the file, or delete it to start with the defaults.",
+			"",
+		].join("\n"),
+	);
+	process.exit(1);
+}
+const config = loadConfig(process.env, configFile.file);
 
 // A bridge bound to a wildcard address would hand the operator's shell to the network.
 const broken = startupProblem(config.host, config.password);
@@ -40,6 +56,10 @@ if (broken !== null) {
 }
 
 const stateDir = dirname(config.stateFile);
+/** The last preflight run: startup does it once, `GET /api/preflight?refresh=1` again. */
+let preflight = await runPreflight(config, { configNotes: configFile.notes });
+reportPreflight(preflight);
+
 const auth = await loadAuth(config.password, stateDir);
 
 const pool = new SessionPool({
@@ -52,7 +72,22 @@ const pool = new SessionPool({
 
 // Resume the workspace the console last used, unless one was passed explicitly.
 config.cwd = await pool.init(config.cwd, config.cwdFromEnv ? "cwd" : "stored");
-const context: api.BridgeContext = { config, pool };
+const context: api.BridgeContext = {
+	config,
+	pool,
+	preflight: async (refresh) => {
+		if (refresh) {
+			preflight = await runPreflight(config, { configNotes: configFile.notes });
+			reportPreflight(preflight);
+			// A refresh may have pruned a project, and the pool writes its own copy of the
+			// project list on the next change: reload it, or the next save resurrects the entry.
+			if (preflight.changes.some((change) => change.kind === "workspace_pruned")) {
+				await pool.init(config.cwd, "cwd");
+			}
+		}
+		return preflight;
+	},
+};
 /** Where the bridge listens; every API request has to be addressed to it. */
 const binding = { host: config.host, port: config.port };
 
@@ -71,6 +106,7 @@ const routes: Route[] = [
 	// A stranger may reach this one; it must not describe the machine behind it.
 	{ method: "GET", path: "/api/health", handle: async () => ({ ok: true }) },
 	{ method: "GET", path: "/api/messages", handle: (request) => api.messagePage(context, request) },
+	{ method: "GET", path: "/api/preflight", handle: (request) => api.preflight(context, request) },
 	{ method: "POST", path: "/api/workspace", handle: (request) => api.openWorkspace(context, request) },
 	{
 		method: "POST",
@@ -361,6 +397,25 @@ const server = createServer((request, response) => {
 		else response.end();
 	});
 });
+
+/**
+ * One line saying the check ran, then one line per thing worth reading.
+ *
+ * `ok` and `info` checks stay out of the terminal: a working start should not print a
+ * wall of green. They are still in the report, for the panel.
+ */
+function reportPreflight(report: PreflightReport): void {
+	const warnings = report.checks.filter((check) => check.level === "warn").length;
+	const errors = report.checks.filter((check) => check.level === "error").length;
+	const verdict = errors > 0 ? `${errors} error${errors === 1 ? "" : "s"}` : warnings > 0 ? `${warnings} warning${warnings === 1 ? "" : "s"}` : "ok";
+	process.stderr.write(`[bridge] preflight: ${verdict} (${report.checks.length} checks, ${report.durationMs} ms)\n`);
+	for (const change of report.changes) process.stderr.write(`[bridge] changed: ${change.detail}\n`);
+	for (const check of report.checks) {
+		if (check.level !== "warn" && check.level !== "error") continue;
+		const detail = check.detail === undefined ? "" : ` — ${check.detail}`;
+		process.stderr.write(`[bridge] ${check.level}: ${check.title}${detail}\n`);
+	}
+}
 
 async function shutdown(): Promise<void> {
 	server.close();

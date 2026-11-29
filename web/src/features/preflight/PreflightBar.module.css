@@ -1,0 +1,208 @@
+/* Startup check: one quiet line over the transcript, a list only while it is open. */
+
+.strip {
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--line-hairline);
+  background: var(--bg-panel);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-secondary);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  padding: 3px 16px;
+}
+
+.title {
+  flex-shrink: 0;
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  color: var(--ink-hint);
+}
+
+/* The counts the strip reports at rest; the colour is the level of the loudest one. */
+.count {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-hint);
+}
+
+.count[data-level="error"] {
+  color: var(--state-danger);
+}
+
+.count[data-level="warn"] {
+  color: var(--state-warn);
+}
+
+.count[data-level="change"] {
+  color: var(--ink-secondary);
+}
+
+.meta {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-hint);
+}
+
+.actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-micro);
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical);
+}
+
+.action:hover {
+  border-color: var(--line-mid);
+  color: var(--ink-primary);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 2px 16px 8px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  min-width: 0;
+}
+
+.dot {
+  align-self: center;
+  flex-shrink: 0;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ink-faint);
+}
+
+.row[data-level="info"] .dot {
+  background: var(--ink-muted);
+}
+
+.row[data-level="warn"] .dot {
+  background: var(--state-warn);
+}
+
+.row[data-level="error"] .dot {
+  background: var(--state-danger);
+}
+
+.level {
+  flex-shrink: 0;
+  min-width: 38px;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: var(--ink-hint);
+}
+
+.row[data-level="warn"] .level {
+  color: var(--state-warn);
+}
+
+.row[data-level="error"] .level {
+  color: var(--state-danger);
+}
+
+.checkTitle {
+  color: var(--ink-primary);
+}
+
+/* Dimmed on purpose: the title names the subject, the detail is what was read. */
+.checkDetail {
+  flex: 1 1 220px;
+  min-width: 0;
+  color: var(--ink-hint);
+  overflow-wrap: anywhere;
+}
+
+/* The title names the subject and the detail is what was read: the dot keeps them apart. */
+.checkDetail::before {
+  content: "· ";
+  color: var(--ink-faint);
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 4px;
+  min-width: 0;
+}
+
+.blockLabel {
+  align-self: flex-start;
+  padding: 0 5px;
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-micro);
+  font-size: 9.5px;
+  color: var(--ink-hint);
+}
+
+.changeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
+}
+
+.changeDetail {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* Where something went: a path has to be copyable as it is, not paraphrased. */
+.path {
+  flex-shrink: 0;
+  padding: 0 4px;
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-micro);
+  background: var(--bg-recessed);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-hint);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+  .meta {
+    display: none;
+  }
+}
+
+@media (hover: none) {
+  .action {
+    height: 26px;
+    padding: 0 9px;
+  }
+}

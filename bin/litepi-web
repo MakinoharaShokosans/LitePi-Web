@@ -5,11 +5,58 @@
 #   LITEPI_CWD=~/proj litepi-web
 #   LITEPI_PORT=4400 litepi-web
 #   LITEPI_OPEN=1 litepi-web   # also open the URL in a browser (off by default)
+#   litepi-web doctor          # run the startup check and print it; starts nothing
 #
 # The bridge prints its URL and does nothing else: opening a browser is the operator's
-# call, not a side effect of starting a server.
+# call, not a side effect of starting a server. `doctor` is the same check the bridge runs
+# at startup, in report-only mode: it changes nothing on disk.
 
 set -u
+
+# The bridge is TypeScript run directly by Node, which needs >= 22.18. Check the
+# interpreter first: every step below assumes it works.
+NODE_FLOOR_MAJOR=22
+NODE_FLOOR_MINOR=18
+
+node_floor_check() {
+	if ! command -v node >/dev/null 2>&1; then
+		echo "litepi: node is not on PATH; litepi-web needs >= ${NODE_FLOOR_MAJOR}.${NODE_FLOOR_MINOR}.0" >&2
+		return 1
+	fi
+	NODE_RAW=$(node -v 2>/dev/null) || NODE_RAW=""
+	NODE_FLOOR_VERSION=${NODE_RAW#v}
+	NODE_MAJOR=${NODE_FLOOR_VERSION%%.*}
+	NODE_REST=${NODE_FLOOR_VERSION#*.}
+	if [ "$NODE_REST" = "$NODE_FLOOR_VERSION" ]; then
+		NODE_MINOR=0
+	else
+		NODE_MINOR=${NODE_REST%%.*}
+	fi
+	# Compare as numbers, so 9.9.9 does not sort above 10.0.0.
+	case "${NODE_MAJOR}${NODE_MINOR}" in
+		""|*[!0-9]*) NODE_OK=0 ;;
+		*)
+			if [ "$NODE_MAJOR" -gt "$NODE_FLOOR_MAJOR" ]; then
+				NODE_OK=1
+			elif [ "$NODE_MAJOR" -eq "$NODE_FLOOR_MAJOR" ] && [ "$NODE_MINOR" -ge "$NODE_FLOOR_MINOR" ]; then
+				NODE_OK=1
+			else
+				NODE_OK=0
+			fi
+			;;
+	esac
+	if [ "$NODE_OK" -eq 1 ]; then
+		return 0
+	fi
+	if [ -z "$NODE_RAW" ]; then
+		echo "litepi: node did not report a version; litepi-web needs >= ${NODE_FLOOR_MAJOR}.${NODE_FLOOR_MINOR}.0" >&2
+		return 1
+	fi
+	echo "litepi: node ${NODE_RAW} is too old; litepi-web needs >= ${NODE_FLOOR_MAJOR}.${NODE_FLOOR_MINOR}.0" >&2
+	return 1
+}
+
+node_floor_check || exit 1
 
 SCRIPT_PATH="$0"
 while [ -L "$SCRIPT_PATH" ]; do
@@ -21,6 +68,17 @@ while [ -L "$SCRIPT_PATH" ]; do
 done
 PROJECT_ROOT=$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)
 SERVER="${PROJECT_ROOT}/server/main.ts"
+PREFLIGHT_CLI="${PROJECT_ROOT}/server/preflight-cli.ts"
+
+# `doctor` answers a question and exits: it must not start a bridge, probe its port or
+# open a browser.
+if [ "${1:-}" = "doctor" ]; then
+	if [ ! -f "$PREFLIGHT_CLI" ]; then
+		echo "litepi: cannot find $PREFLIGHT_CLI" >&2
+		exit 1
+	fi
+	exec node "$PREFLIGHT_CLI"
+fi
 # The launcher must probe the port the bridge will actually use, so it reads the same file.
 if [ -n "${LITEPI_PORT:-}" ]; then
 	PORT="$LITEPI_PORT"

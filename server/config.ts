@@ -9,6 +9,7 @@
 import { accessSync, constants, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
+import { describeJsonError } from "./json-error.ts";
 
 export interface BridgeConfig {
 	host: string;
@@ -45,33 +46,119 @@ interface BridgeFile {
 const DEFAULT_PORT = 4319;
 const DEFAULT_CONFIG_PATH = join(import.meta.dirname, "..", "litepi.config.json");
 
+/** What the config file turned out to contain, and what had to be ignored to use it. */
+export interface BridgeFileRead {
+	file: BridgeFile;
+	/**
+	 * Why the file cannot be used at all. A syntax error makes the bridge refuse to start:
+	 * `host`, `port` and `password` would all silently fall back to their defaults, and a
+	 * console that thinks it has a password while it does not is worse than one that stops.
+	 */
+	syntaxError?: string;
+	/** Values that were ignored, and keys that are not part of the schema — a typo, usually. */
+	notes: string[];
+}
+
+/** The keys this file may set; anything else is reported instead of being used. */
+const FILE_KEYS = new Set(["host", "port", "password", "startup", "session"]);
+const STARTUP_KEYS = new Set(["openSession"]);
+const SESSION_KEYS = new Set(["idleTimeoutMs"]);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 /**
- * The file's values, or none when it is missing, unreadable or not an object. It is a
- * hand-edited local file, so a wrong value is ignored rather than fatal: the bridge must
- * still start with one bad line in it.
+ * The file's values plus a note for everything the bridge had to ignore.
+ *
+ * A hand-edited local file must not stop the console over one wrong value, so a *value*
+ * is dropped and reported; only a file that is not JSON at all is fatal, because then no
+ * value was read and the operator has no way to tell which settings took effect.
  */
-export function readBridgeFile(path: string = DEFAULT_CONFIG_PATH): BridgeFile {
+export function readBridgeFileDetailed(path: string = DEFAULT_CONFIG_PATH): BridgeFileRead {
+	let text: string;
+	try {
+		text = readFileSync(path, "utf8");
+	} catch {
+		return { file: {}, notes: [] };
+	}
 	let parsed: unknown;
 	try {
-		parsed = JSON.parse(readFileSync(path, "utf8"));
-	} catch {
-		return {};
+		parsed = JSON.parse(text);
+	} catch (error) {
+		return { file: {}, notes: [], syntaxError: describeJsonError(text, error) };
 	}
-	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return {};
-	const record = parsed as Record<string, unknown>;
-	const startup = typeof record.startup === "object" && record.startup !== null ? (record.startup as Record<string, unknown>) : {};
-	const session = typeof record.session === "object" && record.session !== null ? (record.session as Record<string, unknown>) : {};
+	if (!isRecord(parsed)) {
+		return { file: {}, notes: [], syntaxError: "the file must contain a JSON object" };
+	}
+
+	const notes: string[] = [];
+	for (const key of Object.keys(parsed)) {
+		if (!FILE_KEYS.has(key)) notes.push(`ignored unknown key "${key}" in litepi.config.json`);
+	}
+
+	const host = parsed.host;
+	if (host !== undefined && (typeof host !== "string" || host.length === 0)) {
+		notes.push('ignored "host": expected a non-empty string such as "127.0.0.1"');
+	}
+	const port = parsed.port;
+	const portOk = typeof port === "number" && Number.isInteger(port) && port > 0 && port <= 65535;
+	if (port !== undefined && !portOk) {
+		notes.push(`ignored "port": expected an integer between 1 and 65535, got ${JSON.stringify(port)}`);
+	}
+	const password = parsed.password;
+	if (password !== undefined && typeof password !== "string") {
+		notes.push('ignored "password": expected a string of 4-8 letters and digits');
+	}
+
+	const startupRaw = parsed.startup;
+	const startup = isRecord(startupRaw) ? startupRaw : undefined;
+	if (startupRaw !== undefined && startup === undefined) {
+		notes.push('ignored "startup": expected an object such as { "openSession": false }');
+	}
+	if (startup !== undefined) {
+		for (const key of Object.keys(startup)) {
+			if (!STARTUP_KEYS.has(key)) notes.push(`ignored unknown key "startup.${key}" in litepi.config.json`);
+		}
+		if (startup.openSession !== undefined && typeof startup.openSession !== "boolean") {
+			notes.push('ignored "startup.openSession": expected true or false');
+		}
+	}
+
+	const sessionRaw = parsed.session;
+	const session = isRecord(sessionRaw) ? sessionRaw : undefined;
+	if (sessionRaw !== undefined && session === undefined) {
+		notes.push('ignored "session": expected an object such as { "idleTimeoutMs": 3600000 }');
+	}
+	if (session !== undefined) {
+		for (const key of Object.keys(session)) {
+			if (!SESSION_KEYS.has(key)) notes.push(`ignored unknown key "session.${key}" in litepi.config.json`);
+		}
+		const idle = session.idleTimeoutMs;
+		if (idle !== undefined && (typeof idle !== "number" || !Number.isFinite(idle) || idle < 0)) {
+			notes.push('ignored "session.idleTimeoutMs": expected 0 or a positive number of milliseconds');
+		}
+	}
+
 	return {
-		...(typeof record.host === "string" && record.host.length > 0 ? { host: record.host } : {}),
-		...(typeof record.port === "number" && Number.isInteger(record.port) && record.port > 0
-			? { port: record.port }
-			: {}),
-		...(typeof record.password === "string" && record.password.length > 0 ? { password: record.password } : {}),
-		...(typeof startup.openSession === "boolean" ? { startup: { openSession: startup.openSession } } : {}),
-		...(typeof session.idleTimeoutMs === "number" && session.idleTimeoutMs >= 0
-			? { session: { idleTimeoutMs: session.idleTimeoutMs } }
-			: {}),
+		file: {
+			...(typeof host === "string" && host.length > 0 ? { host } : {}),
+			...(portOk ? { port: port as number } : {}),
+			...(typeof password === "string" && password.length > 0 ? { password } : {}),
+			...(startup !== undefined && typeof startup.openSession === "boolean"
+				? { startup: { openSession: startup.openSession } }
+				: {}),
+			...(session !== undefined && typeof session.idleTimeoutMs === "number" && session.idleTimeoutMs >= 0
+				? { session: { idleTimeoutMs: session.idleTimeoutMs } }
+				: {}),
+		},
+		notes,
 	};
+}
+
+/** The values alone, for callers that do not report on the file. */
+export function readBridgeFile(path: string = DEFAULT_CONFIG_PATH): BridgeFile {
+	return readBridgeFileDetailed(path).file;
 }
 
 function isExecutable(filePath: string): boolean {

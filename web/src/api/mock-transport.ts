@@ -16,6 +16,7 @@ import type {
 	PiEvent,
 	PiMessage,
 	PiUsage,
+	PreflightReport,
 	ProjectSessions,
 	ProviderCatalogEntry,
 	ProviderInput,
@@ -362,6 +363,18 @@ export class MockClient implements ConsoleApi {
 	messagePage(_before: number, _limit: number): Promise<MessagePage> {
 		// The demo transcript is short enough to arrive in one page.
 		return Promise.resolve({ messages: [], compactions: [], hasMore: false, oldestOffset: 0 });
+	}
+
+	/** The demo has no bridge to check: one info line says so and nothing is listed. */
+	preflight(_refresh?: boolean): Promise<PreflightReport> {
+		return Promise.resolve({
+			ok: true,
+			ranAt: new Date().toISOString(),
+			durationMs: 0,
+			checks: [{ id: "demo", level: "info", title: "演示通道", detail: "未连接 bridge，启动检查不可用" }],
+			changes: [],
+			unmounted: [],
+		});
 	}
 
 	diff(paths: string[]): Promise<DiffPayload> {

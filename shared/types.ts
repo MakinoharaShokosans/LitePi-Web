@@ -442,3 +442,39 @@ export interface BootstrapPayload {
 	/** Compactions in this session's history, so a reload still shows where it was cut. */
 	compactions: CompactionRecord[];
 }
+
+/** How loud a startup check is: an error blocks nothing but must be read. */
+export type PreflightLevel = "ok" | "info" | "warn" | "error";
+
+/** One line of the startup report, addressed to whoever runs the bridge. */
+export interface PreflightCheck {
+	/** Stable id (`pi.binary`, `agent.dir`, …) so the UI can label what it knows. */
+	id: string;
+	level: PreflightLevel;
+	title: string;
+	detail?: string;
+}
+
+/** Something the bridge changed on disk while starting up. */
+export interface PreflightChange {
+	kind: "state_quarantined" | "workspace_pruned" | "sessions_trashed" | "secret_rotated" | "secret_repaired";
+	/** Human-readable one-liner: what moved, from where, to where. */
+	detail: string;
+	cwd?: string;
+	trashPath?: string;
+}
+
+export interface PreflightReport {
+	/** True when no check came out at `error` level. */
+	ok: boolean;
+	/** ISO timestamp of the run. */
+	ranAt: string;
+	durationMs: number;
+	checks: PreflightCheck[];
+	changes: PreflightChange[];
+	/**
+	 * Projects whose directory is gone together with its parent: not mounted rather than
+	 * deleted, so nothing was touched. The console can only offer to forget them.
+	 */
+	unmounted: string[];
+}

@@ -85,6 +85,15 @@ const bridge = vi.hoisted(() => ({
 	sessions: vi.fn(async () => []),
 	liveState: vi.fn(async () => ({ state: payload().state, stats })),
 	reloadModels: vi.fn(),
+	/** The startup check paints a strip, not a session: these tests run it clean. */
+	preflight: vi.fn(async () => ({
+		ok: true,
+		ranAt: new Date().toISOString(),
+		durationMs: 0,
+		checks: [],
+		changes: [],
+		unmounted: [],
+	})),
 }));
 
 vi.mock("../web/src/api/client.ts", () => ({ apiClient: bridge }));

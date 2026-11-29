@@ -28,6 +28,7 @@ import type {
 	ModelChoice,
 	PiEvent,
 	PiMessage,
+	PreflightReport,
 	ProjectInfo,
 	ProjectSessions,
 	ProviderInput,
@@ -216,6 +217,11 @@ export interface ConsoleState {
 	stopFeedback: string | null;
 	/** The BG drawer listing sessions running outside this tab. */
 	bgOpen: boolean;
+	/** The bridge's last startup check, or null before the first answer. */
+	preflight: PreflightReport | null;
+	preflightOpen: boolean;
+	/** The operator closed the strip; it stays closed until the page reloads. */
+	preflightDismissed: boolean;
 }
 
 /** One prompt the operator queued while a turn was running. */
@@ -271,6 +277,9 @@ type Action =
 	| { type: "set_draft_session"; draft: { cwd: string } | null }
 	| { type: "set_stop_feedback"; text: string | null }
 	| { type: "set_bg_open"; open: boolean }
+	| { type: "set_preflight"; report: PreflightReport }
+	| { type: "toggle_preflight" }
+	| { type: "dismiss_preflight" }
 	/** The send never reached pi: idle again, text back in the composer, a card in the turn. */
 	| { type: "send_failed"; text: string; reason: string }
 	| { type: "queue_add"; item: QueueItem }
@@ -321,6 +330,9 @@ export const initialState: ConsoleState = {
 	localQueue: [],
 	stopFeedback: null,
 	bgOpen: false,
+	preflight: null,
+	preflightOpen: false,
+	preflightDismissed: false,
 };
 
 // ---------------------------------------------------------------------------
@@ -956,6 +968,12 @@ export function consoleReducer(state: ConsoleState, action: Action): ConsoleStat
 			return { ...state, stopFeedback: action.text };
 		case "set_bg_open":
 			return { ...state, bgOpen: action.open };
+		case "set_preflight":
+			return { ...state, preflight: action.report };
+		case "toggle_preflight":
+			return { ...state, preflightOpen: !state.preflightOpen };
+		case "dismiss_preflight":
+			return { ...state, preflightDismissed: true };
 		case "send_failed":
 			return failSend(state, action.text, action.reason);
 		case "queue_add":
@@ -1011,6 +1029,15 @@ export interface ConsoleActions {
 	clearQueue: () => Promise<void>;
 	/** Re-checks the bridge and repaints from it; used by the disconnect banner. */
 	reconnect: () => Promise<void>;
+	/**
+	 * Paints the startup check. Without `refresh` it reuses the report the bridge built while
+	 * starting — the one that carries what it changed on disk. `refresh` runs the check again,
+	 * which is what the button in the strip does. Errors are swallowed: a bridge that cannot
+	 * answer must not break the page it is serving.
+	 */
+	checkPreflight: (refresh?: boolean) => Promise<void>;
+	togglePreflight: () => void;
+	dismissPreflight: () => void;
 	setModel: (model: ModelChoice) => Promise<void>;
 	setThinking: (level: ThinkingLevel) => Promise<void>;
 	compact: () => Promise<void>;
@@ -1159,6 +1186,20 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 		const projects = await apiClient.sessions();
 		dispatch({ type: "set_projects", projects });
 		return projects;
+	}, [dispatch]);
+
+	/**
+	 * The startup check: what the bridge found, and what it changed on disk while starting.
+	 *
+	 * Nothing awaits it, so a slow or silent bridge delays no paint; a report that never
+	 * arrives leaves the strip absent rather than the console broken.
+	 */
+	const checkPreflight = useCallback(async (refresh?: boolean) => {
+		try {
+			dispatch({ type: "set_preflight", report: await apiClient.preflight(refresh) });
+		} catch {
+			// The report is machine state, not console state: a failed check is worth no bar.
+		}
 	}, [dispatch]);
 
 	/** The queue belongs to one session, so it is written back whenever either of them moves. */
@@ -1343,7 +1384,9 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 		const payload = await apiClient.bootstrap();
 		apiClient.setWorkspace(payload.project.cwd);
 		dispatch({ type: "hydrate", payload: await startPainted(payload) });
-	}, [dispatch]);
+		// A repaint is the one moment a mounted drive or a pruned project can have changed.
+		void checkPreflight();
+	}, [checkPreflight, dispatch]);
 
 	/**
 	 * #25: one action behind both banners. Forgetting the transport choice is what lets a tab
@@ -1409,6 +1452,8 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 				const painted = await startPainted(payload);
 				if (cancelled) return;
 				dispatch({ type: "hydrate", payload: painted });
+				// After the payload paints, never before it: the check is the second thing to read.
+				void checkPreflight();
 			})
 			.catch(() => {
 				// Even the demo could not paint: show the console's empty state, not a blank page.
@@ -1417,7 +1462,7 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 		return () => {
 			cancelled = true;
 		};
-	}, []);
+	}, [checkPreflight]);
 
 	useEffect(() => {
 		if (state.session === null) return;
@@ -1536,6 +1581,9 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 				dispatch({ type: "set_queue", steering: [], followUp: [] });
 			},
 			reconnect: retryBootstrap,
+			checkPreflight,
+			togglePreflight: () => dispatch({ type: "toggle_preflight" }),
+			dismissPreflight: () => dispatch({ type: "dismiss_preflight" }),
 			abortRun: async () => {
 				try {
 					await apiClient.abort();
@@ -1751,7 +1799,7 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 		}),
 		// Deliberately state-free: every command reads the latest state through `stateRef`, so
 		// panels can depend on a command without depending on the whole console state.
-		[applyReload, flushQueue, refreshSessions, refreshStats, retryBootstrap, sendPrompt],
+		[applyReload, checkPreflight, flushQueue, refreshSessions, refreshStats, retryBootstrap, sendPrompt],
 	);
 	const value = useMemo<ConsoleContextValue>(() => ({ ...actions, state }), [actions, state]);
 

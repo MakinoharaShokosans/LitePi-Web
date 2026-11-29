@@ -46,6 +46,7 @@ npm install                                       # from the repo root
 cp litepi.config.example.json litepi.config.json   # optional: the defaults already work
 npm run build                                     # dist/web
 npm start                                         # bridge + built UI on http://127.0.0.1:4319
+./bin/litepi-web doctor                           # startup check, report only, starts nothing
 ```
 
 `litepi.config.json` next to this file holds `host`, `port`, `password` and two behaviour
@@ -53,6 +54,13 @@ switches (`startup.openSession`, `session.idleTimeoutMs`). The example ships loo
 and without a password; the file itself is gitignored, because once it holds a password it
 is a secret. An environment variable still wins for a one-off run:
 `LITEPI_HOST=0.0.0.0 LITEPI_PASSWORD=... npm start` exposes it to the network with a gate.
+
+`./bin/litepi-web` is the launcher: a POSIX `sh` script that resolves its own path (through
+symlinks), reads `port` from `litepi.config.json`, probes `/api/health` so that starting it
+twice only prints the URL, and then `exec`s the bridge. It checks the Node floor (`>= 22.18`)
+before anything else and exits 1 with the version it found if the interpreter is older.
+`./bin/litepi-web doctor` runs the startup check and exits instead of serving; it never
+starts a bridge, probes a port or opens a browser — see [Startup check](#startup-check).
 
 ### Password
 
@@ -126,6 +134,49 @@ entries with no process and start one when you click them. Removal is split on p
 a stopped entry from the list. A project that still has session files stays visible either
 way, because the tree is built from both sources.
 
+## Startup check
+
+Before the bridge listens it runs one check of the machine it is about to run on, and this
+is also where the project list is pruned. The checks are: the Node version it was started
+with, the `pi` binary (runnable, and answering `--version`), the agent directory and its
+`sessions/` folder, the syntax of the five files pi reads at startup (`settings.json`,
+`models.json`, `models-store.json`, `auth.json`, `trust.json`), the built UI under
+`dist/web`, the free space on the volume holding the agent directory (under 200 MB warns),
+the cookie secret, and the projects the console remembers. A check that is fine stays
+quiet, so a healthy start prints two check lines and not a wall of green; the full report is
+`GET /api/preflight`.
+
+Only three things are ever changed, and only when they are provably safe. A remembered
+project whose directory is gone is dropped from the list — but only when its **parent
+directory still exists**. A missing parent is what an unmounted drive, a share that is down
+and a volume that is not ready all look like, so such a project is reported under
+`unmounted` and left untouched. The session folders of a dropped project are **moved, never
+deleted**, into `<agentDir>/litepi-web/trash/<timestamp>/`, beside a `manifest.json` that
+records every move; that folder is the only copy of those transcripts, so recovery is a `mv`
+back into `sessions/` plus `＋` in the sidebar to add the directory again. A cookie secret
+that other users can read is set to `0600`, and one shorter than 32 characters is replaced —
+which signs every device out. A `workspaces.json` that is not JSON is renamed to
+`workspaces.json.corrupt-<stamp>` instead of being overwritten, so the console starts with
+no projects and the old file is still there to read.
+
+Everything else is reported rather than repaired: a missing or non-answering `pi`, an
+unreadable agent directory, a `*.json` pi cannot parse, a missing UI build and a disk close
+to full each say what to do about it. A file that cannot be fixed here is never touched: a
+broken `settings.json` is pi's file, not the console's.
+
+`litepi-web doctor` runs the same check on demand and prints all of it: one line per check
+with its detail indented under it, then the `changes` section as `would …` lines (nothing is
+renamed, written or chmodded in this mode), then any unmounted paths, then a verdict. It
+exits 1 when there is an error and 0 otherwise, so it works in a script.
+`GET /api/preflight` returns the report as JSON and needs the cookie like every other API
+call; `?refresh=1` runs the check again — mounting a drive or fixing `settings.json` should
+not need a restart.
+
+The report is also where a typo in `litepi.config.json` shows up: an unknown key and a value
+the bridge cannot use are listed with the key named instead of silently falling back to a
+default. A file that is not valid JSON at all is fatal, see
+[Configuration](#configuration).
+
 ## Providers and keys
 
 The plug button in the top bar edits the two files pi reads for model access:
@@ -190,6 +241,14 @@ An `oauth` credential is never overwritten here; the bridge refuses and says to 
 | `PI_CODING_AGENT_DIR` | `~/.pi/agent` | where sessions are listed from |
 | `LITEPI_STATE_FILE` | `<agentDir>/litepi-web/workspaces.json` | remembered workspaces and the last active one |
 
+`litepi.config.json` is read once at startup, before anything else. A file that is not valid
+JSON is **fatal**: the bridge refuses to start and prints the parse error, because every
+setting would silently fall back to its default — and a console that looks password-protected
+while listening on `0.0.0.0` without a password is worse than one that stops. A value that is
+wrong (`"port": "4319"`) or a key the bridge does not know is not fatal: it is ignored with a
+warning that names it, so a typo shows up instead of being quietly dropped. `litepi-web doctor`
+lists both without starting a bridge.
+
 ## Bridge API
 
 All responses are JSON; `/api/events` is SSE carrying pi's session events, each frame
@@ -214,7 +273,8 @@ behind the request failed. The error body is always `{error}`.
 | GET | `/api/sessions` | project/session list read from the session directory |
 | GET | `/api/state` | current state plus stats |
 | GET | `/api/messages` | `?before=&limit=`: one older page of the painted session, read from its file |
-| GET | `/api/health` | `{ok: true}` only; the one endpoint reachable without the cookie |
+| GET | `/api/preflight` | the last startup check: `{ok, ranAt, durationMs, checks[], changes[], unmounted[]}`; `?refresh=1` runs it again |
+| GET | `/api/health` | `{ok: true}` only; the cheapest endpoint, and one of three reachable without the cookie |
 | POST | `/api/auth` | `{password}`: sets the session cookie |
 | GET | `/api/auth/status` | `{required, authenticated}` |
 | POST | `/api/auth/logout` | drops this browser's cookie |

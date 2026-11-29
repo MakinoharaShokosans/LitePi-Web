@@ -19,6 +19,7 @@ import type {
 	ModelChoice,
 	PiEvent,
 	PiMessage,
+	PreflightReport,
 	ProjectSessions,
 	ProviderInput,
 	ProviderProbe,
@@ -80,6 +81,11 @@ export interface ConsoleApi {
 	stopAll(): Promise<WorkspaceInfo[]>;
 	/** One older page of the painted session, read from its file. */
 	messagePage(before: number, limit: number): Promise<MessagePage>;
+	/**
+	 * The bridge's startup check: what is wrong with this machine and what it changed on
+	 * disk. `refresh` runs it again instead of returning the report from startup.
+	 */
+	preflight(refresh?: boolean): Promise<PreflightReport>;
 	/** Diffs of the files a turn touched; `git` tells whether they can be put back. */
 	diff(paths: string[]): Promise<DiffPayload>;
 	revert(paths: string[]): Promise<void>;
@@ -246,6 +252,12 @@ class BridgeClient implements ConsoleApi {
 			`${this.scoped("/api/messages")}&before=${before}&limit=${limit}`,
 			{ headers: this.headers() },
 		);
+	}
+
+	preflight(refresh?: boolean): Promise<PreflightReport> {
+		// Machine-wide rather than workspace-scoped: the report is about this bridge, not a project.
+		const path = refresh === true ? "/api/preflight?refresh=1" : "/api/preflight";
+		return fetchJson<PreflightReport>(path, { headers: this.headers() });
 	}
 
 	diff(paths: string[]): Promise<DiffPayload> {
@@ -479,6 +491,7 @@ export function createAdaptiveClient(bridge: ConsoleApi, demo: ConsoleApi): Cons
 		openSession: forward("openSession"),
 		stopAll: forward("stopAll"),
 		messagePage: forward("messagePage"),
+		preflight: forward("preflight"),
 		diff: forward("diff"),
 		revert: forward("revert"),
 		/**

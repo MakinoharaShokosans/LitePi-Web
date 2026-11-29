@@ -131,21 +131,21 @@ export class SessionPool {
 	 *
 	 * `resume` decides which candidate wins when both exist: `"stored"` continues the
 	 * workspace the console last used, `"cwd"` honours the directory the caller passed.
-	 * Directories deleted since the last run are dropped here: showing a remembered
-	 * entry that cannot be opened would only turn the first paint into an error.
+	 *
+	 * The remembered list is taken as written. Deciding that a project is gone belongs to
+	 * the startup check, which can tell a deleted directory from an unmounted one and moves
+	 * the transcripts aside; dropping an entry here would silently lose a project on a drive
+	 * that was simply not mounted yet. Only the *resumed* workspace has to be a real
+	 * directory, because that one is about to be painted.
 	 */
 	async init(fallbackCwd: string, resume: "stored" | "cwd"): Promise<string> {
 		const state = await readState(this.options.stateFile);
-		const alive: string[] = [];
-		for (const cwd of state.workspaces) {
-			if (await isDirectory(cwd)) alive.push(cwd);
-		}
-		this.remembered = alive;
+		this.remembered = [...state.workspaces];
 		this.lastSessions = { ...state.lastSession };
 
 		const preferred = resume === "stored"
-			? [state.active, ...alive, fallbackCwd]
-			: [fallbackCwd, state.active, ...alive];
+			? [state.active, ...state.workspaces, fallbackCwd]
+			: [fallbackCwd, state.active, ...state.workspaces];
 		for (const candidate of preferred) {
 			if (candidate !== undefined && (await isDirectory(candidate))) {
 				this.active = candidate;
@@ -153,8 +153,6 @@ export class SessionPool {
 			}
 		}
 		if (this.active === undefined) this.active = fallbackCwd;
-
-		if (alive.length !== state.workspaces.length) await this.persist();
 		return this.active;
 	}
 

@@ -247,6 +247,8 @@ function contextOf(bench: Bench, pool: SessionPool = bench.pool): api.BridgeCont
 			idleTimeoutMs: 3_600_000,
 		},
 		pool,
+		// These tests are about sessions; the startup check has its own file.
+		preflight: async () => ({ ok: true, ranAt: "2026-01-01T00:00:00.000Z", durationMs: 0, checks: [], changes: [], unmounted: [] }),
 	};
 }
 
@@ -375,6 +377,36 @@ describe("read-only bootstrap", () => {
 		expect(restarted.lastSessionFor(bench!.project)).toBe(older);
 		expect((await api.bootstrap(contextOf(bench!, restarted), bench!.project)).state?.sessionFile).toBe(older);
 		await restarted.closeAll();
+	});
+
+	it("keeps a remembered project whose directory is not mounted right now", async () => {
+		// The startup check is what decides a project is gone; an entry it left alone must
+		// survive a reload, or an unmounted drive loses its place in the sidebar.
+		const statePath = join(bench!.root, "state.json");
+		const unreachable = join(bench!.root, "not-mounted", "project");
+		writeFileSync(
+			statePath,
+			JSON.stringify({ workspaces: [bench!.project, unreachable], active: bench!.project }),
+		);
+
+		const pool = new SessionPool({
+			piBin: process.execPath,
+			piArgs: [FAKE_PI],
+			stateFile: statePath,
+			agentDir: bench!.agentDir,
+		});
+		const active = await pool.init(bench!.project, "stored");
+
+		expect(active).toBe(bench!.project);
+		// Still listed as a stopped workspace: the console can show it and say why it fails.
+		const listed = pool.list().map((workspace) => [workspace.cwd, workspace.running]);
+		expect(listed).toEqual([
+			[bench!.project, false],
+			[unreachable, false],
+		]);
+		// And the file is not rewritten on the way through.
+		expect(JSON.parse(readFileSync(statePath, "utf8")).workspaces).toEqual([bench!.project, unreachable]);
+		await pool.closeAll();
 	});
 
 	it("falls back to the newest session when the remembered file is gone", async () => {
