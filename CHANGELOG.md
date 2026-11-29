@@ -21,6 +21,27 @@ All notable changes are listed here. The format follows
   `<agentDir>/litepi-web/trash/<timestamp>/` beside a `manifest.json` instead of being
   deleted, so the transcripts can be moved back. A project whose parent is gone too is
   reported as unmounted and left untouched.
+- **A settings dialog, in three tabs.** 这个会话 holds the five switches pi has always been
+  able to take at runtime and the console never sent: `set_auto_compaction`, `set_auto_retry`,
+  `abort_retry`, `set_steering_mode`, `set_follow_up_mode`, plus the session name. 设置 edits
+  the agent directory's `settings.json` through a table of 40 fields (kind, enum options,
+  range, default, and which three keys pi only honours in that file), saves only the leaves
+  that changed, keeps every key it does not show byte-identical, and marks the config stale
+  instead of pretending a restart happened. 项目 lists the directory's `.pi` files with sizes
+  and dates, reads one of them on demand, and shows both `mcp.json` declarations with a
+  loaded/not-loaded badge and the trust decision that gates them. `Ctrl+,` opens it.
+- `GET/POST /api/settings` (`scope=agent|project`), `GET /api/project-config` and
+  `GET /api/project-file` on the bridge. The project file read resolves the real path, so a
+  symlink inside a project cannot be used to read something outside it.
+- The provider editor now reaches the rest of `models.json`: `headers` (names come back,
+  values never do), `compat`, `authHeader`, `oauth: "radius"`, per-model `cost` and
+  `samplingParams`, and a 模型覆盖 list for `modelOverrides`. Object fields merge field by
+  field, so an override that names only `cost.input` keeps the rest of the price, and an
+  override with nothing left in it removes the key.
+
+- The agent directory's `trust.json` is read the way pi reads it: a `null` entry is pi's
+  "trust the parent folder" marker, so the walk continues upward instead of reading as
+  undecided.
 
 ### Fixed
 

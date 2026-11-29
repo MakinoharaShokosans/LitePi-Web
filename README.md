@@ -112,8 +112,17 @@ workspace tree — a click appends the file's `@path` to the composer.
 
 More screenshots: [项目目录](docs/drawer-files.png) · [a phone](docs/narrow.png).
 
+**Settings.** The gear button (or `Ctrl+,`) opens a three-tab dialog: 这个会话 holds the
+switches a running pi can take on the spot (auto-compaction, auto-retry, both queue modes,
+the session name); 设置 edits the agent directory's `settings.json` field by field and saves
+only what changed, leaving keys it does not show untouched; 项目 shows what the directory
+carries (`.pi` files, MCP servers, prompt files) and what project trust decides about it.
+The split is the point — one lands immediately, one needs a restart, one is read-only.
+
+![The settings dialog: the file tab reports an unsaved field before it writes anything](docs/settings.png)
+
 **Keyboard.** `Ctrl+B` sidebar, `Ctrl+I` session panel, `Ctrl+N` new session, `Ctrl+K`
-sidebar search, `Esc` stop (twice). Below 1100px the sidebar becomes a drawer and the right
+sidebar search, `Ctrl+,` settings, `Esc` stop (twice). Below 1100px the sidebar becomes a drawer and the right
 drawer an overlay; below 700px the top bar drops to glyphs, so four controls fit on one row.
 
 ## The bridge
@@ -126,6 +135,11 @@ write-only — the bridge never sends one back, only where it came from. Saving 
 workspace's pi, since pi reads those files at startup; a turn in progress makes the panel
 offer 重载 pi instead and say why. 测试连接 sends one read-only `GET` at the provider's model
 list, so a wrong URL cannot cost money.
+
+The same panel reaches the rest of `models.json`: `headers` (names are read back, values are
+write-only), `compat`, `authHeader`, `oauth: "radius"`, per-model `cost` and `samplingParams`,
+and `modelOverrides` for models pi already ships — merged field by field, so an override that
+names only `cost.input` keeps the model's other prices.
 
 ### Startup check
 
