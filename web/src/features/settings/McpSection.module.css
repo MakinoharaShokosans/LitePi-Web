@@ -74,9 +74,14 @@
   flex: 0 0 220px;
   width: 220px;
   min-height: 0;
+  /* Without a scroller the list would take its min-content width from the longest
+     description and push the detail pane out of the dialog. */
+  min-width: 0;
   padding-right: 8px;
   overflow-y: auto;
   border-right: 1px solid var(--line-hairline);
+  /* Every scrollbar in this app is hidden, so the row that is cut off has to say so. */
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
 }
 
 /* Icon and name on one line, the badges on the next: 220px has no room for a third column. */

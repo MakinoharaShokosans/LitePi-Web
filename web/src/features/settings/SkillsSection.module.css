@@ -24,11 +24,16 @@
   flex-direction: column;
   gap: 2px;
   min-height: 0;
-  max-height: 60vh;
+  /* Without a scroller the list would take its min-content width from the longest
+     description and push the detail pane out of the dialog. */
+  min-width: 0;
   margin: 0;
   padding: 0 8px 0 0;
-  overflow: auto;
+  max-height: 60vh;
+  overflow-y: auto;
   border-right: 1px solid var(--line-hairline);
+  /* Every scrollbar in this app is hidden, so the row that is cut off has to say so. */
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
   list-style: none;
 }
 
@@ -229,6 +234,8 @@
   line-height: 1.5;
   white-space: pre-wrap;
   word-break: break-word;
+  /* Same reason as the list: the cut line has to look cut, not finished. */
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
 }
 
 .empty {
