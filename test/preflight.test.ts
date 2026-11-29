@@ -41,8 +41,9 @@ interface Machine {
 	version: string | null;
 	free: number | null;
 	nodeVersion: string;
-	/** Every rename and chmod performed, so a dry run can prove it performed none. */
+	/** Every rename, removed directory and chmod performed, so a dry run can prove it did none. */
 	renames: { from: string; to: string }[];
+	removed: string[];
 	chmods: { path: string; mode: number }[];
 }
 
@@ -58,6 +59,7 @@ function newMachine(): Machine {
 		free: 10 * 1024 * 1024 * 1024,
 		nodeVersion: "22.18.0",
 		renames: [],
+		removed: [],
 		chmods: [],
 	};
 }
@@ -116,6 +118,22 @@ function depsFor(machine: Machine): PreflightDeps {
 		},
 		chmod: async (path, mode) => {
 			machine.chmods.push({ path, mode });
+		},
+		listDir: async (path) => {
+			const names = new Set<string>();
+			const inside = (entry: string) => entry.startsWith(`${path}/`);
+			for (const dir of machine.dirs) {
+				if (inside(dir)) names.add(dir.slice(path.length + 1).split("/")[0] ?? "");
+			}
+			for (const file of machine.files.keys()) {
+				if (inside(file)) names.add(file.slice(path.length + 1).split("/")[0] ?? "");
+			}
+			return [...names];
+		},
+		removeDir: async (path) => {
+			if (!machine.dirs.has(path)) throw new Error(`ENOENT: rmdir '${path}'`);
+			machine.removed.push(path);
+			machine.dirs.delete(path);
 		},
 		executable: async (path) => machine.executable.has(path),
 		probe: async (path) => {
@@ -373,6 +391,45 @@ describe("a dead project only the session tree knows about", () => {
 		expect(machine.files.has(SESSION_FILE)).toBe(true);
 		expect(checkById(report, "workspace.trash")?.title).toContain("left in place");
 		expect(changesOf(report, "sessions_trashed")).toEqual([]);
+	});
+});
+
+describe("an empty session folder", () => {
+	it("is removed, because removing it deletes no transcript", async () => {
+		const machine = newMachine();
+		const empty = join(AGENT_DIR, "sessions", "old");
+		machine.dirs.add(empty);
+
+		const report = await runPreflight(config(), { deps: depsFor(machine) });
+
+		expect(machine.removed).toEqual([empty]);
+		expect(machine.dirs.has(empty)).toBe(false);
+		expect(changesOf(report, "sessions_dir_removed")).toEqual([
+			{ kind: "sessions_dir_removed", detail: "removed 1 empty session folder" },
+		]);
+	});
+
+	it("leaves a folder that still holds a session, and says nothing", async () => {
+		const machine = newMachine();
+		machine.dirs.add(SESSION_DIR);
+		machine.files.set(SESSION_FILE, '{"type":"session","id":"s1"}\n');
+
+		const report = await runPreflight(config(), { deps: depsFor(machine) });
+
+		expect(machine.removed).toEqual([]);
+		expect(changesOf(report, "sessions_dir_removed")).toEqual([]);
+	});
+
+	it("is only counted on a dry run", async () => {
+		const machine = newMachine();
+		const empty = join(AGENT_DIR, "sessions", "old");
+		machine.dirs.add(empty);
+
+		const report = await runPreflight(config(), { deps: depsFor(machine), dryRun: true });
+
+		expect(machine.removed).toEqual([]);
+		expect(machine.dirs.has(empty)).toBe(true);
+		expect(changesOf(report, "sessions_dir_removed")[0]?.detail).toBe("would remove 1 empty session folder");
 	});
 });
 

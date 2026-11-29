@@ -36,6 +36,9 @@ All notable changes are listed here. The format follows
   (a pi run from a terminal) was listed in the sidebar and answered `404` when opened. Its
   folder moves to the trash like any other, and the same "parent still exists" rule decides
   deleted from unmounted. A folder that also holds a live project is left in place and named.
+- **Empty session folders are removed.** A deleted session leaves its folder behind with
+  nothing in it: invisible in the sidebar and permanent. The startup check removes one only
+  after a listing comes back empty, so no transcript is ever touched.
 - **A tab on a pruned project recovers by itself.** If the startup check removed the
   directory this tab was painting, `GET /api/bootstrap` can only answer `404 no such
   directory`; the console now forgets that workspace and takes the bridge's own choice

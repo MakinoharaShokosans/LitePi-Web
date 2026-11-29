@@ -174,8 +174,10 @@ The folders of a dropped project are **moved, never deleted**, into
 `<agentDir>/litepi-web/trash/<timestamp>/`, beside a `manifest.json` that
 records every move; into `<agentDir>/litepi-web/trash/<timestamp>/`, beside a `manifest.json` that
 records every move; that folder is the only copy of those transcripts, so recovery is a `mv`
-back into `sessions/` plus `＋` in the sidebar to add the directory again. A cookie secret
-that other users can read is set to `0600`, and one shorter than 32 characters is replaced —
+back into `sessions/` plus `＋` in the sidebar to add the directory again. A session folder that
+holds nothing at all — left behind by a deleted session — is removed, since removing an
+empty directory deletes no transcript; a folder is only removed after a listing comes back
+empty. A cookie secret that other users can read is set to `0600`, and one shorter than 32 characters is replaced —
 which signs every device out. A `workspaces.json` that is not JSON is renamed to
 `workspaces.json.corrupt-<stamp>` instead of being overwritten, so the console starts with
 no projects and the old file is still there to read.

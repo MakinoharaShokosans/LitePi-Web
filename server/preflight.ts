@@ -12,7 +12,7 @@
 
 import { execFile } from "node:child_process";
 import { constants, type Stats } from "node:fs";
-import { access, chmod, mkdir, readFile, rename, stat, statfs, writeFile } from "node:fs/promises";
+import { access, chmod, mkdir, readdir, readFile, rename, rmdir, stat, statfs, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { promisify } from "node:util";
 import type { PreflightChange, PreflightCheck, PreflightReport } from "../shared/types.ts";
@@ -40,6 +40,9 @@ export interface PreflightDeps {
 	rename(from: string, to: string): Promise<void>;
 	mkdir(path: string): Promise<void>;
 	chmod(path: string, mode: number): Promise<void>;
+	/** Entry names of a directory, or `null` when it cannot be read. */
+	listDir(path: string): Promise<string[] | null>;
+	removeDir(path: string): Promise<void>;
 	/** `true` when the file exists and is executable. */
 	executable(path: string): Promise<boolean>;
 	probe(path: string): Promise<Probe>;
@@ -98,6 +101,8 @@ const REAL_DEPS: PreflightDeps = {
 		await mkdir(path, { recursive: true });
 	},
 	chmod: (path, mode) => chmod(path, mode),
+	listDir: (path) => readdir(path).catch(() => null),
+	removeDir: (path) => rmdir(path),
 	executable,
 	probe,
 	freeBytes,
@@ -228,6 +233,7 @@ export async function runPreflight(
 	// report says "moved 3 folders" rather than the same folder twice.
 	const pruned = [...new Set([...fromState, ...fromSessions])];
 	if (pruned.length > 0) await trashProjects(config, deps, pruned, draft, apply);
+	await checkEmptySessionDirs(config, deps, draft, apply);
 	for (const cwd of fromSessions) {
 		if (fromState.includes(cwd)) continue;
 		draft.changes.push({
@@ -434,6 +440,37 @@ async function trashProjects(
 		kind: "sessions_trashed",
 		detail: `${apply ? "moved" : "would move"} ${moved.length} session folder${moved.length === 1 ? "" : "s"} to ${target}`,
 		trashPath: target,
+	});
+}
+
+/**
+ * Session folders with nothing in them, left behind by a deleted session.
+ *
+ * Nothing that holds a session is touched: a folder is removed only after a listing comes
+ * back empty, and an unreadable listing counts as "not empty". Removing an empty directory
+ * deletes no transcript, so this does not use the trash the way a project prune does.
+ */
+async function checkEmptySessionDirs(
+	config: BridgeConfig,
+	deps: PreflightDeps,
+	draft: Draft,
+	apply: boolean,
+): Promise<void> {
+	const root = join(config.agentDir, "sessions");
+	const names = await deps.listDir(root).catch(() => null);
+	if (names === null) return;
+	let removed = 0;
+	for (const name of names) {
+		const path = join(root, name);
+		const entries = await deps.listDir(path).catch(() => null);
+		if (entries === null || entries.length > 0) continue;
+		const done = apply ? await deps.removeDir(path).then(() => true, () => false) : true;
+		if (done) removed += 1;
+	}
+	if (removed === 0) return;
+	draft.changes.push({
+		kind: "sessions_dir_removed",
+		detail: `${apply ? "removed" : "would remove"} ${removed} empty session folder${removed === 1 ? "" : "s"}`,
 	});
 }
 

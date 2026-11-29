@@ -457,7 +457,13 @@ export interface PreflightCheck {
 
 /** Something the bridge changed on disk while starting up. */
 export interface PreflightChange {
-	kind: "state_quarantined" | "workspace_pruned" | "sessions_trashed" | "secret_rotated" | "secret_repaired";
+	kind:
+		| "state_quarantined"
+		| "workspace_pruned"
+		| "sessions_trashed"
+		| "sessions_dir_removed"
+		| "secret_rotated"
+		| "secret_repaired";
 	/** Human-readable one-liner: what moved, from where, to where. */
 	detail: string;
 	cwd?: string;
