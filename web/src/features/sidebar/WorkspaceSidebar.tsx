@@ -28,15 +28,14 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 		registerWorkspace,
 		closeWorkspace,
 		switchSession,
-		startDraft,
-		discardDraft,
+		newSession,
 		renameSession,
 		deleteSession,
 		stopSession,
 		stopAll,
 		logout,
 		toggleTheme,
-		setInspectorOpen,
+		setInspector,
 	} = useConsole();
 
 	const [searchOpen, setSearchOpen] = useState(false);
@@ -60,13 +59,13 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 	const [addError, setAddError] = useState<string | null>(null);
 
 	const collapseTip = useLeadTip(state.sidebarCollapsed ? "展开会话目录" : "收起会话目录", "Ctrl+B");
-	const newSessionTip = useLeadTip("新建会话（草稿，发出第一条消息才创建）");
+	const newSessionTip = useLeadTip("新建会话：立刻启动 pi，未发消息也能先选模型", "Ctrl+N");
 	const addWorkspaceTip = useLeadTip("添加项目：只登记目录，不启动 pi");
 	const stopAllTip = useLeadTip("停止所有 pi 进程，会话与文件保留");
 	const logoutTip = useLeadTip("退出登录：清掉这个浏览器里的口令 Cookie");
 	const searchTip = useLeadTip("筛选项目与会话", "Ctrl+K");
 	const themeTip = useLeadTip(state.theme === "light" ? "切换暗色模式" : "切换浅色模式");
-	const inspectorTip = useLeadTip("会话与上下文检视", "Ctrl+I");
+	const inspectorTip = useLeadTip("会话信息：右侧检视身份、上下文与用量", "Ctrl+I");
 	const cancelTip = useLeadTip("取消", "Esc");
 	const confirmTip = useLeadTip("确认提交");
 
@@ -123,28 +122,20 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 	// Stable handlers: the tree below is memoized, so a callback that changed on every
 	// delta would defeat it.
 	/**
-	 * ＋ asks for a draft, once: no workspace switch, no second process, no file until the
-	 * first message. The project opens so the gray `新会话 · 未开始` row is visible.
+	 * ＋ starts the conversation at once: pi runs before the first message, so the model and
+	 * reasoning menus work from the first second. The project opens so its row is visible.
 	 */
-	const startDraftIn = useCallback(
+	const newSessionIn = useCallback(
 		(cwd: string) => {
 			setCollapsedProjects((previous) => ({ ...previous, [cwd]: false }));
-			// Painting a project is a read: it spawns nothing. The draft then belongs to the
-			// project on screen, so the first message lands in it.
-			void activateWorkspace(cwd)
-				.catch(() => undefined)
-				.then(() => startDraft(cwd));
+			void newSession(cwd);
 		},
-		[activateWorkspace, startDraft],
+		[newSession],
 	);
 
-	/** Reading another session ends the draft: a conversation that never existed is dropped. */
 	const openSessionRow = useCallback(
-		(cwd: string, path: string) => {
-			discardDraft();
-			void switchSession(cwd, path);
-		},
-		[discardDraft, switchSession],
+		(cwd: string, path: string) => void switchSession(cwd, path),
+		[switchSession],
 	);
 
 	useEffect(() => {
@@ -247,7 +238,7 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 								className="eng-icon-btn"
 								disabled={state.project === null}
 								onClick={() => {
-									if (state.project !== null) startDraftIn(state.project.cwd);
+									if (state.project !== null) newSessionIn(state.project.cwd);
 								}}
 								{...newSessionTip}
 							>
@@ -272,10 +263,10 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 							<button
 								type="button"
 								className="eng-icon-btn"
-								onClick={() => setInspectorOpen(!state.inspectorOpen)}
+								onClick={() => setInspector(state.inspector === "session" ? null : "session")}
 								{...inspectorTip}
 							>
-								<SvgIcon name="drawer" size={14} />
+								<SvgIcon name="note" size={14} />
 							</button>
 						</div>
 					</div>
@@ -354,9 +345,7 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 											sessionMenuPath={sessionMenuPathOf(entry)}
 											onToggle={toggleProject}
 											onActivate={activateWorkspace}
-											draftOpen={state.draftSession?.cwd === entry.cwd}
-											onDiscardDraft={discardDraft}
-											onStartSession={startDraftIn}
+											onStartSession={newSessionIn}
 											onSwitchSession={openSessionRow}
 											onOpenMenu={openMenuAt}
 											onCloseMenu={closeMenu}
@@ -386,12 +375,12 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 								<button
 									type="button"
 									className={styles.footerToggle}
-									data-active={state.inspectorOpen ? "true" : "false"}
-									onClick={() => setInspectorOpen(!state.inspectorOpen)}
+									data-active={state.inspector !== null ? "true" : "false"}
+									onClick={() => setInspector(state.inspector === "session" ? null : "session")}
 									{...inspectorTip}
 								>
 									<span className={styles.footerLabel}>检视</span>
-									<SvgIcon name={state.inspectorOpen ? "chevronRight" : "chevron"} size={11} />
+									<SvgIcon name={state.inspector !== null ? "chevronRight" : "chevron"} size={11} />
 								</button>
 							</div>
 
@@ -432,7 +421,7 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 								role="menuitem"
 								className={styles.menuItem}
 								onClick={() => {
-									startDraftIn(menu.cwd);
+									newSessionIn(menu.cwd);
 									setMenu(null);
 								}}
 							>

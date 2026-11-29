@@ -122,6 +122,11 @@ so a spinner there would not say which one is working. The
 bridge sets no limit on how many run; each costs the memory of one node process, and one
 that has been idle for an hour is stopped and restarted from its file on the next click.
 
+A new conversation starts with the click (`＋`, `Ctrl+N` or `/new`): pi runs before the
+first message, so the model and reasoning menus work from the start instead of unlocking
+only after a turn has been spent. Asking again while an empty session is on screen is the
+same click: it reuses that session rather than leaving a second process and a second row.
+
 A session has no `.jsonl` before its first message, so a process alone is the only trace
 of a session you just created: the rail lists it anyway (dated from the process start),
 which keeps it reachable — and stoppable — instead of running invisibly. The top bar adds
@@ -423,6 +428,22 @@ both edges instead of stretching to the window.
   on the state they read, so a delta repaints the transcript and the counters — not the
   project tree, the composer, or the inspector.
 
+## Right drawer
+
+Two read-only panels share one animated drawer, each with its own button in the top bar:
+
+- **会话检视** (`Ctrl+I`): session id and log path (both copy targets), message and turn
+  counts, context occupancy as a meter, the token breakdown, and the queue depths.
+- **项目目录**: the workspace tree from the same bounded listing as the `@` menu — build
+  and VCS directories skipped, capped, truncated listings say so. A directory is a
+  disclosure; clicking a file appends its `@path` reference to the composer, and a filter
+  turns the tree into a flat list of matching paths.
+
+The panel lives in the console state, so clicking the button of the open panel closes the
+drawer, and the other one switches its content with a short entrance instead of a redraw.
+Switching projects refetches the tree: a listing painted an hour ago is not what the agent
+just changed.
+
 ## Runtime control
 
 - While a turn runs the send button becomes 中止 (or press `Esc`), and during a compaction
@@ -467,8 +488,10 @@ own scrim instead of squeezing the transcript into a column of wrapped text, and
 provider form drops to one field per row: inputs cannot shrink below their intrinsic
 width, which used to push the model fields out of the dialog.
 
-The drawer opens in one frame rather than sliding: animating a 300px width repaints the
-whole page on every frame, which a phone cannot afford over a long transcript.
+The drawer animates both ways. On narrow screens it is a `transform` slide, which the
+compositor runs without touching layout. On desktop it is a width transition, so the
+transcript gets its column back as the panel leaves; the content keeps its own width and
+is revealed by a wipe, and `prefers-reduced-motion` reduces the whole thing to one frame.
 
 `interactive-widget=resizes-content` plus `100dvh` keeps the composer above the on-screen
 keyboard, and `viewport-fit=cover` with `env(safe-area-inset-*)` keeps the shell clear of
@@ -476,18 +499,23 @@ the notch and the gesture bar when the page is added to the home screen.
 
 ## Keyboard
 
-`Ctrl+B` toggles the sidebar, `Ctrl+I` the inspector (closed by default: it is a
+`Ctrl+B` toggles the sidebar, `Ctrl+I` the 会话检视 panel (closed by default: it is a
 read-only monitor and the transcript gets the width), `Ctrl+N` starts a session,
-`Ctrl+K` focuses search, `Esc` stops the running turn. The 思考 display mode lives above
-the transcript, not in the inspector.
+`Ctrl+K` focuses search, `Esc` stops the running turn. The right drawer has two panels —
+会话检视 and 项目目录 — each with its own button in the top bar, so the second click on the
+same button closes it and the other one switches it. The 思考 display mode lives above
+the transcript, not in the drawer.
 
 ## Notes
 
 - SSE streams every workspace; the browser drops frames from workspaces it is not
   showing, so an agent running in the background cannot corrupt the painted session.
-- Session files are only written once they have a first entry. The console therefore makes
-  "new session" a draft: clicking `＋` creates no process and no file, and the first send
-  is what creates both. A draft you walk away from leaves nothing behind.
+- `＋` starts the pi process before the first message, because the model and reasoning
+  menus are RPC calls into that process: a new conversation you can configure, not a draft
+  that unlocks only after a turn. pi writes the session file with its first entry; until
+  then the rail lists the row from the process itself. Leaving a conversation nobody spoke
+  in — another session, another project, a new one — deletes it, and `丢弃这个空会话` does
+  the same without leaving; a turn in flight, a pending send or a compaction is never empty.
 - 编辑重发 forks instead of appending. The fork is its own session file — the header points
   back at the source through `parentSession`, the dropped turn is simply not copied — so the
   original keeps every answer it already gave and the two conversations continue apart. Only

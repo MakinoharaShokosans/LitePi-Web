@@ -1,6 +1,6 @@
 /**
  * Top telemetry bar: session title, workspace, the provider entry, the one context
- * readout, cost, run state and the drawer toggle.
+ * readout, cost, run state and the two drawer toggles.
  *
  * Model and reasoning-level pickers live in the composer, token breakdown and queue
  * state live in the inspector, and an idle console shows no state at all, so this bar
@@ -24,17 +24,18 @@ function compactTokens(tokens: number): string {
 }
 
 export function TopTelemetryBar() {
-	const { state, setInspectorOpen, renameSession, refreshStats, abortRun, reconnect, retryBootstrap } = useConsole();
+	const { state, setInspector, renameSession, refreshStats, abortRun, reconnect, retryBootstrap } = useConsole();
 
 	const [editingTitle, setEditingTitle] = useState(false);
 	const [providersOpen, setProvidersOpen] = useState(false);
 	const [draftTitle, setDraftTitle] = useState("");
-	/** The console state carries the flag but exposes no setter yet; the bar owns the toggle. */
-	const [bgOpen, setBgOpen] = useState(state.bgOpen);
+	/** The BG panel is this bar's own popover; nothing else in the console reads its state. */
+	const [bgOpen, setBgOpen] = useState(false);
 
 	const editTip = useLeadTip("重命名当前会话");
 	const refreshTip = useLeadTip("刷新会话统计与上下文占用");
-	const drawerTip = useLeadTip("切换右侧检视抽屉", "Ctrl+I");
+	const sessionPanelTip = useLeadTip("会话信息：身份、上下文占用、用量与队列", "Ctrl+I");
+	const filesPanelTip = useLeadTip("项目目录：查看并引用工作区文件");
 	const providersTip = useLeadTip("供应商与模型");
 
 	const session = state.session;
@@ -241,11 +242,21 @@ export function TopTelemetryBar() {
 					<button
 						type="button"
 						className="eng-icon-btn"
-						data-active={state.inspectorOpen ? "true" : "false"}
-						onClick={() => setInspectorOpen(!state.inspectorOpen)}
-						{...drawerTip}
+						data-active={state.inspector === "session" ? "true" : "false"}
+						onClick={() => setInspector(state.inspector === "session" ? null : "session")}
+						{...sessionPanelTip}
 					>
-						<SvgIcon name="drawer" size={14} />
+						<SvgIcon name="note" size={14} />
+					</button>
+
+					<button
+						type="button"
+						className="eng-icon-btn"
+						data-active={state.inspector === "files" ? "true" : "false"}
+						onClick={() => setInspector(state.inspector === "files" ? null : "files")}
+						{...filesPanelTip}
+					>
+						<SvgIcon name="folder" size={14} />
 					</button>
 				</div>
 			</div>

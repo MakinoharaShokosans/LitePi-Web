@@ -12,13 +12,6 @@ import { useConsole } from "../../state/console-store.tsx";
 import { EmptySurveyCanvas } from "./EmptySurveyCanvas.tsx";
 import styles from "./EmptyTranscript.module.css";
 
-/** The project name for a directory the sidebar may not be painting right now. */
-function projectNameOf(cwd: string, projects: { cwd: string; name: string }[]): string {
-	const known = projects.find((project) => project.cwd === cwd);
-	if (known !== undefined) return known.name;
-	return cwd.split("/").filter(Boolean).at(-1) ?? cwd;
-}
-
 function openProjects(setSidebarCollapsed: (collapsed: boolean) => void) {
 	setSidebarCollapsed(false);
 }
@@ -34,44 +27,10 @@ function movedToTrash(changes: readonly PreflightChange[]): boolean {
 const TRASHED_NOTE = "控制台移除了目录已不存在的项目，这些项目的对话已移入回收站文件夹，可以恢复。";
 
 export function EmptyTranscript() {
-	const { state, startDraft, discardDraft, openSession, setSidebarCollapsed } = useConsole();
+	const { state, newSession, deleteSession, openSession, setSidebarCollapsed } = useConsole();
 	const cwd = state.project?.cwd ?? null;
 	const session = state.session;
 	const trashed = movedToTrash(state.preflight?.changes ?? []);
-
-	if (state.draftSession !== null) {
-		const draftCwd = state.draftSession.cwd;
-		return (
-			<div className={styles.page}>
-				<section className={styles.card}>
-					<div className={styles.head}>
-						<span className={styles.tag}>新会话 · 未开始</span>
-						<span className={styles.headMeta}>
-							{projectNameOf(draftCwd, [...state.projects, ...state.workspaces])}
-						</span>
-					</div>
-					<p className={styles.lead}>
-						还没有发出任何消息：没有进程，也没有会话文件。发出第一条消息时才会创建它。
-					</p>
-					{trashed ? <p className={styles.note}>{TRASHED_NOTE}</p> : null}
-					<div className={styles.actions}>
-						<button
-							type="button"
-							className={styles.secondary}
-							onClick={() => document.getElementById("litepi-composer")?.focus()}
-						>
-							<SvgIcon name="edit" size={12} />
-							开始输入
-						</button>
-						<button type="button" className={styles.ghost} onClick={discardDraft}>
-							<SvgIcon name="close" size={12} />
-							丢弃这个草稿
-						</button>
-					</div>
-				</section>
-			</div>
-		);
-	}
 
 	if (session === null || cwd === null) {
 		return (
@@ -85,7 +44,7 @@ export function EmptyTranscript() {
 					<p className={styles.lead}>
 						{cwd === null
 							? "侧栏是空的。添加一个目录，桥会读出它已有的会话；不会启动任何进程。"
-							: "新建一个会话，或者换一个项目。两者都不会立刻启动 pi。"}
+							: "这个项目还没有会话。新建一个会立刻启动 pi：第一句话之前就能选模型和思考强度。"}
 					</p>
 					{trashed ? <p className={styles.note}>{TRASHED_NOTE}</p> : null}
 					<div className={styles.actions}>
@@ -95,7 +54,7 @@ export function EmptyTranscript() {
 								添加目录
 							</button>
 						) : (
-							<button type="button" className={styles.primary} onClick={() => startDraft(cwd)}>
+							<button type="button" className={styles.primary} onClick={() => void newSession(cwd)}>
 								<SvgIcon name="plus" size={12} />
 								新建会话
 							</button>
@@ -111,8 +70,13 @@ export function EmptyTranscript() {
 	}
 
 	const sessionFile = session.sessionFile;
-	const statusLine =
-		state.process === "stopped" ? "未启动 · 发送消息时才会启动 pi" : "已启动 · 这个会话还没有回合";
+	// A session that was started but never spoken in: it exists, and it can be thrown away.
+	const fresh = session.messageCount === 0;
+	const statusLine = state.process === "stopped"
+		? "未启动 · 发送消息时才会启动 pi"
+		: fresh
+			? "已启动 · 先选模型和思考强度，再写第一条消息"
+			: "已启动 · 这个会话还没有回合";
 
 	return (
 		<div className={styles.page}>
@@ -129,10 +93,20 @@ export function EmptyTranscript() {
 							{session.sessionName ? ` · ${session.sessionName}` : ""}
 						</button>
 					) : null}
-					<button type="button" className={styles.secondary} onClick={() => startDraft(cwd)}>
+					<button type="button" className={styles.secondary} onClick={() => void newSession(cwd)}>
 						<SvgIcon name="plus" size={12} />
 						新会话
 					</button>
+					{fresh && sessionFile !== undefined ? (
+						<button
+							type="button"
+							className={styles.secondary}
+							onClick={() => void deleteSession(cwd, sessionFile)}
+						>
+							<SvgIcon name="close" size={12} />
+							丢弃这个空会话
+						</button>
+					) : null}
 					<button type="button" className={styles.secondary} onClick={() => openProjects(setSidebarCollapsed)}>
 						<SvgIcon name="workspace" size={12} />
 						打开其它项目

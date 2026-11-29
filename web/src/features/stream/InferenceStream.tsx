@@ -345,9 +345,8 @@ export function InferenceStream() {
 	const [diffPath, setDiffPath] = useState<string | null>(null);
 	const [revertTarget, setRevertTarget] = useState<string | null>(null);
 
-	// A draft is a conversation that does not exist yet: the painted session's turns stay
-	// in the console state, but showing them next to "新会话 · 未开始" would be a lie.
-	const draft = state.draftSession !== null;
+	// An empty session paints the canvas instead of a turn list, so the painted session's
+	// turns are only shown when there is at least one.
 	const turns = state.turns;
 	const sessionFile = state.session?.sessionFile ?? null;
 	const lastTurn = turns.at(-1);
@@ -457,7 +456,7 @@ export function InferenceStream() {
 						<span className={styles.stopText}>{state.stopFeedback}</span>
 					</div>
 				)}
-				{turns.length > 0 && !draft ? (
+				{turns.length > 0 ? (
 					<div className={styles.viewBar}>
 						<span className={styles.viewLabel} {...viewTip}>
 							思考
@@ -471,7 +470,7 @@ export function InferenceStream() {
 						/>
 					</div>
 				) : null}
-				{turns.length === 0 || draft ? (
+				{turns.length === 0 ? (
 					<EmptyTranscript />
 				) : (
 					<div className={styles.scrollHost}>

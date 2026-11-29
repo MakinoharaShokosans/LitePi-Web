@@ -160,11 +160,15 @@ function errorMessage(error: unknown, fallback: string): string {
 
 export type ConnectionStatus = "bridge" | "demo" | "reconnecting";
 
+/** Which read-only panel the right drawer shows; `null` keeps the drawer closed. */
+export type InspectorPanel = "session" | "files";
+
 export interface ConsoleState {
 	theme: Theme;
 	thinkingDisplay: ThinkingDisplayMode;
 	sidebarCollapsed: boolean;
-	inspectorOpen: boolean;
+	/** The drawer's content; `null` means no drawer, so one click never opens a wrong panel. */
+	inspector: InspectorPanel | null;
 	connection: ConnectionStatus;
 	/** Every workspace with a running pi process behind it. */
 	workspaces: WorkspaceInfo[];
@@ -208,14 +212,10 @@ export interface ConsoleState {
 	loadingOlder: boolean;
 	/** The session runs on config older than the files on disk. */
 	configStale: boolean;
-	/** A new conversation that does not exist yet: no process, no file. */
-	draftSession: { cwd: string } | null;
 	/** Prompts waiting for this turn to end; held here, so they survive a stopped process. */
 	localQueue: QueueItem[];
 	/** Why the painted session stopped, shown as a bar over the transcript. */
 	stopFeedback: string | null;
-	/** The BG drawer listing sessions running outside this tab. */
-	bgOpen: boolean;
 	/** The bridge's last startup check, or null before the first answer. */
 	preflight: PreflightReport | null;
 	preflightOpen: boolean;
@@ -245,7 +245,7 @@ type Action =
 	| { type: "set_theme"; theme: Theme }
 	| { type: "set_thinking_display"; mode: ThinkingDisplayMode }
 	| { type: "set_sidebar_collapsed"; collapsed: boolean }
-	| { type: "set_inspector_open"; open: boolean }
+	| { type: "set_inspector"; panel: InspectorPanel | null }
 	| { type: "set_connection"; connection: ConnectionStatus }
 	| { type: "set_projects"; projects: ProjectSessions[] }
 	| { type: "set_workspaces"; workspaces: WorkspaceInfo[] }
@@ -272,9 +272,7 @@ type Action =
 	| { type: "set_process"; process: "stopped" | "running" }
 	| { type: "set_config_stale"; stale: boolean }
 	| { type: "set_loading_older" }
-	| { type: "set_draft_session"; draft: { cwd: string } | null }
 	| { type: "set_stop_feedback"; text: string | null }
-	| { type: "set_bg_open"; open: boolean }
 	| { type: "set_preflight"; report: PreflightReport }
 	| { type: "toggle_preflight" }
 	| { type: "dismiss_preflight" }
@@ -295,7 +293,7 @@ export const initialState: ConsoleState = {
 	// A phone opens with the rail collapsed: expanded it is a drawer over the transcript.
 	sidebarCollapsed: typeof window !== "undefined" && window.innerWidth <= 1099,
 	// The transcript and diffs get the width; the monitor is opt-in.
-	inspectorOpen: false,
+	inspector: null,
 	connection: "reconnecting",
 	workspaces: [],
 	project: null,
@@ -323,10 +321,8 @@ export const initialState: ConsoleState = {
 	oldestOffset: 0,
 	loadingOlder: false,
 	configStale: false,
-	draftSession: null,
 	localQueue: [],
 	stopFeedback: null,
-	bgOpen: false,
 	preflight: null,
 	preflightOpen: false,
 	preflightDismissed: false,
@@ -847,11 +843,10 @@ function hydrate(state: ConsoleState, payload: BootstrapPayload): ConsoleState {
 		hasMore: payload.hasMore ?? false,
 		oldestOffset: payload.oldestOffset ?? 0,
 		loadingOlder: false,
-		draftSession: null,
 		localQueue: sameSession ? state.localQueue : readLocalQueue(sessionFile),
 		queued: { steering: [], followUp: [] },
 		extensions: [],
-		// A draft belongs to the workspace it was typed in; switching workspaces drops it.
+		// A half-typed message belongs to the workspace it was typed in.
 		draft: sameWorkspace ? state.draft : "",
 	};
 }
@@ -877,8 +872,8 @@ export function consoleReducer(state: ConsoleState, action: Action): ConsoleStat
 			return { ...state, thinkingDisplay: action.mode };
 		case "set_sidebar_collapsed":
 			return { ...state, sidebarCollapsed: action.collapsed };
-		case "set_inspector_open":
-			return { ...state, inspectorOpen: action.open };
+		case "set_inspector":
+			return { ...state, inspector: action.panel };
 		case "set_connection":
 			return { ...state, connection: action.connection };
 		case "set_queue":
@@ -957,12 +952,8 @@ export function consoleReducer(state: ConsoleState, action: Action): ConsoleStat
 			return { ...state, configStale: action.stale };
 		case "set_loading_older":
 			return { ...state, loadingOlder: true };
-		case "set_draft_session":
-			return { ...state, draftSession: action.draft };
 		case "set_stop_feedback":
 			return { ...state, stopFeedback: action.text };
-		case "set_bg_open":
-			return { ...state, bgOpen: action.open };
 		case "set_preflight":
 			return { ...state, preflight: action.report };
 		case "toggle_preflight":
@@ -1013,7 +1004,13 @@ export interface ConsoleActions {
 	toggleTheme: () => void;
 	setThinkingDisplay: (mode: ThinkingDisplayMode) => void;
 	setSidebarCollapsed: (collapsed: boolean) => void;
-	setInspectorOpen: (open: boolean) => void;
+	/**
+	 * Opens one panel of the right drawer, switches to it, or closes the drawer with `null`.
+	 *
+	 * The panel is part of the state rather than of the drawer: two buttons in the top bar
+	 * and one in the sidebar all have to say which of them is showing.
+	 */
+	setInspector: (panel: InspectorPanel | null) => void;
 	setDraft: (draft: string) => void;
 	sendPrompt: (text: string, options?: PromptOptions) => Promise<void>;
 	/** Re-sends a prompt as a fresh turn (重新生成 / 重试). */
@@ -1045,7 +1042,14 @@ export interface ConsoleActions {
 	forgetWorkspace: (cwd: string) => Promise<void>;
 	/** The `@` completion list for the active workspace. */
 	listFiles: () => Promise<FileListing>;
-	newSession: () => Promise<void>;
+	/**
+	 * Starts a new conversation in `cwd` (default: the painted project) and paints it.
+	 *
+	 * The pi process starts with the click, so the model and reasoning menus work before
+	 * the first message; an empty session already on screen is reused instead of spawning
+	 * a second process and a second file.
+	 */
+	newSession: (cwd?: string) => Promise<void>;
 	/** Stops one session's pi process, leaving its conversation on disk. */
 	stopSession: (path: string) => Promise<void>;
 	switchSession: (cwd: string, path: string) => Promise<void>;
@@ -1080,10 +1084,6 @@ export interface ConsoleActions {
 	// --- session lifecycle (#1, #6, #8, #14, #22) ---
 	/** Starts a session's pi process explicitly. */
 	openSession: (cwd: string, path: string) => Promise<void>;
-	/** Enters the "new conversation" draft: no process, no file until the first send. */
-	startDraft: (cwd: string) => void;
-	/** Leaves the draft without creating anything. */
-	discardDraft: () => void;
 	/** Loads one older page of the painted session. */
 	loadOlder: () => Promise<void>;
 	/**
@@ -1263,9 +1263,10 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 			// #25: the demo transport is a layout, not a conversation.
 			if (apiClient.mode === "demo") throw new Error("未连接 bridge,演示模式不能发送");
 
-			// #8: a draft has no file and no process; the first send is what creates the session.
+			// #8: a project with no session at all has no file to prompt into; the bridge names
+			// one only after pi starts, so the send creates the session it is about to use.
 			let busy = runningRef.current;
-			if (stateRef.current.draftSession !== null) {
+			if (stateRef.current.session === null) {
 				try {
 					const payload = await apiClient.newSession();
 					apiClient.setSession(payload.state?.sessionFile ?? null);
@@ -1277,7 +1278,7 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 					dispatch({ type: "send_failed", text: trimmed, reason: errorMessage(error, "新会话创建失败") });
 					return;
 				}
-				// The session the draft just became is new, so nothing runs in it yet.
+				// The session just created is new, so nothing runs in it yet.
 				busy = false;
 			}
 
@@ -1347,7 +1348,7 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 	 * The console shows exactly one conversation, and its model, reasoning and command menus
 	 * are calls into that conversation's process: a page that opens onto a stopped session
 	 * leaves every control read-only. #1 still holds for the bridge itself — a bridge with no
-	 * browser attached starts nothing, and drafts still start on their first message.
+	 * browser attached starts nothing, and starting a session is a click, not a boot.
 	 */
 	const startPainted = async (payload: BootstrapPayload): Promise<BootstrapPayload> => {
 		const file = payload.state?.sessionFile;
@@ -1561,7 +1562,36 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 	 * would otherwise be read-only until something was sent. A start that fails still paints
 	 * the file on disk, so the console never goes blank on a broken session.
 	 */
+	/**
+	 * Deletes the conversation on screen when nobody has said anything in it.
+	 *
+	 * A new session starts its process before the first message, so leaving one behind would
+	 * fill the rail and the session tree with conversations that never held more than a
+	 * model choice. A running turn, a pending send or a compaction is never "empty": those
+	 * are what the messages on disk do not show yet. Called before the console paints
+	 * something else, so the click that leaves the session also disposes of it.
+	 */
+	const discardEmptySession = async (): Promise<void> => {
+		const current = stateRef.current;
+		const session = current.session;
+		const cwd = current.project?.cwd;
+		const path = session?.sessionFile;
+		if (session === null || path === undefined || cwd === undefined) return;
+		if (session.messageCount > 0 || current.turns.length > 0) return;
+		if (current.running || current.pending || session.isStreaming || session.isCompacting) return;
+		// The demo transport has one conversation and no session tree to keep tidy.
+		if (apiClient.mode === "demo") return;
+		try {
+			await apiClient.deleteSession(path);
+		} catch {
+			// A session the bridge refused to delete stays where it is: an abandoned empty
+			// conversation is not worth a bar over the transcript the operator just opened.
+		}
+	};
+
 	const startAndPaint = async (cwd: string, path: string): Promise<void> => {
+		// Reading another conversation is leaving this one; an unsent one does not survive it.
+		if (path !== stateRef.current.session?.sessionFile) await discardEmptySession();
 		apiClient.setWorkspace(cwd);
 		apiClient.setSession(path);
 		let payload: BootstrapPayload;
@@ -1579,12 +1609,54 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 		dispatch({ type: "mark_session_seen", path });
 	};
 
+	/**
+	 * Starts a new conversation in `cwd` (default: the painted project) and paints it.
+	 *
+	 * The process starts with the click, not with the first message: the model and reasoning
+	 * menus are calls into that process, and a console that unlocks them only after a turn
+	 * makes the operator spend a turn to pick a model. An empty session already on screen is
+	 * the one the click means, so asking twice does not spawn a second process and file.
+	 */
+	const newSessionIn = async (cwd?: string): Promise<void> => {
+		const current = stateRef.current;
+		const target = cwd ?? current.project?.cwd;
+		if (target === undefined) {
+			dispatch({ type: "set_stop_feedback", text: "新建会话失败 · 先打开一个项目" });
+			return;
+		}
+
+		if (current.project?.cwd === target && current.session !== null && current.session.messageCount === 0) {
+			const file = current.session.sessionFile;
+			// Nothing was said in it yet: reuse the session on screen, starting it if a stop took
+			// its process away, rather than leaving a second empty conversation behind.
+			if (current.process === "running") return;
+			if (file !== undefined) {
+				await startAndPaint(target, file);
+				return;
+			}
+		}
+
+		apiClient.setWorkspace(target);
+		// Leaving an empty conversation for a new one: the click disposes of the old one too.
+		await discardEmptySession();
+		try {
+			const payload = await apiClient.newSession();
+			apiClient.setSession(payload.state?.sessionFile ?? null);
+			dispatch({ type: "set_session", payload });
+		} catch (error) {
+			dispatch({
+				type: "set_stop_feedback",
+				text: `新建会话失败 · ${errorMessage(error, "请求未送达 bridge")}`,
+			});
+		}
+	};
+
 	const actions = useMemo<ConsoleActions>(
 		() => ({
 			toggleTheme: () => dispatch({ type: "set_theme", theme: stateRef.current.theme === "light" ? "dark" : "light" }),
 			setThinkingDisplay: (mode) => dispatch({ type: "set_thinking_display", mode }),
 			setSidebarCollapsed: (collapsed) => dispatch({ type: "set_sidebar_collapsed", collapsed }),
-			setInspectorOpen: (open) => dispatch({ type: "set_inspector_open", open }),
+			setInspector: (panel) => dispatch({ type: "set_inspector", panel }),
 			setDraft: (draft) => dispatch({ type: "set_draft", draft }),
 			sendPrompt,
 			resend: (text) => sendPrompt(text, {}),
@@ -1619,13 +1691,10 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 				await apiClient.compact();
 				await refreshStats();
 			},
-			newSession: async () => {
-				const payload = await apiClient.newSession();
-				apiClient.setSession(payload.state?.sessionFile ?? null);
-				dispatch({ type: "set_session", payload });
-			},
+			newSession: (cwd) => newSessionIn(cwd),
 			activateWorkspace: async (cwd) => {
 				if (stateRef.current.project?.cwd === cwd) return;
+				await discardEmptySession();
 				apiClient.setWorkspace(cwd);
 				// Back to the session this workspace was last painted at, when it still exists:
 				// a background turn should not be found by opening whatever is newest.
@@ -1634,6 +1703,7 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 				dispatch({ type: "hydrate", payload: await startPainted(payload) });
 			},
 			openWorkspace: async (path) => {
+				await discardEmptySession();
 				const payload = await apiClient.openWorkspace(path);
 				apiClient.setWorkspace(payload.project.cwd);
 				dispatch({ type: "hydrate", payload });
@@ -1742,11 +1812,6 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 
 			// --- session lifecycle (#1, #6, #8, #14, #22) ---
 			openSession: (cwd, path) => startAndPaint(cwd, path),
-			startDraft: (cwd) => {
-				dispatch({ type: "set_draft_session", draft: { cwd } });
-				dispatch({ type: "set_stop_feedback", text: null });
-			},
-			discardDraft: () => dispatch({ type: "set_draft_session", draft: null }),
 			forkAt: async (turn) => {
 				// Every turn after this one is dropped, counted from the end of the file rather
 				// than from the screen: a paged transcript only paints the newest turns.

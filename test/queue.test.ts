@@ -70,6 +70,7 @@ const bridge = vi.hoisted(() => ({
 	prompt: vi.fn<(text: string, options?: unknown) => Promise<void>>(async () => undefined),
 	newSession: vi.fn(),
 	openSession: vi.fn(async () => payload({ process: "running" })),
+	deleteSession: vi.fn(async () => []),
 	abort: vi.fn(async () => undefined),
 	reset: vi.fn(),
 	bootstrap: vi.fn(),
@@ -169,6 +170,7 @@ beforeEach(() => {
 	bridge.prompt.mockClear();
 	bridge.prompt.mockImplementation(async () => undefined);
 	bridge.newSession.mockReset();
+	bridge.deleteSession.mockReset();
 	bridge.reloadModels.mockReset();
 	bridge.listeners = [];
 	globalThis.localStorage.clear();
@@ -473,5 +475,90 @@ describe("the link a send depends on (#9, #25)", () => {
 			vi.advanceTimersByTime(60_000);
 		});
 		expect(bridge.bootstrap.mock.calls.length).toBe(before);
+	});
+});
+
+/**
+ * #8, corrected: a new conversation is a click, not a first message.
+ *
+ * The model and reasoning menus are calls into a session's process. A draft with no
+ * process therefore left the operator unable to pick a model until a turn had already
+ * been spent, so the click itself starts pi — and asking twice does not stack a second
+ * empty process and a second empty file.
+ */
+describe("a new session starts with the click (#8)", () => {
+	it("starts a process instead of waiting for a first message", async () => {
+		bridge.payload = payload({
+			state: { ...payload().state!, messageCount: 2 },
+		});
+		const console = await mount();
+		bridge.newSession.mockImplementation(async () => payload());
+
+		await act(async () => {
+			await console.console().newSession();
+		});
+
+		expect(bridge.newSession).toHaveBeenCalledTimes(1);
+		expect(console.state().process).toBe("running");
+		expect(console.state().session?.messageCount).toBe(0);
+	});
+
+	it("reuses the empty session on screen instead of spawning a second one", async () => {
+		const console = await mount();
+		expect(console.state().session?.messageCount).toBe(0);
+
+		await act(async () => {
+			await console.console().newSession();
+		});
+
+		expect(bridge.newSession).not.toHaveBeenCalled();
+		expect(console.state().session?.sessionFile).toBe(SESSION);
+	});
+});
+
+/**
+ * A session nobody spoke in is a click away from being gone.
+ *
+ * The click that starts a conversation also starts its process, so a draft left behind is
+ * a real file and a real process. Leaving it for another conversation is what disposes of
+ * it — unless pi is working on it, which the message count alone cannot say.
+ */
+describe("leaving an empty session (#8)", () => {
+	const OTHER = "/sessions/s2.jsonl";
+
+	it("deletes the conversation nobody spoke in before painting the next one", async () => {
+		const console = await mount();
+
+		await act(async () => {
+			await console.console().openSession(CWD, OTHER);
+		});
+
+		expect(bridge.deleteSession).toHaveBeenCalledWith(SESSION);
+	});
+
+	it("leaves a conversation with messages alone", async () => {
+		bridge.payload = payload({ state: { ...payload().state!, messageCount: 2 } });
+		const console = await mount();
+
+		await act(async () => {
+			await console.console().openSession(CWD, OTHER);
+		});
+
+		expect(bridge.deleteSession).not.toHaveBeenCalled();
+	});
+
+	it("leaves a session alone while a turn owns it", async () => {
+		const console = await mount();
+		await act(async () => {
+			console.emit({ type: "agent_start" });
+		});
+		await console.frame();
+		expect(console.state().running).toBe(true);
+
+		await act(async () => {
+			await console.console().openSession(CWD, OTHER);
+		});
+
+		expect(bridge.deleteSession).not.toHaveBeenCalled();
 	});
 });

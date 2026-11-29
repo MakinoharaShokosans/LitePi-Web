@@ -24,6 +24,28 @@ All notable changes are listed here. The format follows
 
 ### Changed
 
+- **The BG panel owns its own flag.** `ConsoleState.bgOpen` and the `set_bg_open` action were
+  never dispatched from anywhere; the top bar was keeping the same boolean in local state.
+  The dead state and action are gone, so there is one place that decides whether the panel
+  is open.
+- **A lead tip lets go on its own.** The tag that names a control used to stay as long as
+  the pointer rested on it, so after a click that opened the right drawer it hung over the
+  panel it had just uncovered. It now hides when its button is clicked and after a 3.5s
+  dwell budget, whichever comes first.
+- **The right drawer is two panels, and it animates.** 会话检视 (identity, context, spend,
+  queue) and 项目目录 (the workspace tree, filterable, click a file to get its `@path` in the
+  composer) each have a top-bar button: the same button twice closes the drawer, the other
+  one switches the content with a short entrance. Closing no longer blanks the panel in one
+  frame: the shell slides (transform on narrow screens, width on desktop) and the content
+  stays mounted for the transition.
+- **A new session starts with the click.** `+` / `Ctrl+N` / `/new` used to open a draft with
+  no process and no file, so the model and reasoning menus — which are RPC calls into a
+  session's process — stayed read-only until a message was sent, and picking a model cost a
+  turn. The click now starts pi and paints the empty conversation, with the sidebar row
+  reading `新会话 · 未开始`. Asking for a new session while an empty one is already on screen
+  reuses it instead of leaving a second process and a second file behind, and leaving a
+  conversation nobody spoke in deletes it: the rail and the session tree keep no drafts
+  behind, while a turn in flight, a pending send or a compaction is never "empty".
 - **pnpm is the package manager.** `pnpm-lock.yaml` is the only lockfile; `packageManager`
   pins the version and CI installs with `--frozen-lockfile`, so a lockfile that disagrees
   with `package.json` fails instead of being silently regenerated.

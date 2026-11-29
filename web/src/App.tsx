@@ -24,7 +24,7 @@ function overlayOpen(): boolean {
 }
 
 function ConsoleShell() {
-	const { state, setSidebarCollapsed, setInspectorOpen, abortRun, newSession } = useConsole();
+	const { state, setSidebarCollapsed, setInspector, abortRun, newSession } = useConsole();
 	const searchInputRef = useRef<HTMLInputElement | null>(null);
 	/** Esc is a two-step control: the first press asks, the second one stops. */
 	const [escArmed, setEscArmed] = useState(false);
@@ -79,8 +79,9 @@ function ConsoleShell() {
 				event.preventDefault();
 				setSidebarCollapsed(!state.sidebarCollapsed);
 			} else if (mod && event.key.toLowerCase() === "i") {
+				// Ctrl+I is the session monitor, whichever panel is open: the same key twice closes it.
 				event.preventDefault();
-				setInspectorOpen(!state.inspectorOpen);
+				setInspector(state.inspector === "session" ? null : "session");
 			} else if (mod && event.key.toLowerCase() === "n") {
 				// New session lives here and in the sidebar, never on the composer's + button.
 				event.preventDefault();
@@ -103,9 +104,10 @@ function ConsoleShell() {
 	}, [
 		abortRun,
 		newSession,
-		setInspectorOpen,
+		setInspector,
 		setSidebarCollapsed,
 		state.extensions.length,
+		state.inspector,
 		state.running,
 		state.session?.isCompacting,
 		state.sidebarCollapsed,

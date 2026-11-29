@@ -741,3 +741,16 @@ describe("a compaction that was stopped", () => {
 		expect(entries.some((entry) => entry.kind === "compaction")).toBe(false);
 	});
 });
+
+describe("the right drawer", () => {
+	it("shows one panel at a time, and `null` closes it", () => {
+		const session = consoleReducer(initialState, { type: "set_inspector", panel: "session" });
+		expect(session.inspector).toBe("session");
+
+		// The second top-bar button switches the content instead of stacking a second drawer.
+		const files = consoleReducer(session, { type: "set_inspector", panel: "files" });
+		expect(files.inspector).toBe("files");
+
+		expect(consoleReducer(files, { type: "set_inspector", panel: null }).inspector).toBeNull();
+	});
+});
