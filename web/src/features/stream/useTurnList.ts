@@ -30,7 +30,19 @@ export interface TurnListState {
 	endHoverTurn: (turnId: string) => void;
 }
 
-export function useTurnList(turns: Turn[], running: boolean, sessionFile: string | null): TurnListState {
+/**
+ * `hold` freezes the follow-the-tail behaviour — a reader who unfolded the older half of
+ * the conversation is auditing, and re-pinning them to the bottom would undo the click.
+ * `waiting` is a row that appears under the last turn without changing it, so the re-pin
+ * has to be told about it or the row that says "a turn is starting" starts off-screen.
+ */
+export function useTurnList(
+	turns: Turn[],
+	running: boolean,
+	sessionFile: string | null,
+	hold = false,
+	waiting = false,
+): TurnListState {
 	const scrollVpRef = useRef<HTMLDivElement | null>(null);
 	const turnRefs = useRef<Map<string, HTMLElement>>(new Map());
 	const pinnedToBottomRef = useRef(true);
@@ -117,12 +129,18 @@ export function useTurnList(turns: Turn[], running: boolean, sessionFile: string
 
 	useLayoutEffect(() => {
 		const element = scrollVpRef.current;
+		// While the fold is open the list must not chase the tail: the turns just unfolded
+		// appear above the reader, not under a view that jumped to the newest row.
+		if (hold) {
+			pinnedToBottomRef.current = false;
+			return;
+		}
 		if (element && pinnedToBottomRef.current) {
 			element.scrollTop = element.scrollHeight;
 			const latest = turns.at(-1);
 			if (latest) setActiveTurnId(latest.id);
 		}
-	}, [tailSignature, turns]);
+	}, [tailSignature, turns, hold, waiting]);
 
 	const windowed = useMemo(() => nodeWindow(turns, activeTurnId), [activeTurnId, turns]);
 

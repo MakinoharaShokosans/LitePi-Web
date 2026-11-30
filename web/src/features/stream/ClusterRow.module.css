@@ -1,4 +1,4 @@
-/* The folded middle of a long run: one line that stands in for the steps under it. */
+/* The folded middle of a long run: one card that stands in for the steps under it. */
 
 /* A cluster's children belong to the turn's flow, not to a box of their own: `contents`
    keeps the turn's gap between them so a folded run still reads as one column. */
@@ -6,28 +6,47 @@
   display: contents;
 }
 
-/* The line that stands in for the folded work: a tick, a count, one way out. */
+/* The line that stands in for the folded work.
+   It is a bordered card, not a bare line: a line at this weight reads as another step, and
+   a reader whose steps vanished has to see where they went. */
 .clusterToggle {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   width: 100%;
-  padding: 2px 0;
-  border: none;
-  background: transparent;
-  color: var(--ink-hint);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-mid);
+  border-radius: 10px;
+  background: var(--bg-recessed);
+  color: var(--ink-secondary);
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  letter-spacing: 0.02em;
+  font-size: var(--fs-label);
   text-align: left;
   cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-mechanical),
+    background-color var(--duration-fast) var(--ease-mechanical);
 }
 
-.clusterTick {
-  align-self: stretch;
-  width: 1px;
-  min-height: 14px;
-  background: var(--line-mid);
+.clusterToggle:hover {
+  border-color: var(--line-strong);
+  background: var(--bg-panel);
+}
+
+.clusterToggle:focus-visible {
+  outline: 2px solid var(--ink-primary);
+  outline-offset: 2px;
+}
+
+/* A stack of bars: steps piled up behind the card. */
+.clusterMark {
+  flex-shrink: 0;
+  width: 11px;
+  height: 8px;
+  border-top: var(--stroke-mid) solid var(--ink-muted);
+  border-bottom: var(--stroke-thin) solid var(--ink-muted);
+  background: transparent;
+  box-shadow: inset 0 1px 0 0 var(--ink-faint);
 }
 
 .clusterText {
@@ -41,7 +60,7 @@
 /* The subject of the line: how much work this stands in for. */
 .clusterLead {
   margin-right: var(--space-2);
-  color: var(--ink-secondary);
+  color: var(--ink-primary);
 }
 
 .clusterFailed {
@@ -51,10 +70,13 @@
 
 .clusterMore {
   flex-shrink: 0;
-  color: var(--ink-secondary);
+  color: var(--ink-primary);
+  white-space: nowrap;
 }
 
 .clusterToggle:hover .clusterMore,
 .clusterToggle:focus-visible .clusterMore {
   color: var(--ink-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

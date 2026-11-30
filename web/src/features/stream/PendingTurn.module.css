@@ -1,0 +1,62 @@
+/* Between two turns: a thread that says the conversation continues, and a ring that says
+   it is working. Without it the gap after a settled turn reads as a stop. */
+
+.pending {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* The thread hangs off the turn above: the conversation has not ended, it is loading. */
+.thread {
+  width: 1px;
+  height: var(--space-3);
+  /* Centred on the ring below it, not on the row: a thread that misses the ring reads as
+     a divider between two turns instead of a link to the next one. */
+  margin-left: 5.5px;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--line-mid) 0,
+    var(--line-mid) 3px,
+    transparent 3px,
+    transparent 6px
+  );
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  color: var(--ink-secondary);
+}
+
+.ring {
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: var(--stroke-mid) solid var(--ink-secondary);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: eng-rotate-slow 0.9s linear infinite;
+}
+
+.number {
+  color: var(--ink-primary);
+}
+
+.text {
+  color: var(--ink-secondary);
+}
+
+.elapsed {
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring {
+    animation-duration: 2.4s;
+  }
+}

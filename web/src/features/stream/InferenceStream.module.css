@@ -139,6 +139,23 @@
   opacity: 0.5;
 }
 
+/* Two bordered "there is more above" controls on one screen is one too many: with the
+   fold card present this becomes a quiet line under it. */
+.loadOlderQuiet {
+  align-self: flex-start;
+  height: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+}
+
+.loadOlderQuiet:hover:not(:disabled) {
+  color: var(--ink-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .loadOlderDone {
   font-family: var(--font-mono);
   font-size: var(--fs-micro);

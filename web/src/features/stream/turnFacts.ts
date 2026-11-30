@@ -7,6 +7,53 @@ import type { Turn } from "../../api/types.ts";
 
 const MAX_TURN_NODES = 24;
 
+/**
+ * How many turns stay whole while the rest of the conversation folds above them.
+ *
+ * The unit of reading a conversation is the turn, so the fold is drawn at that scale: the
+ * newest three stay as they were — that is the part being read or watched — and everything
+ * behind them becomes one card that says how much it holds and opens on a click.
+ */
+export const TURN_KEEP = 3;
+
+/** The painted turns split into the part folded behind a card, and the part still drawn. */
+export interface TurnFold {
+	/** The turns the card stands in for. Empty when the conversation is too short to fold. */
+	folded: Turn[];
+	/** The turns the list draws, top to bottom. */
+	shown: Turn[];
+}
+
+/**
+ * Folds the conversation behind the newest `keep` turns.
+ *
+ * Folding one turn saves nothing, so a conversation of `keep + 1` stays whole; from
+ * `keep + 2` the older ones move behind the card. `open` unfolds without losing the card:
+ * a reader who opened it is auditing, and the way back has to stay where they left it.
+ */
+export function foldTurns(turns: Turn[], keep = TURN_KEEP, open = false): TurnFold {
+	const hidden = turns.length > keep + 1 ? turns.length - keep : 0;
+	const folded = turns.slice(0, hidden);
+	return { folded, shown: open ? turns : turns.slice(hidden) };
+}
+
+/** The number the row that says a turn is starting carries: one past the newest turn. */
+export function nextTurnNumber(turns: Turn[]): number {
+	return (turns.at(-1)?.index ?? 0) + 1;
+}
+
+/**
+ * Whether the console is between turns with a run under way — the gap that looks like a stop.
+ *
+ * A send is pending until pi answers, and `running` outlives the turn it settled, so the
+ * question is asked of the list rather than of `activeTurnId`: that id is set when a turn
+ * starts and is never cleared by a settle, so a steer into a live turn would look like a
+ * second, phantom turn with a second ring beside the streaming one.
+ */
+export function awaitingNextTurn(input: { pending: boolean; running: boolean; turns: Turn[] }): boolean {
+	return input.pending || (input.running && !input.turns.some((turn) => turn.status === "streaming"));
+}
+
 export function formatTurnElapsed(turn: Turn, now: number): string {
 	const elapsed = turn.status === "streaming" ? now - turn.startedAt : turn.elapsedMs;
 	if (elapsed <= 0) return "";

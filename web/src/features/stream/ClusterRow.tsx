@@ -33,15 +33,15 @@ export function ClusterRow({ row, renderStep }: ClusterRowProps) {
 				onClick={() => setOpen((value) => !value)}
 				aria-expanded={open}
 			>
-				<span className={styles.clusterTick} aria-hidden="true" />
+				<span className={styles.clusterMark} aria-hidden="true" />
 				<span className={styles.clusterText}>
-					{open ? null : <span className={styles.clusterLead}>共 {row.rows.length} 步</span>}
+					<span className={styles.clusterLead}>{open ? "收起" : `共 ${row.rows.length} 步`}</span>
 					{summary}
 					{row.counts.failed > 0 ? (
 						<span className={styles.clusterFailed}>{row.counts.failed} 次失败</span>
 					) : null}
 				</span>
-				<span className={styles.clusterMore}>{open ? "收起" : "展开"}</span>
+				<span className={styles.clusterMore}>{open ? "收拢 ⌃" : "展开 ⌄"}</span>
 			</button>
 			{visible.map((child) => renderStep(child))}
 		</div>

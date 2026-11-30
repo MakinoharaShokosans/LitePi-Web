@@ -241,6 +241,7 @@ test go". Which file holds which invariant:
 | `test/sessions.test.ts` | discovery and paging off disk: the summary cache, page boundaries, and the fence that keeps a rename, fork or delete inside the session tree |
 | `test/compaction-seams.test.ts` | where a seam is drawn and how many lines it takes (ADR 0001, ADR 0002) |
 | `test/step-cluster.test.ts` | the middle of a long run folding, and what may never fold (ADR 0003) |
+| `test/turn-fold.test.ts` | the conversation fold: the newest three turns stay whole, `keep + 1` never folds, an open fold keeps its way back, and when the list must say a turn is starting |
 | `test/tokens-contrast.test.ts` | AA for every text tier, 3:1 for the focus ring, and `--ink-faint` staying below AA |
 | `test/request-status.test.ts` | 4xx for what the bridge cannot use, 502 for what pi failed at; which validation happens before the pool is touched |
 | `test/shared-types-barrel.test.ts` | the barrel carries every contract type as its own module's declaration, and the six domain modules stay free of values |

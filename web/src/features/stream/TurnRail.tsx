@@ -3,15 +3,27 @@
  * hover card naming what that turn did.
  *
  * Two hundred turns is more than a rail can hold, so it only shows the window around the
- * active turn — but it shows the numbers, so the turns outside it are still countable.
+ * active turn — but it shows the numbers, so the turns outside it are still countable. The
+ * conversation fold is the same problem at a larger scale: the folded turns collapse into
+ * one range node, so the rail never claims a folded conversation is three turns long.
  */
 
 import type { Turn } from "../../api/types.ts";
 import { formatTurnElapsed, summarizeTurn, type TurnWindow } from "./turnFacts.ts";
 import styles from "./TurnRail.module.css";
 
+export interface FoldedRange {
+	from: number;
+	to: number;
+	count: number;
+	open: boolean;
+}
+
 export interface TurnRailProps {
 	windowed: TurnWindow;
+	/** The turns behind the conversation fold, as one range node, or null when nothing folds. */
+	folded: FoldedRange | null;
+	onFold: () => void;
 	activeId: string | null;
 	hoveredId: string | null;
 	now: number;
@@ -20,11 +32,36 @@ export interface TurnRailProps {
 	onHoverEnd: (turnId: string) => void;
 }
 
-export function TurnRail({ windowed, activeId, hoveredId, now, onSelect, onHover, onHoverEnd }: TurnRailProps) {
+export function TurnRail({
+	windowed,
+	folded,
+	onFold,
+	activeId,
+	hoveredId,
+	now,
+	onSelect,
+	onHover,
+	onHoverEnd,
+}: TurnRailProps) {
 	if (windowed.turns.length === 0) return null;
 
 	return (
 		<nav className={styles.nodeRail} aria-label="对话轮次节点导航">
+			{folded === null ? null : (
+				<button
+					type="button"
+					className={styles.foldedNode}
+					data-open={folded.open ? "true" : "false"}
+					aria-label={`收拢的 ${folded.count} 轮，第 ${folded.from} 到第 ${folded.to} 轮`}
+					aria-expanded={folded.open}
+					onClick={onFold}
+				>
+					<span className={styles.foldedStack} aria-hidden="true" />
+					<span className={styles.foldedRange}>
+						#{folded.from}-{folded.to}
+					</span>
+				</button>
+			)}
 			{windowed.hiddenBefore > 0 || windowed.hiddenAfter > 0 ? (
 				<span className={styles.nodeRailRange}>
 					#{windowed.turns[0]?.index}-#{windowed.turns.at(-1)?.index}

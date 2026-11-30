@@ -8,6 +8,23 @@ All notable changes are listed here. The format follows
 
 ### Added
 
+- **The conversation folds, not just one turn.** A session with more than four turns now
+  keeps its newest three and puts everything older behind one card: `以上 12 轮已收拢 #1–#12`,
+  the question it starts with, and `展开全部`. The card is a card — surface, border, a stack
+  mark, its own node on the rail (`#1-12` instead of three dots, so a folded conversation is
+  never silently recounted) — because a bare line reads as the top of the page, and whoever
+  scrolled looking for turn 4 had no way to know it was one click away. Opening it holds the
+  view where the card is rather than snapping to the bottom, and closing goes back to the
+  newest turn. The old fold — the middle of one long run — stays, and is now drawn as the
+  same kind of card at a smaller scale.
+
+- **A turn that is starting says so.** The gap between a send and the first frame used to be
+  empty, which read as a conversation that had stopped. The list now hangs a dashed thread and
+  `#7 正在准备这一轮… 0.4s` under the last turn — as a row of its own, because there is no turn
+  block yet to carry the loader, and scrolled into view, because an indicator that appears
+  just below the fold is not an indicator. It is announced once (not once per tick), and it
+  disappears the moment the real turn arrives, so exactly one ring is ever on screen.
+
 - **A long turn folds its own middle.** A turn that thinks and runs bash for ten minutes
   painted a screen of cards for three lines of prose; the cards were the part you scrolled
   past. A run of more than seven working steps now collapses into one line that says what it
