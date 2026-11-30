@@ -8,6 +8,17 @@ All notable changes are listed here. The format follows
 
 ### Added
 
+- **A long turn folds its own middle.** A turn that thinks and runs bash for ten minutes
+  painted a screen of cards for three lines of prose; the cards were the part you scrolled
+  past. A run of more than seven working steps now collapses into one line that says what it
+  consisted of (`共 48 步 · 思考 24 · 执行 24`), with the newest five left in place, because
+  those are what the run is doing right now. Open the line and the whole run renders and stays
+  open: a reader who opened it is auditing. Failures are counted on that line instead of being
+  pulled back into view — you asked for fewer cards, not a shorter list of problems. Text,
+  errors, notices and compaction seams never fold: those are the results, and a result is
+  never in the way. Read-only calls keep their own grouper, which the cluster does not stack on
+  top of: eight reads are already one line.
+
 - Startup check (`server/preflight.ts`) that runs before the bridge listens: the Node version,
   the `pi` binary and its `--version`, the agent directory and its `sessions/`, the syntax of
   the five files pi reads at startup, the built UI, the free disk space (under 200 MB warns),

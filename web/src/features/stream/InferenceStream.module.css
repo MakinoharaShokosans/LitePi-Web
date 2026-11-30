@@ -469,6 +469,65 @@
   color: var(--ink-hint);
 }
 
+/* A cluster's children belong to the turn's flow, not to a box of their own: `contents`
+   keeps the turn's gap between them so a folded run still reads as one column. */
+.cluster {
+  display: contents;
+}
+
+/* The line that stands in for the folded work: a tick, a count, one way out. */
+.clusterToggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  color: var(--ink-hint);
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.02em;
+  text-align: left;
+  cursor: pointer;
+}
+
+.clusterTick {
+  align-self: stretch;
+  width: 1px;
+  min-height: 14px;
+  background: var(--line-mid);
+}
+
+.clusterText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The subject of the line: how much work this stands in for. */
+.clusterLead {
+  margin-right: var(--space-2);
+  color: var(--ink-secondary);
+}
+
+.clusterFailed {
+  margin-left: var(--space-2);
+  color: var(--state-danger);
+}
+
+.clusterMore {
+  flex-shrink: 0;
+  color: var(--ink-secondary);
+}
+
+.clusterToggle:hover .clusterMore,
+.clusterToggle:focus-visible .clusterMore {
+  color: var(--ink-primary);
+}
+
 /* A seam block has nothing else in it, so it takes no internal rhythm: the stream's gap is
    the space between the banner and the conversation it summarises. */
 .turnBlock[data-seam="true"] {
