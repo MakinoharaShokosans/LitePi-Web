@@ -6,10 +6,5 @@ export { EngineeringScrollbar } from "./EngineeringScrollbar.tsx";
 export { GlobalLeadTipsProvider, useLeadTip, useLeadTipHide } from "./GlobalLeadTips.tsx";
 export { SaveButton } from "./SaveButton.tsx";
 export { HingeDropdown, type HingeOption } from "./HingeDropdown.tsx";
-export {
-	SendStopMorphIcon,
-	SidebarMorphIcon,
-	SvgIcon,
-	type SvgIconName,
-	ThemeMorphIcon,
-} from "./SvgIcon.tsx";
+export { SendStopMorphIcon, SidebarMorphIcon, ThemeMorphIcon } from "./MorphIcons.tsx";
+export { SvgIcon, type SvgIconName } from "./SvgIcon.tsx";
