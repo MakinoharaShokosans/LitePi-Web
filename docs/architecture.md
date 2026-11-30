@@ -149,8 +149,10 @@ belongs in `wire.ts` (history) or `events.ts` (live), not in the component.
 - A subscription, a timer, a storage write: `web/src/state/effects.ts`.
 - Anything that renders: `web/src/features/<feature>/`. Never in `state/`.
 
-**The transport is interchangeable.** `web/src/api/client.ts` holds the HTTP/SSE client and an
-adaptive wrapper that probes the bridge on the first call. When no bridge answers, it loads the
+**The transport is interchangeable.** `web/src/api/client.ts` names the client's surface and
+builds the singleton; `api/bridge.ts` is the HTTP/SSE core, `api/bridge-requests.ts` declares the
+40 request methods once as an interface and builds them from the core, and
+`api/adaptive-client.ts` is the wrapper that probes the bridge on the first call. When no bridge answers, it loads the
 demo transport (`web/src/api/mock-transport.ts`) **on demand**, as a separate chunk: a tab that
 reaches a real bridge must not download a scripted session. Once a tab has talked to a real
 bridge it never falls back to the demo, because a transcript that mixes real turns with

@@ -270,9 +270,10 @@ All notable changes are listed here. The format follows
   `server/routes.ts` (1100) is a 62-line barrel over `server/api/<domain>.ts`;
   `ProvidersPanel.tsx` (1325) is a shell and three siblings over `providers/draft.ts`;
   `server/preflight.ts`, `server/providers.ts`, `server/sessions.ts`, `server/api/session.ts`,
-  `InferenceStream.tsx`, `EngineeringComposer.tsx` and `WorkspaceSidebar.tsx` each became a
-  shell plus modules that answer one question. The ratchet now lists seven entries, four of
-  them stylesheets.
+  `InferenceStream.tsx`, `EngineeringComposer.tsx`, `WorkspaceSidebar.tsx` and `client.ts`
+  each became a shell plus modules that answer one question, and the four stylesheets over 700
+  lines were split by the surface they style. The ratchet list is now **empty**: no file in
+  `server/`, `shared/` or `web/src/` is over 500 lines, and the check refuses the next one.
 - **The demo transport is no longer on the critical path.** It was imported at module scope,
   so every tab downloaded 1003 lines of scripted session before knowing whether a bridge
   would answer. It is now a factory resolved with `await import()` inside the fallback
@@ -283,6 +284,12 @@ All notable changes are listed here. The format follows
   settings,workspace}.ts`, and `web/src/api/types.ts` lists the wire types it re-exports
   instead of re-exporting everything with `export *`. There is no `export *` left in the
   repository, and `test/shared-types-barrel.test.ts` holds the barrel to the module name set.
+- **A stylesheet class has to exist.** `test/css-classes.test.ts` reads all 54 modules and the
+  847 `styles.*` references into them, and fails when a component asks for a class its module
+  does not define — a CSS module's class strings are not type-checked, so a rule that moved one
+  file over renders as `className={undefined}` with no error and no border. The other direction
+  fails too, against a ratchet list, and that list went from 20 rules to 12: the eight it
+  exposed were dead.
 - **Colour literals and inline styles are gone from the design system.** Fifteen hex and
   `rgba()` values in the primitives, the inspector, settings, sidebar and telemetry modules
   became nine role-named tokens in `web/src/tokens/tokens.css`, each declared with exactly
