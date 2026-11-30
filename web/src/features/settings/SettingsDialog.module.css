@@ -13,7 +13,7 @@
   flex: 0 0 192px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   padding: 20px 14px;
   border-right: 1px solid var(--line-hairline);
   background: transparent;
@@ -101,7 +101,7 @@
   flex: 0 0 auto;
   width: 100%;
   max-width: 820px;
-  margin-bottom: 20px;
+  margin-bottom: var(--space-5);
 }
 
 .paneHeaderTop {
@@ -109,7 +109,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
 }
 
 .paneTitle {
@@ -197,14 +197,14 @@
 .tabBody {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-5);
   padding-bottom: 44px;
 }
 
 .group {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .groupTitle {
@@ -222,7 +222,7 @@
   border: 1px solid var(--line-hairline);
   border-radius: 12px;
   padding: 2px 18px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+  box-shadow: var(--shadow-card);
 }
 
 .row {
@@ -312,7 +312,7 @@
   height: 14px;
   border-radius: 999px;
   background: var(--ink-faint);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow-switch-knob);
   transition:
     transform var(--duration-fast) var(--ease-mechanical),
     width var(--duration-fast) var(--ease-mechanical),
@@ -516,7 +516,7 @@
 .themeGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--space-3);
   padding: 14px 0;
 }
 
@@ -556,17 +556,19 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  border: 1px solid rgba(128, 128, 128, 0.16);
+  border: 1px solid var(--swatch-frame);
 }
 
+/* A swatch shows the theme it names, not the theme that is on: neither tone follows the
+   active palette. */
 .themePreview[data-tone="light"] {
-  background: #fbfbfb;
-  color: #141416;
+  background: var(--swatch-light-surface);
+  color: var(--swatch-light-ink);
 }
 
 .themePreview[data-tone="dark"] {
-  background: #0b0b0c;
-  color: #f5f5f5;
+  background: var(--swatch-dark-surface);
+  color: var(--swatch-dark-ink);
 }
 
 .themePreviewBar {
@@ -588,6 +590,26 @@
   border-radius: 999px;
   background: currentColor;
   opacity: 0.14;
+}
+
+/* The lengths of the schematic lines are the drawing, so each has its own class instead of
+   a width in the markup: one in the bar, two stacked in the body. */
+.themePreviewBarLine {
+  width: 42%;
+}
+
+.themePreviewBody {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.themePreviewBodyLineWide {
+  width: 78%;
+}
+
+.themePreviewBodyLineNarrow {
+  width: 52%;
 }
 
 .themeCardMeta {
@@ -687,7 +709,7 @@
     flex: 0 0 auto;
     flex-direction: row;
     flex-wrap: wrap;
-    gap: 4px;
+    gap: var(--space-1);
     padding: 10px 12px;
     border-right: none;
     border-bottom: 1px solid var(--line-hairline);

@@ -63,11 +63,11 @@ export function AppearanceSection() {
 									<div className={styles.themePreviewBar}>
 										<span className={styles.themePreviewDot} />
 										<span className={styles.themePreviewDot} />
-										<span className={styles.themePreviewLine} style={{ width: "42%" }} />
+										<span className={`${styles.themePreviewLine} ${styles.themePreviewBarLine}`} />
 									</div>
-									<div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
-										<span className={styles.themePreviewLine} style={{ width: "78%" }} />
-										<span className={styles.themePreviewLine} style={{ width: "52%" }} />
+									<div className={styles.themePreviewBody}>
+										<span className={`${styles.themePreviewLine} ${styles.themePreviewBodyLineWide}`} />
+										<span className={`${styles.themePreviewLine} ${styles.themePreviewBodyLineNarrow}`} />
 									</div>
 								</div>
 								<div className={styles.themeCardMeta}>

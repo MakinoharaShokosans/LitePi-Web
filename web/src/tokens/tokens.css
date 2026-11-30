@@ -36,6 +36,10 @@
   --line-mid: #d4d4d8;
   --line-strong: #27272a;
 
+  /* A cut-off list is marked by a fade: the mask's opaque end is alpha only, so it is the
+     same value in both themes. */
+  --mask-opaque: #000;
+
   /* Subtle atmospheric textures (unused on paper canvas) */
   --hatch-sparse: repeating-linear-gradient(
     -45deg,
@@ -56,6 +60,13 @@
   /* A dialog is 1040px of paper lifted over paper: 1px border plus a 9% shadow is not
      enough separation at that size. */
   --shadow-dialog: 0 26px 64px rgba(20, 20, 22, 0.17), 0 6px 18px rgba(20, 20, 22, 0.09);
+  /* One card's lift off the sheet: the shadow every list, table and group card in the
+     settings and inspector panes wears. */
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.02);
+  /* The knob inside a pill switch sits on the track, not on the page. */
+  --shadow-switch-knob: 0 1px 2px rgba(0, 0, 0, 0.12);
+  /* A row menu dropped from an icon: open below its anchor, so it carries its own floor. */
+  --shadow-menu: 0 8px 24px rgba(0, 0, 0, 0.12);
 
   /* Line Widths & Micro-Radii */
   --stroke-thin: 1px;
@@ -117,6 +128,15 @@
   --blur-md: blur(18px) saturate(160%);
   --blur-lg: blur(24px) saturate(170%);
   --shadow-float: 0 12px 36px rgba(20, 20, 22, 0.08), 0 2px 8px rgba(20, 20, 22, 0.04);
+
+  /* The appearance tab draws two swatches, one per theme: they are pictures of the other
+     theme, so these five are the one group that must not follow the active theme. They are
+     declared here and never overridden in [data-theme="dark"]. */
+  --swatch-light-surface: #fbfbfb;
+  --swatch-light-ink: #141416;
+  --swatch-dark-surface: #0b0b0c;
+  --swatch-dark-ink: #f5f5f5;
+  --swatch-frame: rgba(128, 128, 128, 0.16);
 }
 
 [data-theme="dark"] {

@@ -19,7 +19,7 @@
   flex-direction: column;
   gap: 3px;
   margin: 0;
-  padding-left: 16px;
+  padding-left: var(--space-4);
   font-family: var(--font-mono);
   font-size: var(--fs-label);
 }
