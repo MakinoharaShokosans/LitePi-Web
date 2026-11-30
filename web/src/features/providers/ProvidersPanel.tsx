@@ -7,15 +7,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import type {
-	CredentialSource,
-	ModelCostInput,
-	ModelOverrideInput,
-	ProviderInput,
-	ProviderProbe,
-	ProviderSnapshot,
-	ProviderView,
-} from "../../api/types.ts";
+import type { CredentialSource, ProviderProbe, ProviderSnapshot, ProviderView } from "../../api/types.ts";
 import {
 	BlueprintConfirmModal,
 	BlueprintModal,
@@ -25,83 +17,22 @@ import {
 	useLeadTip,
 } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
+import {
+	API_PRESETS,
+	COST_FIELDS,
+	EMPTY_COST,
+	EMPTY_DRAFT,
+	EMPTY_MODEL,
+	EMPTY_OVERRIDE,
+	draftFrom,
+	problemsOf,
+	toInput,
+	type CostDraft,
+	type Draft,
+	type ModelDraft,
+	type OverrideDraft,
+} from "./draft.ts";
 import styles from "./ProvidersPanel.module.css";
-
-const API_PRESETS = [
-	"openai-completions",
-	"openai-responses",
-	"anthropic-messages",
-	"google-generative-ai",
-	"azure-openai-responses",
-	"mistral-conversations",
-];
-
-/** The four prices the panel edits, in USD per million tokens; a blank box unset one. */
-type CostKey = "input" | "output" | "cacheRead" | "cacheWrite";
-
-const COST_FIELDS: { key: CostKey; label: string }[] = [
-	{ key: "input", label: "输入" },
-	{ key: "output", label: "输出" },
-	{ key: "cacheRead", label: "缓存读" },
-	{ key: "cacheWrite", label: "缓存写" },
-];
-
-type CostDraft = Record<CostKey, string>;
-
-const EMPTY_COST: CostDraft = { input: "", output: "", cacheRead: "", cacheWrite: "" };
-
-interface HeaderDraft {
-	name: string;
-	/** Empty keeps the stored value: a header value may hold a key and never comes back. */
-	value: string;
-}
-
-interface ModelDraft {
-	id: string;
-	name: string;
-	contextWindow: string;
-	reasoning: boolean;
-	image: boolean;
-	cost: CostDraft;
-	/** JSON as typed; empty keeps whatever the file already holds. */
-	samplingParams: string;
-}
-
-interface OverrideDraft {
-	id: string;
-	/** True when the file already has it, so the id is its key and cannot be renamed. */
-	existing: boolean;
-	/** Dotted names the file already sets, shown because their values stay on disk. */
-	fields: string[];
-	name: string;
-	/** "" keeps the file's value; the other two write a boolean. */
-	reasoning: "" | "true" | "false";
-	contextWindow: string;
-	maxTokens: string;
-	cost: CostDraft;
-	samplingParams: string;
-	thinkingLevelMap: string;
-}
-
-interface Draft {
-	id: string;
-	name: string;
-	baseUrl: string;
-	api: string;
-	apiKey: string;
-	/** True once the user typed a key; otherwise the stored key is kept. */
-	apiKeyTouched: boolean;
-	headers: HeaderDraft[];
-	/** compat as typed JSON; empty means the file keeps what it has. */
-	compat: string;
-	authHeader: boolean;
-	/** "" is no account flow; the file's own value is never reported, so it is only added. */
-	oauth: "" | "radius";
-	models: ModelDraft[];
-	modelOverrides: OverrideDraft[];
-	/** True when an entry with this id already exists in `models.json`. */
-	existing: boolean;
-}
 
 type Probe = { kind: "idle" } | { kind: "busy" } | { kind: "done"; result: ProviderProbe };
 
@@ -121,262 +52,6 @@ function probeResult(result: ProviderProbe): { level: "reachable" | "empty" | "u
 	if (!result.ok) return { level: "unreachable", headline: "不可达" };
 	if (counted?.[1] === undefined) return { level: "empty", headline: "端点可达，但没有模型列表" };
 	return { level: "reachable", headline: `端点可达 · 列出 ${counted[1]} 个模型` };
-}
-
-interface Problems {
-	id?: string;
-	baseUrl?: string;
-	api?: string;
-	models?: string;
-	headers?: string;
-	modelCost?: string;
-	overrideCost?: string;
-	overrides?: string;
-	/** Parse errors of the JSON boxes, keyed by the box they belong to. */
-	json?: Record<string, string>;
-}
-
-/** Same rule the bridge enforces, so a bad id is caught before the request. */
-const PROVIDER_ID = /^[a-z0-9][a-z0-9._-]*$/i;
-
-/** Same rule the bridge enforces, so a bad header name is caught before the request. */
-const HEADER_NAME = /^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/;
-
-const PRICE_ERROR = "价格要填非负数字（$ / 百万 tokens）";
-
-const EMPTY_MODEL: ModelDraft = {
-	id: "",
-	name: "",
-	contextWindow: "",
-	reasoning: false,
-	image: false,
-	cost: { ...EMPTY_COST },
-	samplingParams: "",
-};
-
-const EMPTY_OVERRIDE: OverrideDraft = {
-	id: "",
-	existing: false,
-	fields: [],
-	name: "",
-	reasoning: "",
-	contextWindow: "",
-	maxTokens: "",
-	cost: { ...EMPTY_COST },
-	samplingParams: "",
-	thinkingLevelMap: "",
-};
-
-const EMPTY_DRAFT: Draft = {
-	id: "",
-	name: "",
-	baseUrl: "",
-	api: "openai-completions",
-	apiKey: "",
-	apiKeyTouched: false,
-	headers: [],
-	compat: "",
-	authHeader: false,
-	oauth: "",
-	models: [{ ...EMPTY_MODEL, contextWindow: "128000" }],
-	modelOverrides: [],
-	existing: false,
-};
-
-function costDraft(cost?: ModelCostInput): CostDraft {
-	const draft = { ...EMPTY_COST };
-	for (const { key } of COST_FIELDS) {
-		const amount = cost?.[key];
-		if (amount !== undefined) draft[key] = String(amount);
-	}
-	return draft;
-}
-
-function draftFrom(provider: ProviderView): Draft {
-	return {
-		id: provider.id,
-		name: provider.name ?? "",
-		baseUrl: provider.baseUrl ?? "",
-		api: provider.api ?? "openai-completions",
-		apiKey: "",
-		apiKeyTouched: false,
-		// Names only: a stored value is never shown, so a blank box means "keep it".
-		headers: (provider.headers ?? []).map((name) => ({ name, value: "" })),
-		compat: "",
-		authHeader: provider.authHeader === true,
-		oauth: "",
-		models:
-			provider.models.length > 0
-				? provider.models.map((model) => ({
-						id: model.id,
-						name: model.name ?? "",
-						contextWindow: model.contextWindow === undefined ? "" : String(model.contextWindow),
-						reasoning: model.reasoning === true,
-						image: model.image === true,
-						cost: costDraft(model.cost),
-						samplingParams: "",
-					}))
-				: [{ ...EMPTY_MODEL, contextWindow: "128000", cost: { ...EMPTY_COST } }],
-		modelOverrides: (provider.modelOverrides ?? []).map((entry) => ({
-			...EMPTY_OVERRIDE,
-			cost: { ...EMPTY_COST },
-			id: entry.id,
-			existing: true,
-			fields: entry.fields,
-		})),
-		existing: true,
-	};
-}
-
-type ParsedObject = { ok: true; value?: Record<string, unknown> } | { ok: false; message: string };
-
-/** A JSON box: empty means "not set", so the field is not sent and the file keeps its value. */
-function parseObjectText(text: string): ParsedObject {
-	if (text.trim().length === 0) return { ok: true };
-	let parsed: unknown;
-	try {
-		parsed = JSON.parse(text);
-	} catch (cause) {
-		return { ok: false, message: messageOf(cause) };
-	}
-	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-		return { ok: false, message: "需要一个 JSON 对象" };
-	}
-	return { ok: true, value: parsed as Record<string, unknown> };
-}
-
-/** A price box: `undefined` is unset, `null` is not a number; the bridge decides the rest. */
-function amountOf(text: string): number | undefined | null {
-	if (text.trim().length === 0) return undefined;
-	const amount = Number(text);
-	return Number.isFinite(amount) && amount >= 0 ? amount : null;
-}
-
-/** The prices the draft names; a blank box is left out of the request, which unset it. */
-function costOf(cost: CostDraft): ModelCostInput {
-	const amounts: ModelCostInput = {};
-	for (const { key } of COST_FIELDS) {
-		const amount = amountOf(cost[key]);
-		if (typeof amount === "number") amounts[key] = amount;
-	}
-	return amounts;
-}
-
-function badPrice(cost: CostDraft): boolean {
-	return COST_FIELDS.some(({ key }) => amountOf(cost[key]) === null);
-}
-
-function toInput(draft: Draft): ProviderInput {
-	const compat = parseObjectText(draft.compat);
-	const headers: Record<string, string> = {};
-	for (const header of draft.headers) {
-		const name = header.name.trim();
-		// A blank value keeps the stored one, which the browser was never shown.
-		if (name.length > 0) headers[name] = header.value;
-	}
-	return {
-		id: draft.id.trim(),
-		...(draft.name.trim().length > 0 ? { name: draft.name.trim() } : {}),
-		baseUrl: draft.baseUrl.trim(),
-		api: draft.api.trim(),
-		...(draft.apiKeyTouched ? { apiKey: draft.apiKey.trim() } : {}),
-		headers,
-		...(compat.ok && compat.value !== undefined ? { compat: compat.value } : {}),
-		...(draft.authHeader ? { authHeader: true } : {}),
-		...(draft.oauth === "radius" ? { oauth: "radius" as const } : {}),
-		models: draft.models
-			.filter((model) => model.id.trim().length > 0)
-			.map((model) => {
-				const contextWindow = Number.parseInt(model.contextWindow, 10);
-				const samplingParams = parseObjectText(model.samplingParams);
-				return {
-					id: model.id.trim(),
-					...(model.name.trim().length > 0 ? { name: model.name.trim() } : {}),
-					...(Number.isFinite(contextWindow) && contextWindow > 0 ? { contextWindow } : {}),
-					...(model.reasoning ? { reasoning: true } : {}),
-					...(model.image ? { image: true } : {}),
-					cost: costOf(model.cost),
-					...(samplingParams.ok && samplingParams.value !== undefined
-						? { samplingParams: samplingParams.value }
-						: {}),
-				};
-			}),
-		modelOverrides: draft.modelOverrides.flatMap((override) => {
-			const input = overrideOf(override);
-			return input === undefined ? [] : [input];
-		}),
-	};
-}
-
-/** One override row as a request; a row with no id yet is just a row being typed. */
-function overrideOf(override: OverrideDraft): ModelOverrideInput | undefined {
-	const id = override.id.trim();
-	if (id.length === 0) return undefined;
-	const name = override.name.trim();
-	const contextWindow = Number.parseInt(override.contextWindow, 10);
-	const maxTokens = Number.parseInt(override.maxTokens, 10);
-	const cost = costOf(override.cost);
-	const samplingParams = parseObjectText(override.samplingParams);
-	const thinkingLevelMap = parseObjectText(override.thinkingLevelMap);
-	return {
-		id,
-		...(name.length > 0 ? { name } : {}),
-		...(override.reasoning === "" ? {} : { reasoning: override.reasoning === "true" }),
-		...(Number.isFinite(contextWindow) && contextWindow > 0 ? { contextWindow } : {}),
-		...(Number.isFinite(maxTokens) && maxTokens > 0 ? { maxTokens } : {}),
-		...(Object.keys(cost).length > 0 ? { cost } : {}),
-		...(samplingParams.ok && samplingParams.value !== undefined
-			? { samplingParams: samplingParams.value }
-			: {}),
-		...(thinkingLevelMap.ok && thinkingLevelMap.value !== undefined
-			? { thinkingLevelMap: thinkingLevelMap.value as Record<string, string | null> }
-			: {}),
-	};
-}
-
-/** What blocks a save; empty means the draft can be sent. */
-function problemsOf(draft: Draft): Problems {
-	const problems: Problems = {};
-	const id = draft.id.trim();
-	if (id.length === 0) problems.id = "必填";
-	// The bridge keys `providers` by this id, so it has to survive as one path-free word.
-	else if (!PROVIDER_ID.test(id)) problems.id = "只能用字母、数字和 . _ -";
-
-	const baseUrl = draft.baseUrl.trim();
-	if (baseUrl.length === 0) problems.baseUrl = "必填";
-	else if (!/^https?:\/\//i.test(baseUrl)) problems.baseUrl = "需要以 http:// 或 https:// 开头";
-	if (draft.api.trim().length === 0) problems.api = "必填";
-
-	const ids = draft.models.map((model) => model.id.trim()).filter((modelId) => modelId.length > 0);
-	if (ids.length === 0) problems.models = "至少填一个模型 id";
-	else if (new Set(ids).size !== ids.length) problems.models = "有重复的模型 id";
-	if (draft.models.some((model) => badPrice(model.cost))) problems.modelCost = PRICE_ERROR;
-
-	const names = draft.headers.map((header) => header.name.trim()).filter((name) => name.length > 0);
-	const unusable = names.find((name) => !HEADER_NAME.test(name));
-	if (unusable !== undefined) problems.headers = `「${unusable}」不是合法的请求头名称`;
-	else if (new Set(names).size !== names.length) problems.headers = "有重复的请求头名称";
-
-	const overrideIds = draft.modelOverrides.map((override) => override.id.trim()).filter((name) => name.length > 0);
-	if (new Set(overrideIds).size !== overrideIds.length) problems.overrides = "有重复的模型 id";
-	if (draft.modelOverrides.some((override) => badPrice(override.cost))) problems.overrideCost = PRICE_ERROR;
-
-	// A textarea that does not parse cannot be sent: the bridge would refuse the whole save.
-	const json: Record<string, string> = {};
-	const compat = parseObjectText(draft.compat);
-	if (!compat.ok) json.compat = compat.message;
-	draft.models.forEach((model, index) => {
-		const parsed = parseObjectText(model.samplingParams);
-		if (!parsed.ok) json[`model.${index}.samplingParams`] = parsed.message;
-	});
-	draft.modelOverrides.forEach((override, index) => {
-		for (const key of ["samplingParams", "thinkingLevelMap"] as const) {
-			const parsed = parseObjectText(override[key]);
-			if (!parsed.ok) json[`override.${index}.${key}`] = parsed.message;
-		}
-	});
-	if (Object.keys(json).length > 0) problems.json = json;
-	return problems;
 }
 
 /** The model names, how many there are, and the largest context window pi would use. */
