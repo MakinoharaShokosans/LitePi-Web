@@ -211,35 +211,6 @@
   color: var(--ink-hint);
 }
 
-.empty {
-  margin: var(--space-6) 0;
-  text-align: center;
-  font-size: var(--fs-label);
-  color: var(--ink-hint);
-}
-
-.pathLine {
-  margin: 0 0 4px;
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  color: var(--ink-hint);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.problemList {
-  margin: 0;
-  padding: 10px 12px 10px 26px;
-  border: 1px solid var(--line-hairline);
-  border-left: 2px solid var(--state-warn);
-  border-radius: 8px;
-  background: var(--bg-panel);
-  color: var(--ink-secondary);
-  font-size: var(--fs-label);
-  line-height: 1.5;
-}
-
 .errorText {
   margin: 0;
   font-size: var(--fs-label);

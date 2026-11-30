@@ -56,10 +56,6 @@
   text-underline-offset: 2px;
 }
 
-.more {
-  flex-shrink: 0;
-}
-
 .fileAction {
   flex-shrink: 0;
   padding: 0;

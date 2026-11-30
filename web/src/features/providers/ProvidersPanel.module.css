@@ -58,24 +58,6 @@
   cursor: pointer;
 }
 
-.noticeAction {
-  flex-shrink: 0;
-  height: 22px;
-  padding: 0 8px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-micro);
-  background: transparent;
-  color: var(--ink-primary);
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  cursor: pointer;
-}
-
-.noticeAction:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
 .section {
   display: flex;
   flex-direction: column;

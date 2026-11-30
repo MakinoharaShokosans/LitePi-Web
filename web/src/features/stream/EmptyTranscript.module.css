@@ -39,15 +39,6 @@
   white-space: nowrap;
 }
 
-.headMeta {
-  font-family: var(--font-mono);
-  font-size: var(--fs-label);
-  color: var(--ink-hint);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .lead {
   margin: 0;
   font-size: var(--fs-body);
@@ -65,8 +56,7 @@
 }
 
 .primary,
-.secondary,
-.ghost {
+.secondary {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -100,16 +90,6 @@
   color: var(--ink-primary);
 }
 
-.ghost {
-  border-color: transparent;
-  color: var(--ink-muted);
-}
-
-.ghost:hover {
-  background: var(--bg-recessed);
-  color: var(--ink-primary);
-}
-
 /* The one line that explains why nothing is running: quiet, but not hidden. */
 .status {
   font-family: var(--font-mono);
@@ -128,8 +108,7 @@
 
 @media (hover: none) {
   .primary,
-  .secondary,
-  .ghost {
+  .secondary {
     height: 34px;
     padding: 0 12px;
   }
