@@ -213,7 +213,7 @@ file both halves import, so the browser cannot disagree with the bridge.
 ### Layout
 
 ```text
-shared/types.ts        wire contract shared by the bridge and the browser
+shared/types.ts        the contract, naming the modules under shared/types/
 server/                config, workspace pool, pi child process, provider and key files,
                        file listing, session listing, routes, http
 web/src/api/           browser client, demo transport, view types
@@ -222,6 +222,11 @@ web/src/primitives/    design-system pieces (modals, dropdowns, tip layer)
 web/src/features/      sidebar, telemetry bar, stream, composer, drawer, extension prompts
 web/src/tokens/        design tokens and global resets
 ```
+
+`docs/architecture.md` is the longer version: the three layers and the one-way rule between
+them, the boundary check that enforces it, where a new endpoint, event, settings pane or
+provider field belongs, and the invariants worth breaking a build over. The decisions that
+look arbitrary without their reason are in `docs/adr/`.
 
 ## Notes
 

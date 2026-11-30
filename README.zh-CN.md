@@ -187,15 +187,19 @@ JSON。请求指明工作区（GET 用 `?cwd=`，POST 用体内的 `cwd`）和�
 ### 代码结构
 
 ```text
-shared/types.ts        wire contract shared by the bridge and the browser
-server/                config, workspace pool, pi child process, provider and key files,
-                       file listing, session listing, routes, http
-web/src/api/           browser client, demo transport, view types
-web/src/state/         reducer that turns pi events into turns and timeline entries
-web/src/primitives/    design-system pieces (modals, dropdowns, tip layer)
-web/src/features/      sidebar, telemetry bar, stream, composer, drawer, extension prompts
-web/src/tokens/        design tokens and global resets
+shared/types.ts        契约：按主题命名的 shared/types/ 各模块
+server/                config、workspace pool、pi 子进程、供应商与密钥文件、
+                       文件列表、会话列表、路由、http
+web/src/api/           浏览器客户端、演示传输层、视图类型
+web/src/state/         把 pi 事件变成 turn 与 timeline 条目的 reducer
+web/src/primitives/    设计系统零件（模态、下拉、提示层）
+web/src/features/      侧栏、遥测条、转录流、输入区、抽屉、扩展提示
+web/src/tokens/        设计 token 与全局重置
 ```
+
+更长的版本在 `docs/architecture.md`：三层结构与单向依赖、把规则变成检查的边界脚本、新增端点/
+事件/设置面板/供应商字段该改哪里，以及值得为它挂掉构建的不变式。看着没有理由的决定，理由在
+`docs/adr/`。
 
 ## 说明
 

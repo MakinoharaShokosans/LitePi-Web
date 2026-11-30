@@ -31,7 +31,7 @@ server/      web/src/   the bridge and the console; neither knows the other
 
 All of this is enforced, not documented etiquette: `node scripts/check-boundaries.mjs` walks
 every `.ts`/`.tsx` file under `server`, `shared` and `web/src`, resolves each relative import
-and fails the build on a violation. `npm run check` runs it together with `tsc --noEmit` and
+and fails the build on a violation. `pnpm run check` runs it together with `tsc --noEmit` and
 the provider-catalog freshness check. A rule that is not in that script is only a habit.
 
 The same script carries the file-size ratchet: a module past **500 lines** is refused, past
@@ -227,7 +227,7 @@ write-only, and an empty box means "keep what is stored".
 
 ## Testing map
 
-The suite is the reason a change this size is safe to make: `npm test` (vitest, Node for the
+The suite is the reason a change this size is safe to make: `pnpm test` (vitest, Node for the
 bridge and jsdom for the pieces that need a DOM). A behaviour change without a test that fails
 before it is a bug waiting to come back, so the map below is also the answer to "where does my
 test go". Which file holds which invariant:
