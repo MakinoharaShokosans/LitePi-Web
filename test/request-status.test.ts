@@ -112,12 +112,14 @@ describe("session lifecycle boundaries", () => {
 			compactions: [],
 			hasMore: false,
 			oldestOffset: 0,
+			turnOffset: 0,
 		});
 		expect(await api.messagePage(UNREACHED, { cwd: "/w", session: "/w/ghost.jsonl", body: {} })).toEqual({
 			messages: [],
 			compactions: [],
 			hasMore: false,
 			oldestOffset: 0,
+			turnOffset: 0,
 		});
 	});
 });

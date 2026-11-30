@@ -217,6 +217,8 @@ export interface ConsoleState {
 	/** Older turns exist behind the ones painted (see `loadOlder`). */
 	hasMore: boolean;
 	oldestOffset: number;
+	/** User messages the session holds before the painted page, so `#N` is absolute. */
+	turnOffset: number;
 	loadingOlder: boolean;
 	/** The session runs on config older than the files on disk. */
 	configStale: boolean;
@@ -294,7 +296,14 @@ type Action =
 	| { type: "queue_remove"; id: string }
 	| { type: "queue_update"; id: string; text: string }
 	| { type: "queue_clear" }
-	| { type: "prepend_older"; messages: PiMessage[]; compactions: CompactionRecord[]; hasMore: boolean; oldestOffset: number }
+	| {
+			type: "prepend_older";
+			messages: PiMessage[];
+			compactions: CompactionRecord[];
+			hasMore: boolean;
+			oldestOffset: number;
+			turnOffset: number;
+	  }
 	| { type: "apply_event"; event: PiEvent }
 	/** One frame worth of events, folded in order; the transport queues them. */
 	| { type: "apply_events"; events: PiEvent[] };
@@ -332,6 +341,7 @@ export const initialState: ConsoleState = {
 	process: "stopped",
 	hasMore: false,
 	oldestOffset: 0,
+	turnOffset: 0,
 	loadingOlder: false,
 	configStale: false,
 	localQueue: [],
@@ -355,6 +365,11 @@ function newTurn(index: number, userPrompt: string): Turn {
 		elapsedMs: 0,
 		startedAt: Date.now(),
 	};
+}
+
+/** The next turn's number: absolute, so a page painted mid-conversation still says `#27`. */
+function nextTurnIndex(state: ConsoleState): number {
+	return (state.turns.at(-1)?.index ?? state.turnOffset) + 1;
 }
 
 function withActiveTurn(state: ConsoleState, update: (turn: Turn) => Turn): ConsoleState {
@@ -539,7 +554,7 @@ function failSend(state: ConsoleState, text: string, reason: string): ConsoleSta
 	const card: TimelineEntry = { id: `send_error_${Date.now()}`, kind: "error", error: sendFailureCard(reason) };
 	const active = state.turns.find((turn) => turn.id === state.activeTurnId && turn.status === "streaming");
 	if (active === undefined) {
-		const turn: Turn = { ...newTurn(state.turns.length + 1, text), status: "error", entries: [card] };
+		const turn: Turn = { ...newTurn(nextTurnIndex(state), text), status: "error", entries: [card] };
 		return {
 			...state,
 			turns: [...state.turns, turn],
@@ -661,12 +676,12 @@ function applyEvent(state: ConsoleState, event: PiEvent): ConsoleState {
 					return { ...state, pendingEchoTurnId: null, running: true };
 				}
 				const text = textFromContent(message.content);
-				const turn = newTurn(state.turns.length + 1, text);
+				const turn = newTurn(nextTurnIndex(state), text);
 				return { ...state, turns: [...state.turns, turn], activeTurnId: turn.id, running: true };
 			}
 			if (message.role === "assistant") {
 				if (state.activeTurnId === null) {
-					const turn = newTurn(state.turns.length + 1, "");
+					const turn = newTurn(nextTurnIndex(state), "");
 					return { ...state, turns: [...state.turns, turn], activeTurnId: turn.id };
 				}
 				return withActiveTurn(state, (turn) => finalizeStreaming(turn));
@@ -847,7 +862,7 @@ function hydrate(state: ConsoleState, payload: BootstrapPayload): ConsoleState {
 		commands: payload.commands,
 		// A workspace with no session has no run behind it: the empty state is null, not an invention.
 		stats: payload.state === null ? null : payload.stats,
-		turns: turnsFromMessages(payload.messages, payload.compactions),
+		turns: turnsFromMessages(payload.messages, payload.compactions, payload.turnOffset ?? 0),
 		activeTurnId: null,
 		pendingEchoTurnId: null,
 		running: payload.state?.isStreaming ?? false,
@@ -855,6 +870,7 @@ function hydrate(state: ConsoleState, payload: BootstrapPayload): ConsoleState {
 		process: payload.process ?? "stopped",
 		hasMore: payload.hasMore ?? false,
 		oldestOffset: payload.oldestOffset ?? 0,
+		turnOffset: payload.turnOffset ?? 0,
 		loadingOlder: false,
 		localQueue: sameSession ? state.localQueue : readLocalQueue(sessionFile),
 		// A session that was already busy when this tab arrived — a reload, a second tab, a turn
@@ -914,7 +930,7 @@ export function consoleReducer(state: ConsoleState, action: Action): ConsoleStat
 				sessions: mergeLiveFlags(state.sessions, action.workspaces),
 			};
 		case "begin_command_turn": {
-			const turn = newTurn(state.turns.length + 1, action.prompt);
+			const turn = newTurn(nextTurnIndex(state), action.prompt);
 			return {
 				...state,
 				turns: [...state.turns, turn],
@@ -1016,14 +1032,14 @@ export function consoleReducer(state: ConsoleState, action: Action): ConsoleStat
 			return { ...state, localQueue: [] };
 		case "prepend_older": {
 			// Ids from the older page would collide with the painted ones, so they are rebased.
-			const older = turnsFromMessages(action.messages, action.compactions).map((turn, index) => ({
-				...turn,
-				id: `turn_${action.oldestOffset}_${index + 1}`,
-			}));
-			const merged = [...older, ...state.turns].map((turn, index) => ({ ...turn, index: index + 1 }));
+			// Indices are not: each turn carries the number its own page gave it, which counts
+			// from the start of the conversation.
+			const older = turnsFromMessages(action.messages, action.compactions, action.turnOffset).map(
+				(turn, index) => ({ ...turn, id: `turn_${action.oldestOffset}_${index + 1}` }),
+			);
 			return {
 				...state,
-				turns: merged,
+				turns: [...older, ...state.turns],
 				hasMore: action.hasMore,
 				oldestOffset: action.oldestOffset,
 				loadingOlder: false,
@@ -1952,6 +1968,7 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
 					compactions: page.compactions,
 					hasMore: page.hasMore,
 					oldestOffset: page.oldestOffset,
+					turnOffset: page.turnOffset,
 				});
 			},
 

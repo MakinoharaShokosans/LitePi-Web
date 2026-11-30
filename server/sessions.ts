@@ -349,6 +349,9 @@ function compactionRecordOf(seam: TranscriptCompaction): CompactionRecord {
  * Offsets are indices into the file's message entries, so a page fetched with
  * `before: oldestOffset` continues exactly where the painted one began.
  *
+ * `turnOffset` says how many user messages came before the page, so the console can number a
+ * turn `#26` rather than `#1` just because the page starts there.
+ *
  * A compaction belongs to the page that holds the message following it, and to that page
  * only: `boundary` is that message's index, so the seam rides along when
  * `start <= boundary < end`, plus the tail fold at `boundary === total`. The rule used to
@@ -360,6 +363,8 @@ export function transcriptPage(transcript: SessionTranscript, end: number, limit
 	const total = transcript.messages.length;
 	const clampedEnd = Math.min(Math.max(Math.trunc(end), 0), total);
 	const start = Math.max(0, clampedEnd - Math.max(1, Math.trunc(limit)));
+	// A turn number counts user messages, so the page needs the count it did not paint.
+	const turnOffset = transcript.messages.slice(0, start).filter((message) => message.role === "user").length;
 	const compactions = transcript.compactions
 		// `boundary === start` is the fold immediately above this page's first message, so it
 		// rides along; `boundary === total` is the fold that swallowed the tail, and it can
@@ -375,6 +380,7 @@ export function transcriptPage(transcript: SessionTranscript, end: number, limit
 		compactions,
 		hasMore: start > 0,
 		oldestOffset: start,
+		turnOffset,
 	};
 }
 

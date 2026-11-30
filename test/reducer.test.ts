@@ -114,6 +114,45 @@ describe("hydrate", () => {
 	});
 });
 
+describe("turn numbers", () => {
+	const userMessage = (text: string, timestamp: number) => ({
+		role: "user" as const,
+		content: [{ type: "text" as const, text }],
+		timestamp,
+	});
+
+	it("counts from the start of the conversation, not from the painted page", () => {
+		// A page cut from the middle of a long session: its first turn is the 27th.
+		const state = consoleReducer(initialState, {
+			type: "hydrate",
+			payload: bootstrap({
+				messages: [userMessage("继续", 1), { role: "assistant", content: [], timestamp: 2 } as PiMessage],
+				turnOffset: 26,
+			}),
+		});
+		expect(state.turns.map((turn) => turn.index)).toEqual([27]);
+	});
+
+	it("keeps the numbers when an older page is prepended", () => {
+		let state = consoleReducer(initialState, {
+			type: "hydrate",
+			payload: bootstrap({
+				messages: [userMessage("继续", 1), { role: "assistant", content: [], timestamp: 2 } as PiMessage],
+				turnOffset: 26,
+			}),
+		});
+		state = consoleReducer(state, {
+			type: "prepend_older",
+			messages: [userMessage("第一问", 0), { role: "assistant", content: [], timestamp: 0 } as PiMessage],
+			compactions: [],
+			hasMore: false,
+			oldestOffset: 0,
+			turnOffset: 25,
+		});
+		expect(state.turns.map((turn) => turn.index)).toEqual([26, 27]);
+	});
+});
+
 describe("a streaming turn", () => {
 	it("opens a turn on the user message and streams text into it", () => {
 		const state = apply(hydrated(), [

@@ -202,6 +202,12 @@ describe("compaction seams in a replayed history", () => {
 		expect(turns[1]).toMatchObject({ userPrompt: "只剩这一问", entries: [] });
 	});
 
+	it("numbers turns from an offset when the page starts mid-conversation", () => {
+		const turns = turnsFromMessages([prompt("第 27 问", 2000)], [], 26);
+		expect(turns.map((turn) => turn.index)).toEqual([27]);
+		expect(turns[0]?.id).toBe("turn_27");
+	});
+
 	it("keeps a session without compactions exactly as it was", () => {
 		const messages = [prompt("只有一问", 1000)];
 		expect(turnsFromMessages(messages, [])).toEqual(turnsFromMessages(messages));

@@ -373,6 +373,20 @@ describe("transcriptPage", () => {
 		expect(seen.sort()).toEqual(["fold1", "fold11", "fold3", "fold5", "fold7", "fold9"]);
 	});
 
+	it("says how many user messages came before the page", async () => {
+		// Three questions; a page holding the last two must know it starts at the second.
+		let file = header("s7", PROJECT);
+		for (let index = 0; index < 3; index += 1) {
+			file += messageEntry("user", `m${index}`, `2026-01-01T00:00:0${index}.000Z`);
+			file += messageEntry("assistant", `a${index}`, `2026-01-01T00:00:1${index}.000Z`);
+		}
+		const transcript = (await readTranscript(agentDir, await writeSession("proj", "s7.jsonl", file)))!;
+
+		expect(transcriptPage(transcript, 6, 6).turnOffset).toBe(0);
+		expect(transcriptPage(transcript, 6, 4).turnOffset).toBe(1);
+		expect(transcriptPage(transcript, 6, 2).turnOffset).toBe(2);
+	});
+
 	it("clamps an offset past the end to the newest page", async () => {
 		const path = await writeSession("proj", "s1.jsonl", header("s1", PROJECT) + messageEntry("user", "one"));
 		const transcript = (await readTranscript(agentDir, path))!;

@@ -85,16 +85,26 @@ function toolEntryFromCall(call: ToolCallBlock, status: ToolCallView["status"]):
 	return toolEntry(call.id, call.name, call.arguments, status);
 }
 
-/** Rebuild numbered turns from the session's message history (bootstrap path). */
-export function turnsFromMessages(messages: PiMessage[], compactions: CompactionRecord[] = []): Turn[] {
+/**
+ * Rebuild numbered turns from the session's message history (bootstrap path).
+ *
+ * `turnOffset` is how many user messages the session holds before these, so a page painted
+ * mid-conversation numbers its first turn `#27` instead of `#1`.
+ */
+export function turnsFromMessages(
+	messages: PiMessage[],
+	compactions: CompactionRecord[] = [],
+	turnOffset = 0,
+): Turn[] {
 	const turns: Turn[] = [];
 	const tools = new Map<string, ToolCallView>();
 	let current: Turn | null = null;
 
 	const openTurn = (userPrompt: string, startedAt?: number): Turn => {
+		const index = turnOffset + turns.length + 1;
 		const turn: Turn = {
-			id: `turn_${turns.length + 1}`,
-			index: turns.length + 1,
+			id: `turn_${index}`,
+			index,
 			userPrompt,
 			entries: [],
 			status: "streaming",

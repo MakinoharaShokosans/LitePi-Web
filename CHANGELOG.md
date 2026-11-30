@@ -175,6 +175,14 @@ All notable changes are listed here. The format follows
   everything on the page become a prompt-less banner above the conversation instead of a
   turn block claiming `#1 · 完成`.
 
+- **A turn keeps the number it has in the conversation.** `#N` was counted from the first
+  message of whatever page happened to be painted, so a long session whose newest page begins
+  at the twenty-sixth question still labelled that turn `#1`, and loading older pages
+  renumbered everything under you. `MessagePage` and the bootstrap now carry `turnOffset` —
+  how many user messages precede the page — and every turn number is that offset plus its
+  place in the page. Live turns continue from the last number on screen instead of restarting
+  at one.
+
 
 ### Changed
 

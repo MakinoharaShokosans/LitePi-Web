@@ -90,6 +90,11 @@ export interface MessagePage {
 	hasMore: boolean;
 	/** Offset to pass as `before` for the next page; 0 when there is none. */
 	oldestOffset: number;
+	/**
+	 * How many user messages the file holds before this page, so a turn's `#N` counts from
+	 * the start of the conversation instead of from the start of what happens to be painted.
+	 */
+	turnOffset: number;
 }
 
 /** A workspace the console knows about: running, or remembered from an earlier run. */
@@ -494,6 +499,8 @@ export interface BootstrapPayload {
 	hasMore?: boolean;
 	/** Offset of the oldest entry in `messages`, for the next page request. */
 	oldestOffset?: number;
+	/** User messages before `messages` began, so turn numbers are absolute. */
+	turnOffset?: number;
 	models: ModelChoice[];
 	thinkingLevels: ThinkingLevel[];
 	commands: CommandInfo[];

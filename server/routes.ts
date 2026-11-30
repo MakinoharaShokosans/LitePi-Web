@@ -301,6 +301,7 @@ async function liveBootstrap(context: BridgeContext, entry: SessionEntry): Promi
 		process: "running",
 		hasMore: start > 0,
 		oldestOffset: start,
+		turnOffset: messages.messages.slice(0, start).filter((message) => message.role === "user").length,
 		models: offered.models,
 		thinkingLevels: offered.thinkingLevels,
 		commands,
@@ -334,7 +335,7 @@ async function stoppedBootstrap(
 ): Promise<BootstrapPayload> {
 	const transcript = await readTranscript(context.config.agentDir, sessionFile);
 	const page: MessagePage = transcript === null
-		? { messages: [], compactions: [], hasMore: false, oldestOffset: 0 }
+		? { messages: [], compactions: [], hasMore: false, oldestOffset: 0, turnOffset: 0 }
 		: transcriptPage(transcript, transcript.messages.length, PAGE_SIZE);
 	return {
 		project: { cwd, name: basename(cwd) || cwd },
@@ -344,6 +345,7 @@ async function stoppedBootstrap(
 		process: "stopped",
 		hasMore: page.hasMore,
 		oldestOffset: page.oldestOffset,
+		turnOffset: page.turnOffset,
 		// No process to ask, so the last one that answered stands in. Switching a model still
 		// needs a running session; the command templates are just text and already work.
 		...capabilitiesOf(context.config.agentDir),
@@ -958,7 +960,7 @@ export async function messagePage(
 	const transcript = request.session === undefined
 		? null
 		: await readTranscript(context.config.agentDir, request.session);
-	if (transcript === null) return { messages: [], compactions: [], hasMore: false, oldestOffset: 0 };
+	if (transcript === null) return { messages: [], compactions: [], hasMore: false, oldestOffset: 0, turnOffset: 0 };
 	return transcriptPage(transcript, offsetOf(request.body.before), pageSizeOf(request.body.limit));
 }
 

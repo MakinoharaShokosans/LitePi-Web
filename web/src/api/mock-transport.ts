@@ -416,7 +416,7 @@ export class MockClient implements ConsoleApi {
 
 	messagePage(_before: number, _limit: number): Promise<MessagePage> {
 		// The demo transcript is short enough to arrive in one page.
-		return Promise.resolve({ messages: [], compactions: [], hasMore: false, oldestOffset: 0 });
+		return Promise.resolve({ messages: [], compactions: [], hasMore: false, oldestOffset: 0, turnOffset: 0 });
 	}
 
 	/** The demo has no bridge to check: one info line says so and nothing is listed. */
