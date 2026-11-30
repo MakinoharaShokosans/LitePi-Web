@@ -6,7 +6,7 @@
  * working directory, so the client only has to say which directory it means.
  */
 
-import { MockClient } from "./mock-transport.ts";
+import { UnauthorizedError } from "./errors.ts";
 import type {
 	AuthState,
 	BootstrapPayload,
@@ -18,7 +18,6 @@ import type {
 	MessagePage,
 	ModelChoice,
 	PiEvent,
-	PiMessage,
 	PreflightReport,
 	ProjectSessions,
 	ProviderInput,
@@ -48,13 +47,8 @@ export interface FileListing {
 	truncated: boolean;
 }
 
-/** The bridge answered 401: the cookie is gone or was never given. */
-export class UnauthorizedError extends Error {
-	constructor() {
-		super("unauthorized");
-		this.name = "UnauthorizedError";
-	}
-}
+export { UnauthorizedError } from "./errors.ts";
+export { normalizeMessages } from "./normalize.ts";
 
 /** One id per tab, so another tab can name the session this one started. */
 const CLIENT_ID =
@@ -510,18 +504,37 @@ export interface ConsoleTransport extends ConsoleApi {
 }
 
 /**
+ * The demo transport, or a factory that loads it. The app passes a factory, so the
+ * scripted session is a separate chunk that only a bridge-less tab downloads; a test
+ * passes the transport it holds and inspects.
+ */
+export type DemoTransport = ConsoleApi | (() => Promise<ConsoleApi>);
+
+/**
  * Talks to the local bridge when it answers and to the demo transport otherwise. The
  * choice is made by the first call and kept until `reset()`.
  *
  * The transports are parameters so the forwarding can be tested without a server.
  */
-export function createAdaptiveClient(bridge: ConsoleApi, demo: ConsoleApi): ConsoleTransport {
+export function createAdaptiveClient(bridge: ConsoleApi, demo: DemoTransport): ConsoleTransport {
 	let active: ConsoleApi | null = null;
+	/** The demo, once loaded. Kept across `reset()` so its scripted state is not rebuilt. */
+	let demoTransport: ConsoleApi | null = null;
+	/** The in-flight load, so concurrent first calls await one import instead of two. */
+	let demoLoad: Promise<ConsoleApi> | null = null;
 	/**
 	 * Once a tab has talked to a real bridge, it never falls back to the demo: a transcript
 	 * that mixes real turns with scripted ones is worse than a visible link error.
 	 */
 	let everBridge = false;
+
+	const loadDemo = async (): Promise<ConsoleApi> => {
+		if (demoTransport === null) {
+			demoLoad ??= typeof demo === "function" ? demo() : Promise.resolve(demo);
+			demoTransport = await demoLoad;
+		}
+		return demoTransport;
+	};
 
 	/** The bridge answers a cheap GET when it is up; otherwise the demo takes over. */
 	const resolve = async (): Promise<ConsoleApi> => {
@@ -539,7 +552,7 @@ export function createAdaptiveClient(bridge: ConsoleApi, demo: ConsoleApi): Cons
 				throw error;
 			}
 			if (everBridge) throw error;
-			active = demo;
+			active = await loadDemo();
 		}
 		return active;
 	};
@@ -558,7 +571,7 @@ export function createAdaptiveClient(bridge: ConsoleApi, demo: ConsoleApi): Cons
 
 	return {
 		get mode(): "bridge" | "demo" {
-			return active === demo ? "demo" : "bridge";
+			return demoTransport !== null && active === demoTransport ? "demo" : "bridge";
 		},
 		reset(): void {
 			active = null;
@@ -643,23 +656,9 @@ export function createAdaptiveClient(bridge: ConsoleApi, demo: ConsoleApi): Cons
 }
 
 /** The one client the app uses; it probes the bridge on its first call. */
-export const apiClient: ConsoleTransport = createAdaptiveClient(new BridgeClient(), new MockClient());
-
-/** Message history arrives as JSON; only the shapes the console renders are kept. */
-export function normalizeMessages(raw: unknown): PiMessage[] {
-	if (!Array.isArray(raw)) return [];
-	const kept: PiMessage[] = [];
-	for (const item of raw) {
-		if (typeof item !== "object" || item === null) continue;
-		const role = (item as { role?: unknown }).role;
-		if (
-			role === "user" ||
-			role === "assistant" ||
-			role === "toolResult" ||
-			role === "bashExecution"
-		) {
-			kept.push(item as PiMessage);
-		}
-	}
-	return kept;
-}
+export const apiClient: ConsoleTransport = createAdaptiveClient(
+	new BridgeClient(),
+	// Imported on demand: the scripted demo session is large, and a tab that reaches the
+	// bridge must not download it.
+	() => import("./mock-transport.ts").then((module) => new module.MockClient()),
+);
