@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ProjectConfigSnapshot, ProjectFileView } from "../../api/types.ts";
 import { EmptyHint } from "../../primitives/index.ts";
-import { CopyButton } from "../inspector/CopyButton.tsx";
+import { CopyButton } from "../../primitives/CopyButton.tsx";
 import { useConsole } from "../../state/console-store.tsx";
 import styles from "./ProjectTab.module.css";
 

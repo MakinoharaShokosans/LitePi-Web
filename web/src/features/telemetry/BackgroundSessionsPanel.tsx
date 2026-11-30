@@ -10,7 +10,7 @@ import { useState } from "react";
 import type { LiveSession, WorkspaceInfo } from "../../api/types.ts";
 import { BlueprintConfirmModal, BlueprintModal, SvgIcon, useLeadTip } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
-import { sessionLabel } from "../sidebar/ProjectGroup.tsx";
+import { sessionLabel } from "../../state/labels.ts";
 import styles from "./BackgroundSessionsPanel.module.css";
 
 /** Tokens as the panel shows them: four digits beat a long integer in a mono column. */

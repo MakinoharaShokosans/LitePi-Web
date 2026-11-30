@@ -11,7 +11,7 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
 import type { FileEntry } from "../../api/types.ts";
 import { SvgIcon, useLeadTip } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
-import { CopyButton } from "./CopyButton.tsx";
+import { CopyButton } from "../../primitives/CopyButton.tsx";
 import styles from "./InspectorDrawer.module.css";
 
 /** A filter that matches more than this is an index, not a list to click through. */

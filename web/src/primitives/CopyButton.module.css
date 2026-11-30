@@ -1,0 +1,24 @@
+/* Copies a path, an id or a key and says 已复制 for a moment; no toast, no dialog. */
+.copyButton {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-micro);
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  cursor: pointer;
+}
+
+.copyButton:hover {
+  border-color: var(--line-mid);
+  color: var(--ink-primary);
+}
+
+@media (max-width: 1099px) {
+  /* A finger needs a bigger target than a mouse: the same button, padded to 24px. */
+  .copyButton {
+    padding: 4px 9px;
+  }
+}

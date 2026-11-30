@@ -5,9 +5,10 @@
  */
 
 import { memo } from "react";
-import type { ProjectSessions, SessionSummary } from "../../api/types.ts";
+import type { ProjectSessions } from "../../api/types.ts";
 import { SvgIcon } from "../../primitives/index.ts";
 import type { SessionFlag } from "../../state/console-store.tsx";
+import { sessionLabel } from "../../state/labels.ts";
 import styles from "./WorkspaceSidebar.module.css";
 
 export interface ProjectEntry extends ProjectSessions {
@@ -54,13 +55,8 @@ function relativeTime(iso: string): string {
 	return `${days}d`;
 }
 
-export function sessionLabel(session: SessionSummary): string {
-	if (session.name && session.name.trim().length > 0) return session.name;
-	if (session.preview.trim().length > 0) return session.preview;
-	// A session whose first message has not been sent yet: started, empty, but real.
-	if ((session.messageCount ?? 0) === 0) return "新会话 · 未开始";
-	return "未命名会话";
-}
+/** Re-exported so the sidebar keeps one import site for a session's name. */
+export { sessionLabel };
 
 export interface ProjectGroupProps {
 	entry: ProjectEntry;

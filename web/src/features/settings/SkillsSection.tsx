@@ -12,7 +12,7 @@ import { type ReactElement, useCallback, useEffect, useState } from "react";
 import type { SkillSource, SkillView } from "../../api/types.ts";
 import { BlueprintModal, EmptyHint } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
-import { CopyButton } from "../inspector/CopyButton.tsx";
+import { CopyButton } from "../../primitives/CopyButton.tsx";
 import styles from "./SkillsSection.module.css";
 
 type SkillsPayload = { skills: SkillView[]; problems: string[] };

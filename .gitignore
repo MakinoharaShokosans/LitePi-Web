@@ -1,6 +1,8 @@
 # Dependencies and builds
 node_modules/
 dist/
+# A stale build left by a plain `vite build` in web/; the real output is dist/web
+web/dist/
 .vite/
 coverage/
 *.tsbuildinfo
