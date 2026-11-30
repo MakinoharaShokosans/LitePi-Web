@@ -1,0 +1,249 @@
+# Architecture
+
+Two programs and a contract. A Node bridge (`server/`) owns one `pi --mode rpc` child process
+per conversation and turns it into HTTP + SSE. A React console (`web/src/`) paints that
+surface. Both read the JSON shapes they exchange from `shared/`. The bridge does not import
+pi's modules and the console does not import the bridge, so either half can be replaced
+without the other one agreeing to it — the type file is the meeting point.
+
+## The three layers, and the one-way rule
+
+```text
+shared/                 types only: the JSON that crosses a process boundary
+   ^            ^
+   |            |
+server/      web/src/   the bridge and the console; neither knows the other
+```
+
+- `shared/` is the wire contract, split by subject under `shared/types/` and named one type at
+  a time by `shared/types.ts`. It imports nothing of ours, and it is type-only: the six domain
+  modules hold no runtime values, so a shape cannot quietly become behaviour.
+- `server/` is the bridge. It imports `shared/` and its own modules, never `web/`.
+- `web/src/` is the console. It imports `shared/` (through one specifier,
+  `web/src/api/types.ts`) and its own modules, never `server/`.
+- A business feature under `web/src/features/<name>/` may import `api`, `state`,
+  `primitives`, `tokens` and `shared`. It may not import another feature. The one excused
+  edge is `settings -> providers`: the settings dialog hosts the provider editor, and a second
+  editor would drift from the first.
+- State modules that must render nothing — `web/src/state/reducer.ts`, `events.ts`, `turns.ts`,
+  `types.ts`, `queue.ts`, `wire.ts`, `labels.ts` — may not import React. That is what lets a
+  test drive the whole transcript without a renderer.
+
+All of this is enforced, not documented etiquette: `node scripts/check-boundaries.mjs` walks
+every `.ts`/`.tsx` file under `server`, `shared` and `web/src`, resolves each relative import
+and fails the build on a violation. `npm run check` runs it together with `tsc --noEmit` and
+the provider-catalog freshness check. A rule that is not in that script is only a habit.
+
+The same script carries the file-size ratchet: a module past **500 lines** is refused, past
+**400** is reported. Files that were already past 500 when the budget was written are listed
+with their size at that moment; they may shrink but not grow, and an entry that no longer
+needs its excuse is reported so it can be deleted. The point is that a refactor cannot grow
+back a file it just split.
+
+What lives where, in the terms the check uses:
+
+| directory | holds | may import |
+| --- | --- | --- |
+| `shared/types/` + `shared/types.ts` | the contract, split by subject and named by a barrel | nothing of ours |
+| `server/` | the bridge: route table, pi transport, session pool, files, startup check | `shared/` |
+| `server/api/` | one handler module per domain, re-exported by `server/routes.ts` | `server/`, `shared/` |
+| `web/src/api/` | the transport, the demo transport, the browser's view of the contract | `shared/` |
+| `web/src/state/` | the reducer, its helpers, the provider, the commands | `api/`, `shared/` |
+| `web/src/features/` | one directory per screen or panel, with its own CSS module | `api/`, `state/`, `primitives/`, `tokens/`, `shared/` |
+| `web/src/primitives/` | the shared UI pieces (modal, dropdown, save button, tip layer) | `react`, its own CSS modules, tokens by variable |
+| `web/src/tokens/` | the design tokens and the global resets | nothing |
+
+## The bridge (`server/`)
+
+**pi is the source of truth.** The bridge holds no conversation state: the conversation, the
+run state, the context window and the spend belong to the pi process for that session.
+`server/api/<domain>.ts` handlers translate one console request into pi RPC commands and
+return the JSON body the browser expects; `server/routes.ts` re-exports them so a caller has
+one specifier, and `server/main.ts` holds the route table.
+
+**The transport is JSON lines on stdio.** `server/pi-process.ts` writes one JSON command per
+line (`{"id": ..., "type": ...}`), correlates the answer by `id`, and forwards every other
+line on stdout as a session event. Nothing in `server/` reads pi's internals.
+
+**The unit of attachment is the session file, not the directory.** `server/session-pool.ts`
+keeps one child per session file. pi has one active session per process and switching would
+abort the outgoing turn, so a browser binds to a session: opening another conversation only
+changes which process a view talks to, and a turn in the session you left keeps running. An
+idle child is stopped after an hour (sweep every five minutes), which loses nothing — the next
+`open` starts pi with `--session <file>` and pi reads the conversation back from disk.
+
+**The workspace registry is a file the bridge owns.** `<agentDir>/litepi-web/workspaces.json`
+holds which directories are in the sidebar, which was last active, and which session each
+directory painted last. `server/store.ts` parses and writes it atomically; a missing or
+malformed file is a clean start, not an error.
+
+**The credential vault is write-only.** pi's credentials live in `auth.json` in the agent
+directory, and provider keys may also sit in `models.json`; both are edited through
+`server/providers.ts`, written owner-only (`0600`) by tmp-file-and-rename. A key travels one
+way. What comes back to the browser is *where* a credential comes from (`CredentialSource`:
+`config`, `auth`, `env` or `null`), the *names* of the environment variables pi would read, and
+header *names* — never a value. A save without a key keeps the stored one, which is why an
+empty field means "unchanged", not "erase".
+
+**The startup check runs before the bridge listens.** `server/preflight.ts` (concerns split
+under `server/preflight/`) checks the Node version, the `pi` binary and its `--version`, the
+agent directory and its `sessions/`, the syntax of the five files pi reads at startup, the
+built UI, the free disk space, the cookie secret, and the projects the console remembers. The
+terminal gets the warnings and errors; the whole report is `GET /api/preflight`, `?refresh=1`
+re-runs it, and `litepi-web doctor` runs the same check report-only from the launcher. It is
+read-only except for the changes it reports: a prune moves session files to
+`<agentDir>/litepi-web/trash/<stamp>/` instead of deleting them, and a corrupt state file is
+set aside with a suffix rather than overwritten.
+
+**The surface is a route table and one event stream.** `server/main.ts` holds a `routes` table
+of `{ method, path, handle }` rows. A request names the workspace it acts on as `?cwd=` on a GET
+or `cwd` in the JSON body on a POST, and the session it paints in the `X-Pi-Session` header;
+`server/api/context.ts` hands the handler the resolved pair. Bodies are JSON, capped, and
+validated at the boundary before any domain rule runs. Status discipline is part of the
+contract: what the bridge cannot use is 4xx, what the pi process failed at is 502, and a
+request that is already invalid must fail without touching the pool. `GET /api/events` is the
+only stream: one SSE response per tab, every frame broadcast to all of them and tagged with its
+`workspace` and `session`, so two tabs painting the same session cannot drift and a tab folds
+only what it owns.
+
+Two smaller rules hold the surface honest. Nothing in a read path spawns pi — starting a
+process is a user action, and `GET /api/bootstrap` must answer for a machine that has never
+run one. And `/api/health` describes nothing, because it is reachable without a password.
+
+## The console (`web/src/`)
+
+React 19, no router, no state library, four runtime dependencies (`react`, `react-dom`,
+`marked`, `dompurify`). Screens are chosen by state, not by URL.
+
+**One state tree, one reducer, one provider.** `web/src/state/types.ts` declares
+`ConsoleState`, the `Action` union and `initialState`; `reducer.ts` is the pure
+`consoleReducer(state, action)`; `console-store.tsx` is the single context provider, a
+`useReducer` over that reducer plus the command object, read through `useConsole()`. Everything
+else in `state/` is a helper with one job:
+
+| module | job |
+| --- | --- |
+| `wire.ts` | **the only place a bridge payload becomes a timeline** |
+| `events.ts` | pi's live frames as reducer transitions |
+| `turns.ts` | pure edits to one turn (open, append, close, flag) |
+| `actions.ts` | the commands that talk to the bridge |
+| `effects.ts` | the frame batcher and the sync effects (first paint, subscription, reconnect) |
+| `event-batch.ts`, `queue.ts`, `labels.ts`, `tool-view.ts` | small pure helpers |
+
+**`wire.ts` is the boundary, and it is one-way.** History arrives as pi's messages and leaves
+as `Turn`s holding `TimelineEntry` items (`web/src/api/types.ts`). Live frames take the other
+door, `events.ts`, and land in the same shapes. A component reads `Turn` and `TimelineEntry`
+and nothing above them: no feature imports a pi event type, and no component reassembles a
+tool card from raw JSON. If a component needs a field the view model does not have, the field
+belongs in `wire.ts` (history) or `events.ts` (live), not in the component.
+
+**Where a new action belongs:**
+
+- The state shape, the `Action` member and the initial value: `web/src/state/types.ts`.
+- A pure transition of existing fields: a `case` in `web/src/state/reducer.ts`.
+- A transition that edits a turn or a tool card: a helper in `web/src/state/turns.ts`, called
+  from `reducer.ts` or `events.ts`.
+- A new live frame: a `case` in `web/src/state/events.ts`.
+- A command that calls the bridge: a method in `web/src/state/actions.ts`, plus its signature
+  on `ConsoleActions` in `console-store.tsx`.
+- A subscription, a timer, a storage write: `web/src/state/effects.ts`.
+- Anything that renders: `web/src/features/<feature>/`. Never in `state/`.
+
+**The transport is interchangeable.** `web/src/api/client.ts` holds the HTTP/SSE client and an
+adaptive wrapper that probes the bridge on the first call. When no bridge answers, it loads the
+demo transport (`web/src/api/mock-transport.ts`) **on demand**, as a separate chunk: a tab that
+reaches a real bridge must not download a scripted session. Once a tab has talked to a real
+bridge it never falls back to the demo, because a transcript that mixes real turns with
+scripted ones is worse than a visible link error. A 401 counts as "the bridge is there" and
+goes to the login screen instead of the demo.
+
+## How a change travels
+
+A user presses send. The command in `actions.ts` posts to the bridge, which sends a `prompt`
+command to that session's pi child. pi answers with frames; `main.ts` broadcasts each one on
+`/api/events` tagged with its `workspace` and `session`, and `effects.ts` drops every frame
+that is not the painted session (another session's `agent_start`/`agent_settled` only feed its
+sidebar dot). What survives goes through the frame batcher into the reducer, one dispatch per
+animation frame, and the reducer moves `ConsoleState`. Components re-render from that state:
+no component calls the bridge to find out what is on screen, and no component holds a copy of
+a conversation.
+
+| stage | where | what changes hands |
+| --- | --- | --- |
+| payload | `shared/types.ts` (from `shared/types/*.ts`) | JSON with optional fields everywhere; **untrusted** |
+| view model | `web/src/state/wire.ts` (history) / `events.ts` (live) | `Turn`, `TimelineEntry` |
+| state | `web/src/state/reducer.ts` | the next `ConsoleState` |
+| paint | `web/src/features/**` | props read from `useConsole().state` |
+
+Nothing skips a stage. A payload that reaches a component unfiltered is a bug even when it
+renders, and a helper that mutates state in place breaks the reason the reducer is testable.
+
+## Where to add
+
+**A new API endpoint.** Handler in `server/api/<domain>.ts` (a new file if it is a new
+domain, re-exported by `server/routes.ts`), the route row in the `routes` table in
+`server/main.ts`, the method on `ConsoleApi` in `web/src/api/client.ts`, the same method on the
+demo transport in `web/src/api/mock-transport.ts` (the `ForwardedMember` type fails the build
+if you forget it), the command in `web/src/state/actions.ts`, and the request/response types in
+the matching `shared/types/*.ts` file named by the barrel.
+
+**A new event kind.** The frame shape in `shared/types/events.ts` (as a member of `PiEvent` if
+pi sends it, `BridgeEvent` if the bridge does), its export from `shared/types.ts` if it needs a
+name of its own, and one `case` in the `applyEvent` switch in `web/src/state/events.ts`. A
+bridge frame that other tabs must see also needs its broadcast in `server/main.ts` and a branch
+in the subscription in `web/src/state/effects.ts`.
+
+**A new settings pane.** A component under `web/src/features/settings/`, one row in the
+`SECTIONS` table in `web/src/features/settings/SettingsDialog.tsx` (id, label, icon, code), and
+the save path the pane actually has — see ADR 0004. A pane that writes a file gets its own save
+control and says when the change lands; a pane that switches a live session gets no save
+button at all.
+
+**A new provider field.** The leaf in `shared/types/settings.ts` (`ProviderInput`,
+`ProviderView`, or a model/override input), the wire validation in
+`server/api/providers.ts`, the file rule in `server/providers.ts`, the draft field and its
+`toInput` mapping in `web/src/features/providers/draft.ts`, and the control in
+`web/src/features/providers/ProviderEditor.tsx`. Fields that hold secrets get the vault rule:
+write-only, and an empty box means "keep what is stored".
+
+## Invariants worth breaking a build over
+
+1. **Keys travel one way.** A credential is written by the bridge and never returned by it.
+   Only its source, its variable names and its header names come back.
+2. **The browser never joins a path.** A listing, a parent and a root all arrive from the
+   bridge already built with the bridge host's separator; the browser uses them verbatim. See
+   ADR 0005.
+3. **Every text tier clears AA.** `--ink-primary`, `--ink-secondary`, `--ink-muted` and
+   `--ink-hint` hold at least 4.5:1 on paper, panel and recessed surfaces in both themes.
+   `--ink-faint` deliberately does **not**: it is a decoration colour (hairlines, dots,
+   disabled knobs), and the test fails if it is lifted to AA so it cannot drift back into
+   labels.
+4. **Every type size is a whole pixel.** Five steps plus one display size, all integers.
+   Fractional sizes put glyph stems between pixels, which is what "jagged" looks like.
+5. **A feature may not import a feature.** Shared UI goes to `primitives/`, shared logic to
+   `state/`, and the check refuses the edge.
+6. **The demo transport loads on demand.** It is a separate chunk behind a dynamic import; a
+   page that reaches a bridge never pays for it.
+
+## Testing map
+
+The suite is the reason a change this size is safe to make: `npm test` (vitest, Node for the
+bridge and jsdom for the pieces that need a DOM). A behaviour change without a test that fails
+before it is a bug waiting to come back, so the map below is also the answer to "where does my
+test go". Which file holds which invariant:
+
+| test | holds |
+| --- | --- |
+| `test/reducer.test.ts` | the transitions a user cannot redo: a streaming turn, a tool card that opens and closes, a run that ends the way it ended, per-session flags |
+| `test/wire.test.ts` | rebuilding a transcript from stored messages — the path every bootstrap and every session switch takes |
+| `test/sessions.test.ts` | discovery and paging off disk: the summary cache, page boundaries, and the fence that keeps a rename, fork or delete inside the session tree |
+| `test/compaction-seams.test.ts` | where a seam is drawn and how many lines it takes (ADR 0001, ADR 0002) |
+| `test/step-cluster.test.ts` | the middle of a long run folding, and what may never fold (ADR 0003) |
+| `test/tokens-contrast.test.ts` | AA for every text tier, 3:1 for the focus ring, and `--ink-faint` staying below AA |
+| `test/request-status.test.ts` | 4xx for what the bridge cannot use, 502 for what pi failed at; which validation happens before the pool is touched |
+| `test/shared-types-barrel.test.ts` | the barrel carries every contract type as its own module's declaration, and the six domain modules stay free of values |
+
+The rest of `test/` pins one behaviour each: `fs-browse.test.ts` for the bridge-built listings
+(including the Windows branch, driven from a Linux host), `directory-picker.test.ts` for the
+browser narrowing a listing it already has, `save-button.test.ts` for which face one save
+control shows, `providers-draft.test.ts` for the provider save rules, and so on.

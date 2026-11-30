@@ -255,6 +255,41 @@ All notable changes are listed here. The format follows
   `workspaces.json` that is not JSON aside as `workspaces.json.corrupt-<stamp>` instead of
   overwriting it.
 
+### Internal
+
+- **The four boundaries are a check, not a habit.** `scripts/check-boundaries.mjs` (no
+  dependencies, ~150 lines) runs inside `npm run check`: `server/` may not import `web/`,
+  `web/` may not import `server/`, `shared/` imports nothing of ours, a feature may not
+  import another feature (the one real exception — the settings dialog hosting the provider
+  editor — is listed with its reason), the reducer and its helpers may not import React, and
+  a source file past 500 lines is refused unless it is on a ratchet list that may shrink and
+  never grow. The two violations that existed are gone rather than excused: `CopyButton`
+  moved into `primitives/`, `sessionLabel` into `state/labels.ts`.
+- **Nine files over a thousand lines became none.** `console-store.tsx` (2010) is now
+  `state/{types,queue,turns,events,reducer}.ts` behind a 235-line provider;
+  `server/routes.ts` (1100) is a 62-line barrel over `server/api/<domain>.ts`;
+  `ProvidersPanel.tsx` (1325) is a shell and three siblings over `providers/draft.ts`;
+  `server/preflight.ts`, `server/providers.ts`, `server/sessions.ts`, `server/api/session.ts`,
+  `InferenceStream.tsx`, `EngineeringComposer.tsx` and `WorkspaceSidebar.tsx` each became a
+  shell plus modules that answer one question. The ratchet now lists seven entries, four of
+  them stylesheets.
+- **The demo transport is no longer on the critical path.** It was imported at module scope,
+  so every tab downloaded 1003 lines of scripted session before knowing whether a bridge
+  would answer. It is now a factory resolved with `await import()` inside the fallback
+  branch of `createAdaptiveClient`: the first chunk drops from 556 kB to 538 kB (171 → 165 kB
+  gzip) and a tab that reaches a bridge never fetches the 19 kB demo chunk.
+- **The wire contract is split by subject, and the browser opts in by name.**
+  `shared/types.ts` is now an explicit barrel over `shared/types/{common,session,events,
+  settings,workspace}.ts`, and `web/src/api/types.ts` lists the wire types it re-exports
+  instead of re-exporting everything with `export *`. There is no `export *` left in the
+  repository, and `test/shared-types-barrel.test.ts` holds the barrel to the module name set.
+- **Colour literals and inline styles are gone from the design system.** Fifteen hex and
+  `rgba()` values in the primitives, the inspector, settings, sidebar and telemetry modules
+  became nine role-named tokens in `web/src/tokens/tokens.css`, each declared with exactly
+  the value it replaced, and the appearance tab's preview swatches are declared once with a
+  comment saying why they must not follow the active theme. The contrast test still holds
+  every text tier at AA.
+
 ## [0.1.0] - 2026-11-29
 
 First public release.
