@@ -11,16 +11,22 @@
 }
 
 .drawer[data-open="true"] {
-  width: 296px;
+  width: 312px;
 }
 
 .panel {
   display: flex;
   flex-direction: column;
-  width: 296px;
-  height: 100%;
-  background: var(--bg-paper);
-  border-left: 1px solid var(--line-hairline);
+  width: 298px;
+  height: calc(100% - 20px);
+  margin: 10px 14px 10px 0;
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--blur-lg);
+  -webkit-backdrop-filter: var(--blur-lg);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-float), var(--glass-highlight);
+  overflow: hidden;
   opacity: 0;
   transform: translateX(18px);
   transition:

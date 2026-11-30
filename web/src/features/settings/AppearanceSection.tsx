@@ -11,12 +11,12 @@
 import { useEffect, useState } from "react";
 
 import { useConsole } from "../../state/console-store.tsx";
-import { Badge, Group, Row, Segmented, PaneNote } from "./controls.tsx";
+import { Badge, Group, Row, PaneNote } from "./controls.tsx";
 import styles from "./SettingsDialog.module.css";
 
 const THEMES = [
-	{ value: "light", label: "浅色" },
-	{ value: "dark", label: "深色" },
+	{ value: "light", label: "纸面浅色", code: "PAPER" },
+	{ value: "dark", label: "蓝图深色", code: "INK" },
 ] as const;
 
 /**
@@ -45,15 +45,39 @@ export function AppearanceSection() {
 	return (
 		<div className={`${styles.tabBody} ${styles.paneFill}`}>
 			<Group title="主题">
-				<Segmented
-					label="界面配色"
-					hint="纸面（浅色）或蓝图（深色）。只影响这个浏览器窗口，存在本地，不改 pi 的配置。"
-					value={state.theme}
-					options={THEMES}
-					onChange={(next) => {
-						if ((next === "dark") !== dark) toggleTheme();
-					}}
-				/>
+				<div className={styles.themeGrid} role="group" aria-label="界面配色">
+					{THEMES.map((item) => {
+						const active = state.theme === item.value;
+						return (
+							<button
+								key={item.value}
+								type="button"
+								className={styles.themeCard}
+								data-active={active}
+								aria-pressed={active}
+								onClick={() => {
+									if ((item.value === "dark") !== dark) toggleTheme();
+								}}
+							>
+								<div className={styles.themePreview} data-tone={item.value} aria-hidden="true">
+									<div className={styles.themePreviewBar}>
+										<span className={styles.themePreviewDot} />
+										<span className={styles.themePreviewDot} />
+										<span className={styles.themePreviewLine} style={{ width: "42%" }} />
+									</div>
+									<div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
+										<span className={styles.themePreviewLine} style={{ width: "78%" }} />
+										<span className={styles.themePreviewLine} style={{ width: "52%" }} />
+									</div>
+								</div>
+								<div className={styles.themeCardMeta}>
+									<span className={styles.themeCardTitle}>{item.label}</span>
+									<span className={styles.themeCardSub}>{active ? "当前" : item.code}</span>
+								</div>
+							</button>
+						);
+					})}
+				</div>
 
 				<Row label="跟随系统" hint="深浅只由上面这个选择决定；系统换了配色，这里不换。">
 					<Badge state="declined">手动</Badge>

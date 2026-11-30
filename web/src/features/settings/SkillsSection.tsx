@@ -191,6 +191,20 @@ export function SkillsSection(): ReactElement {
 								</span>
 								<span className={styles.rowDescription}>{describeSkill(skill)}</span>
 							</span>
+							<svg
+								className={styles.rowChevron}
+								width={14}
+								height={14}
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								strokeWidth={1.75}
+								strokeLinecap="round"
+								strokeLinejoin="round"
+								aria-hidden="true"
+							>
+								<polyline points="9 18 15 12 9 6" />
+							</svg>
 						</button>
 					</li>
 				))}

@@ -1,68 +1,70 @@
-/* The settings dialog: a rail of subjects on the left, one pane on the right, and rows
-   that read as a spec sheet. The rail is the only navigation, so a pane never has tabs of
-   its own. */
+/* The settings dialog: INS minimalist editorial cards paired with Omoi geometric
+   drafting lines. A navigation rail on the left, one airy canvas on the right. */
 
-/* The modal body is already a column that fills the dialog, so the shell only has to keep
-   the rail and the pane in one row and let the pane be the part that scrolls. */
 .shell {
   flex: 1;
   min-height: 0;
   display: flex;
   align-items: stretch;
+  background: transparent;
 }
 
-/* 160px, not 148px: the last track is an 11px mechanism code (LOCAL, LIST) and the label
-   before it is 12px, so "API 端点" plus its code needs ~115px and a row only has 130px
-   inside this width. At 148px a 53px label sat in 56px: nothing left over, so the first
-   wider fallback font would have turned the label into an ellipsis instead of the code. */
 .rail {
-  flex: 0 0 160px;
+  flex: 0 0 192px;
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  padding: 10px 8px;
+  gap: 4px;
+  padding: 20px 14px;
   border-right: 1px solid var(--line-hairline);
-  background: var(--bg-paper);
+  background: transparent;
   overflow: auto;
 }
 
 .railItem {
+  position: relative;
   display: grid;
-  grid-template-columns: 13px minmax(0, 1fr) auto;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 7px;
-  min-height: 30px;
-  padding: 0 7px;
-  border: none;
-  border-radius: 4px;
-  background: none;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
   color: var(--ink-secondary);
-  /* The rail is words, not values: mono here made 会话 and Skills different widths for no
-     reason and left the code column ragged. Codes below stay mono. */
   font-family: var(--font-sans);
-  font-size: var(--fs-label);
+  font-size: var(--fs-body);
+  font-weight: 400;
   text-align: left;
   cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-mechanical),
+    border-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical),
+    box-shadow var(--duration-fast) var(--ease-mechanical),
+    transform var(--duration-fast) var(--ease-mechanical);
 }
 
-/* The ring sits inside the row it belongs to. At the global 2px offset it drew a rectangle
-   around a 30px row and read as a second selection, next to the real one on the left edge. */
+.railItem:active {
+  transform: scale(0.985);
+}
+
 .railItem:focus-visible {
   outline: 1px solid var(--line-strong);
   outline-offset: -3px;
 }
 
-.railItem:hover {
+.railItem:hover:not([data-active="true"]) {
   background: var(--bg-recessed);
   color: var(--ink-primary);
 }
 
-/* The active subject is a filled row, not a rule: a 1px underline at the far right of a
-   wide rail reads as the edge of the pane. */
 .railItem[data-active="true"] {
-  background: var(--bg-recessed);
+  background: var(--bg-panel);
+  border-color: var(--line-hairline);
   color: var(--ink-primary);
-  box-shadow: inset 2px 0 0 var(--ink-primary);
+  font-weight: 500;
+  box-shadow: var(--shadow-hard-sm);
 }
 
 .railLabel {
@@ -71,12 +73,10 @@
   white-space: nowrap;
 }
 
-/* The mechanism, in the smallest type in the dialog: LIVE, FILE, READ. It never wraps: a
-   code broken across two lines would make one row taller than the six beside it. */
 .railCode {
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  letter-spacing: 0.04em;
+  font-size: 10px;
+  letter-spacing: 0.06em;
   white-space: nowrap;
   color: var(--ink-hint);
 }
@@ -92,36 +92,93 @@
   display: flex;
   flex-direction: column;
   overflow: auto;
-  padding: var(--space-3) var(--space-4) var(--space-4);
-  animation: pane-in var(--duration-fast) var(--ease-mechanical) both;
+  padding: 28px 36px 32px;
+  background: transparent;
+  animation: pane-reveal var(--duration-normal) var(--ease-mechanical) both;
 }
 
-/* A row is a label and a control at opposite ends. Across 1000px of sheet that is a 700px
-   gap the eye has to jump, so the sheet keeps its size and the rows keep a reading width.
-   The pane also grows to the height of the scroller: a pane that kept its natural height
-   left the closing note floating mid-sheet with 300px of nothing under it. */
-.content > * {
-  max-width: 860px;
+.paneHeader {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 820px;
+  margin-bottom: 20px;
+}
+
+.paneHeaderTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.paneTitle {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+}
+
+.paneCode {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--ink-hint);
+}
+
+/* Omoi geometric drafting hairline: crosshair anchor + 1px vector line drawn across */
+.draftingRule {
+  display: block;
+  width: 100%;
+  height: 10px;
+  overflow: visible;
+}
+
+.draftingTick {
+  fill: none;
+  stroke: var(--ink-hint);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.draftingLine {
+  stroke: var(--line-mid);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 800;
+  stroke-dashoffset: 800;
+  animation: draft-line-draw 380ms var(--ease-draw) both;
+}
+
+@keyframes draft-line-draw {
+  from {
+    stroke-dashoffset: 800;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.content > :not(.paneHeader) {
+  width: 100%;
+  max-width: 820px;
   flex: 1 0 auto;
 }
 
-/* Switching subject is not navigation, it is one page replacing another; without this the
-   fixed-size sheet changed its contents in a single frame and read as a repaint glitch. */
-@keyframes pane-in {
+/* Geometric clip-path reveal instead of raw opacity fade-in */
+@keyframes pane-reveal {
   from {
-    opacity: 0;
-    transform: translateY(2px);
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(4px);
   }
   to {
-    opacity: 1;
+    clip-path: inset(0 0 0 0);
     transform: none;
   }
 }
 
-
-/* A three-row pane in a 720px sheet used to end two thirds of the way down with nothing
-   under it. The pane fills the sheet and the closing note sits on the floor, so the empty
-   space reads as margin rather than as missing content. */
 .paneFill {
   display: flex;
   flex-direction: column;
@@ -130,45 +187,51 @@
 
 .paneNote {
   margin: auto 0 0;
-  padding-top: var(--space-3);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--line-hairline);
   font-size: var(--fs-label);
-  line-height: 1.5;
+  line-height: 1.6;
   color: var(--ink-hint);
 }
 
 .tabBody {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  /* The save bar is sticky inside this column: reserve the room it covers, or the last
-     row's hint scrolls under it and reads as cut off. */
+  gap: 20px;
   padding-bottom: 44px;
 }
 
 .group {
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 8px;
 }
 
 .groupTitle {
-  margin: 0 0 var(--space-1);
-  font-size: var(--fs-label);
-  /* 500 rather than 600: the rows underneath are 13px at 400, and a bolder 12px title would
-     start competing with them instead of collecting them. */
+  margin: 0;
+  padding-left: 4px;
+  font-size: var(--fs-micro);
   font-weight: 500;
-  letter-spacing: 0.02em;
-  color: var(--ink-secondary);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-hint);
+}
+
+.groupCard {
+  background: var(--bg-panel);
+  border: 1px solid var(--line-hairline);
+  border-radius: 12px;
+  padding: 2px 18px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
 }
 
 .row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-2) 0;
-  border-bottom: 1px dotted var(--line-hairline);
+  gap: var(--space-5);
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line-hairline);
 }
 
 .row:last-child {
@@ -178,12 +241,10 @@
 .rowText {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 }
 
-/* Two controls on one row: the state word and the door out, kept on one baseline instead
-   of being pushed apart by the row's space-between. */
 .rowControl {
   display: flex;
   align-items: center;
@@ -191,7 +252,6 @@
   flex-shrink: 0;
 }
 
-/* A value the row reports rather than a control it offers. */
 .rowMono {
   flex-shrink: 0;
   font-family: var(--font-mono);
@@ -200,28 +260,29 @@
 }
 
 .rowLabel {
-  font-size: var(--fs-label);
+  font-size: var(--fs-body);
+  font-weight: 500;
   color: var(--ink-primary);
 }
 
 .rowHint {
   font-size: var(--fs-label);
-  line-height: 1.4;
+  line-height: 1.5;
   color: var(--ink-hint);
 }
 
-/* The same track-and-knob the file-backed fields use, so one dialog has one switch. */
+/* INS-minimalist pill switch */
 .switch {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-shrink: 0;
   padding: 0;
   border: none;
   background: none;
   color: var(--ink-muted);
   font-family: var(--font-mono);
-  font-size: var(--fs-label);
+  font-size: var(--fs-micro);
   cursor: pointer;
 }
 
@@ -233,25 +294,33 @@
 .switchTrack {
   position: relative;
   flex-shrink: 0;
-  width: 30px;
-  height: 16px;
+  width: 36px;
+  height: 20px;
   border: 1px solid var(--line-mid);
-  border-radius: 8px;
+  border-radius: 999px;
   background: var(--bg-recessed);
-  transition: background-color var(--duration-fast) var(--ease-mechanical),
+  transition:
+    background-color var(--duration-fast) var(--ease-mechanical),
     border-color var(--duration-fast) var(--ease-mechanical);
 }
 
 .switchKnob {
   position: absolute;
-  top: 1px;
-  left: 1px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
   background: var(--ink-faint);
-  transition: transform var(--duration-fast) var(--ease-mechanical),
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  transition:
+    transform var(--duration-fast) var(--ease-mechanical),
+    width var(--duration-fast) var(--ease-mechanical),
     background-color var(--duration-fast) var(--ease-mechanical);
+}
+
+.switch:active:not(:disabled) .switchKnob {
+  width: 18px;
 }
 
 .switch[data-on="true"] {
@@ -264,45 +333,53 @@
 }
 
 .switch[data-on="true"] .switchKnob {
-  transform: translateX(14px);
+  transform: translateX(16px);
   background: var(--ink-inverse);
+}
+
+.switch[data-on="true"]:active:not(:disabled) .switchKnob {
+  transform: translateX(12px);
 }
 
 .switchText {
   min-width: 3em;
 }
 
+/* Elevated pill-track segmented control */
 .segmented {
   display: inline-flex;
   flex-shrink: 0;
+  gap: 2px;
+  padding: 3px;
   border: 1px solid var(--line-hairline);
-  border-radius: 4px;
-  overflow: hidden;
+  border-radius: 9px;
+  background: var(--bg-recessed);
 }
 
 .segmented button {
-  padding: 4px 9px;
+  padding: 4px 12px;
   border: none;
-  border-right: 1px solid var(--line-hairline);
-  background: none;
+  border-radius: 6px;
+  background: transparent;
   color: var(--ink-secondary);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--fs-label);
   cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical),
+    box-shadow var(--duration-fast) var(--ease-mechanical);
 }
 
-.segmented button:last-child {
-  border-right: none;
-}
-
-.segmented button:hover:not(:disabled) {
+.segmented button:hover:not(:disabled):not([data-active="true"]) {
   color: var(--ink-primary);
 }
 
 .segmented button[data-active="true"] {
-  background: var(--bg-recessed);
+  background: var(--bg-panel);
   color: var(--ink-primary);
-  box-shadow: inset 0 -2px 0 var(--ink-primary);
+  font-weight: 500;
+  box-shadow: var(--shadow-hard-sm);
 }
 
 .segmented button:disabled {
@@ -310,33 +387,41 @@
   opacity: 0.55;
 }
 
-
-
 .plainButton {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   flex-shrink: 0;
-  height: 24px;
-  padding: 0 9px;
-  border: 1px solid var(--line-hairline);
-  border-radius: 4px;
-  background: none;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line-mid);
+  border-radius: 8px;
+  background: var(--bg-panel);
   color: var(--ink-secondary);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--fs-label);
+  font-weight: 500;
   cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical),
+    background-color var(--duration-fast) var(--ease-mechanical);
 }
 
-.plainButton:hover {
+.plainButton:hover:not(:disabled) {
   border-color: var(--line-strong);
   color: var(--ink-primary);
+  background: var(--bg-paper);
+}
+
+.plainButton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .footnote {
-  margin: 0;
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--line-hairline);
+  margin: 0 0 4px;
+  padding-left: 4px;
   font-size: var(--fs-label);
   line-height: 1.5;
   color: var(--ink-hint);
@@ -349,16 +434,17 @@
   color: var(--ink-hint);
 }
 
-/* A phone has no room for a two-column row: the control goes under its label. */
 @media (max-width: 560px) {
   .row {
     flex-direction: column;
     align-items: stretch;
-    gap: 6px;
+    gap: 10px;
   }
 
-  .textInput {
+  .textInput,
+  .select {
     width: 100%;
+    max-width: none;
   }
 
   .segmented,
@@ -368,9 +454,18 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .content,
+  .draftingLine,
   .switch,
-  .switchKnob {
+  .switchKnob,
+  .segmented button,
+  .railItem {
+    animation: none;
     transition: none;
+  }
+
+  .draftingLine {
+    stroke-dashoffset: 0;
   }
 }
 
@@ -386,11 +481,11 @@
 
 .problemList {
   margin: 0;
-  padding: 8px 10px 8px 24px;
+  padding: 10px 12px 10px 26px;
   border: 1px solid var(--line-hairline);
   border-left: 2px solid var(--state-warn);
-  border-radius: 4px;
-  background: var(--bg-recessed);
+  border-radius: 8px;
+  background: var(--bg-panel);
   color: var(--ink-secondary);
   font-size: var(--fs-label);
   line-height: 1.5;
@@ -399,21 +494,120 @@
 .errorText {
   margin: 0;
   font-size: var(--fs-label);
-  color: var(--ink-secondary);
+  color: var(--state-danger);
 }
 
-/* The footer stays put while the fields scroll: a save is one click from any row. */
 .saveBar {
   position: sticky;
-  bottom: -16px;
+  bottom: -32px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   margin-top: 4px;
-  padding: 10px 0 12px;
-  background: var(--bg-panel);
+  padding: 12px 0 16px;
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--blur-md);
+  -webkit-backdrop-filter: var(--blur-md);
   border-top: 1px solid var(--line-hairline);
+}
+
+/* Visual INS theme preview cards (AppearanceSection) */
+.themeGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px 0;
+}
+
+.themeCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line-hairline);
+  border-radius: 12px;
+  background: var(--bg-paper);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-mechanical),
+    box-shadow var(--duration-fast) var(--ease-mechanical),
+    transform var(--duration-fast) var(--ease-mechanical);
+}
+
+.themeCard:hover {
+  border-color: var(--line-mid);
+}
+
+.themeCard:active {
+  transform: scale(0.985);
+}
+
+.themeCard[data-active="true"] {
+  border-color: var(--ink-primary);
+  box-shadow: var(--shadow-hard-sm);
+}
+
+.themePreview {
+  height: 64px;
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 1px solid rgba(128, 128, 128, 0.16);
+}
+
+.themePreview[data-tone="light"] {
+  background: #fbfbfb;
+  color: #141416;
+}
+
+.themePreview[data-tone="dark"] {
+  background: #0b0b0c;
+  color: #f5f5f5;
+}
+
+.themePreviewBar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.themePreviewDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.25;
+}
+
+.themePreviewLine {
+  height: 5px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.14;
+}
+
+.themeCardMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.themeCardTitle {
+  font-size: var(--fs-body);
+  font-weight: 500;
+  color: var(--ink-primary);
+}
+
+.themeCardSub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-hint);
+  letter-spacing: 0.04em;
 }
 
 .saveState {
@@ -428,59 +622,17 @@
   gap: 8px;
 }
 
-
-
-/* One project file: name, size, date, and the two actions a read-only row offers. */
-.fileRow {
-  display: grid;
-  /* name · size · date · 查看 · 复制路径: five cells, or the fifth wraps into a new line. */
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.6fr) minmax(0, 0.9fr) auto auto;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 0;
-  border-bottom: 1px dotted var(--line-hairline);
-  font-size: var(--fs-label);
-}
-
-.fileRow:last-child {
-  border-bottom: none;
-}
-
-.fileRow[data-missing="true"] {
-  opacity: 0.55;
-}
-
-.fileRow > button {
-  justify-self: end;
-  align-self: center;
-}
-
-.fileName {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  font-family: var(--font-mono);
-  font-size: var(--fs-label);
-  color: var(--ink-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.fileMeta,
-
-/* A state, not a button: filled for 已信任, hollow for the rest. */
 .badge {
   flex-shrink: 0;
-  padding: 1px 5px;
+  padding: 2px 8px;
   border: 1px solid var(--line-mid);
-  border-radius: 3px;
+  border-radius: 999px;
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--ink-secondary);
+  background: var(--bg-paper);
 }
 
 .badge[data-state="trusted"] {
@@ -488,8 +640,6 @@
   color: var(--ink-primary);
 }
 
-/* 未启用/未加载 is a fact about the thing, not a warning about it. Amber here spent the
-   one alarm colour the dialog has on a neutral state, so a real one had nowhere louder to go. */
 .badge[data-state="declined"] {
   border-color: var(--line-mid);
   color: var(--ink-hint);
@@ -500,74 +650,27 @@
   color: var(--state-warn);
 }
 
-.linkButton {
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--ink-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-}
-
-.linkButton:hover {
-  color: var(--ink-primary);
-}
-
-.preview {
-  max-height: 240px;
-  margin: 4px 0 0;
-  padding: 10px;
-  overflow: auto;
-  border: 1px solid var(--line-hairline);
-  border-radius: 4px;
-  background: var(--bg-recessed);
-  color: var(--ink-primary);
-  font-family: var(--font-mono);
-  font-size: var(--fs-code);
-  line-height: 1.5;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-@media (max-width: 560px) {
-  /* A grid row has five cells and a phone has room for two, so the row becomes a line:
-     the name takes the width, and the size, 查看 and 复制路径 share the next line. */
-  .fileRow {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 8px;
-    row-gap: 4px;
-  }
-
-  .fileName {
-    flex: 1 1 100%;
-  }
-
-  .fileMeta {
-    margin-right: auto;
-  }
-
-  .fileWhen {
-    display: none;
-  }
-}
-
-/* A native select, dressed as the text inputs: the enum controls in this dialog all use it. */
 .select {
-  min-width: 180px;
+  min-width: 190px;
   max-width: 260px;
-  height: 28px;
-  padding: 0 8px;
+  height: 32px;
+  padding: 0 28px 0 10px;
   border: 1px solid var(--line-mid);
-  border-radius: 5px;
-  background: var(--bg-paper);
+  border-radius: 8px;
+  background-color: var(--bg-paper);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2368686f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  appearance: none;
   color: var(--ink-primary);
   font-family: var(--font-mono);
   font-size: var(--fs-label);
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-mechanical);
+}
+
+.select:hover {
+  border-color: var(--line-strong);
 }
 
 .select:focus-visible {
@@ -575,29 +678,26 @@
   outline: none;
 }
 
-/* Phone: the rail becomes a strip along the top, because a 160px column on a 390px
-   screen leaves the pane too narrow to read a path in. */
 @media (max-width: 720px) {
   .shell {
     flex-direction: column;
   }
 
-  /* Wrapped, not scrolled: eight subjects in a scroller hide the last two behind a
-     gesture nothing announces. */
   .rail {
     flex: 0 0 auto;
     flex-direction: row;
     flex-wrap: wrap;
-    gap: 2px 4px;
-    padding: 6px;
+    gap: 4px;
+    padding: 10px 12px;
     border-right: none;
     border-bottom: 1px solid var(--line-hairline);
   }
 
   .railItem {
-    grid-template-columns: 13px auto;
+    grid-template-columns: 14px auto;
     flex: 0 0 auto;
-    padding: 0 6px;
+    min-height: 32px;
+    padding: 0 10px;
   }
 
   .railCode {
@@ -605,6 +705,10 @@
   }
 
   .content {
-    padding: 10px 12px 14px;
+    padding: 16px 16px 20px;
+  }
+
+  .groupCard {
+    padding: 2px 14px;
   }
 }

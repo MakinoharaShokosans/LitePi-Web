@@ -7,6 +7,8 @@
   justify-content: center;
   padding: 20px;
   background-color: var(--bg-backdrop);
+  backdrop-filter: var(--blur-sm);
+  -webkit-backdrop-filter: var(--blur-sm);
 }
 
 /* A top-anchored sheet keeps one edge still while the other follows the content, so a rail
@@ -30,10 +32,12 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--bg-panel);
-  border: 1px solid var(--line-hairline);
-  border-radius: 10px;
-  box-shadow: var(--shadow-hard-md);
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--blur-lg);
+  -webkit-backdrop-filter: var(--blur-lg);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-dialog), var(--glass-highlight);
   animation: eng-blueprint-open var(--duration-blueprint) var(--ease-mechanical) both;
 }
 
@@ -49,36 +53,35 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 16px;
+  padding: 16px 22px;
   border-bottom: 1px solid var(--line-hairline);
-  background: var(--bg-panel);
+  background: transparent;
 }
 
 .titleGroup {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
 }
 
-/* A solid black block is the loudest thing on a white sheet, so it was out-shouting the
-   title it sits next to. It keeps the block — it is the console's signature — but the title
-   now has the size to be read first. */
 .codeTag {
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
-  padding: 1px 5px;
-  background: var(--ink-primary);
-  color: var(--ink-inverse);
-  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border: 1px solid var(--line-mid);
+  border-radius: 6px;
+  background: var(--bg-paper);
+  color: var(--ink-secondary);
+  letter-spacing: 0.06em;
 }
 
 .title {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--fs-display);
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 .body {

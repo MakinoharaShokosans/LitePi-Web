@@ -35,10 +35,12 @@
      so the cap carries the same 6% and the list still shows the rows it showed before. */
   max-height: 246px;
   overflow-y: auto;
-  border: 1px solid var(--line-mid);
-  border-radius: var(--radius-micro);
-  background: var(--bg-panel);
-  box-shadow: var(--shadow-hard-md);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--blur-md);
+  -webkit-backdrop-filter: var(--blur-md);
+  box-shadow: var(--shadow-float), var(--glass-highlight);
 }
 
 .option {

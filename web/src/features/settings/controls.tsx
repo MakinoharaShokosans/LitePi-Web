@@ -20,7 +20,7 @@ export function Group({ title, children }: { title: string; children: ReactNode 
 	return (
 		<section className={styles.group}>
 			<h3 className={styles.groupTitle}>{title}</h3>
-			{children}
+			<div className={styles.groupCard}>{children}</div>
 		</section>
 	);
 }

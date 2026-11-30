@@ -107,6 +107,16 @@
   --duration-fast: 150ms;
   --duration-normal: 260ms;
   --duration-blueprint: 340ms;
+
+  /* Glassmorphism & Floating Elevation */
+  --glass-bg: rgba(255, 255, 255, 0.78);
+  --glass-bg-strong: rgba(255, 255, 255, 0.88);
+  --glass-border: rgba(20, 20, 22, 0.08);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --blur-sm: blur(10px) saturate(140%);
+  --blur-md: blur(18px) saturate(160%);
+  --blur-lg: blur(24px) saturate(170%);
+  --shadow-float: 0 12px 36px rgba(20, 20, 22, 0.08), 0 2px 8px rgba(20, 20, 22, 0.04);
 }
 
 [data-theme="dark"] {
@@ -152,4 +162,10 @@
   --shadow-hard-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
   --shadow-hard-md: 0 12px 32px rgba(0, 0, 0, 0.55);
   --shadow-dialog: 0 26px 64px rgba(0, 0, 0, 0.62), 0 6px 18px rgba(0, 0, 0, 0.4);
+
+  --glass-bg: rgba(18, 18, 20, 0.78);
+  --glass-bg-strong: rgba(18, 18, 20, 0.88);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --shadow-float: 0 12px 36px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.25);
 }

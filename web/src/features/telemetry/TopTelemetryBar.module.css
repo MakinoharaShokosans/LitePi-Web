@@ -37,11 +37,14 @@
 }
 
 .demoTag {
-  padding: 1px 6px;
-  background: var(--ink-primary);
-  color: var(--ink-inverse);
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border: 1px solid var(--line-mid);
+  border-radius: 999px;
+  background: var(--bg-panel);
+  color: var(--ink-primary);
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: 0.05em;
 }
 
 .bar {
@@ -49,10 +52,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  height: 48px;
-  padding: 0 16px;
-  background: var(--bg-paper);
-  border-bottom: 1px solid var(--line-hairline);
+  height: 52px;
+  padding: 0 20px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--blur-md);
+  -webkit-backdrop-filter: var(--blur-md);
+  border-bottom: 1px solid var(--glass-border);
 }
 
 .left {

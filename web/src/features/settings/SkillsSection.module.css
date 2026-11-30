@@ -10,7 +10,7 @@
   gap: 12px;
 }
 
-/* One column, full width: a row is a whole skill, not an index into a detail pane. */
+/* One column, full width: an INS minimalist card list. */
 .list {
   display: flex;
   flex-direction: column;
@@ -18,52 +18,77 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  background: var(--bg-panel);
+  border: 1px solid var(--line-hairline);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
 }
 
-/* Eight rows of the same icon said nothing that the row itself did not say, so the rows are
-   divided by a hairline instead: a catalogue reads as a list, not as a column of marks. */
 .list > li + li {
   border-top: 1px solid var(--line-hairline);
 }
 
 .row {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   width: 100%;
-  padding: 8px;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  background: none;
+  padding: 14px 18px;
+  border: none;
+  background: transparent;
   color: var(--ink-secondary);
   font-family: var(--font-mono);
-  font-size: var(--fs-label);
+  font-size: var(--fs-body);
   text-align: left;
   cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical);
 }
 
 .row:hover {
-  border-color: var(--line-hairline);
-  background: var(--bg-recessed);
+  background: var(--bg-paper);
+  color: var(--ink-primary);
+}
+
+.row:active {
+  transform: scale(0.992);
+}
+
+.rowChevron {
+  flex-shrink: 0;
+  color: var(--ink-hint);
+  opacity: 0.6;
+  transition:
+    transform var(--duration-fast) var(--ease-mechanical),
+    opacity var(--duration-fast) var(--ease-mechanical);
+}
+
+.row:hover .rowChevron {
+  transform: translateX(3px);
+  opacity: 1;
   color: var(--ink-primary);
 }
 
 .row:focus-visible {
   outline: 1px solid var(--ink-primary);
-  outline-offset: -1px;
+  outline-offset: -2px;
 }
 
-.row:hover .rowText {
+.rowText {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
+  flex: 1;
 }
 
 .rowHead {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -72,19 +97,21 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--fs-label);
-  color: inherit;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  color: var(--ink-primary);
 }
 
 /* A state, not a button: agent skills apply everywhere, project skills only here. */
 .badge {
   flex-shrink: 0;
-  padding: 0 4px;
+  padding: 1px 8px;
   border: 1px solid var(--line-mid);
-  border-radius: 3px;
-  font-size: var(--fs-micro);
-  letter-spacing: 0.02em;
+  border-radius: 999px;
+  font-size: 10px;
+  letter-spacing: 0.03em;
   color: var(--ink-secondary);
+  background: var(--bg-paper);
 }
 
 .badge[data-source="project"] {

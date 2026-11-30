@@ -58,26 +58,22 @@
   line-height: 1.5;
 }
 
-/* The pane's one scroller: the header stays put while the rows move under it. Without the
-   scroller the list would take its min-content width from the longest name and push the
-   badges out of the dialog. */
 .list {
   display: flex;
   flex-direction: column;
   gap: 0;
-  flex: 1;
-  min-height: 0;
+  flex: 0 0 auto;
   min-width: 0;
   margin: 0;
   padding: 0;
-  overflow-y: auto;
   list-style: none;
-  /* Every scrollbar in this app is hidden, so the row that is cut off has to say so. */
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+  background: var(--bg-panel);
+  border: 1px solid var(--line-hairline);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
 }
 
-/* One line per row now that the pane is the full width: name, transport, then the two
-   things that decide whether the operator cares, right-aligned. */
 .list > li + li {
   border-top: 1px solid var(--line-hairline);
 }
@@ -85,36 +81,58 @@
 .row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
-  padding: 8px 9px;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  background: none;
+  padding: 13px 18px;
+  border: none;
+  background: transparent;
   color: var(--ink-secondary);
   font-family: var(--font-mono);
-  font-size: var(--fs-label);
+  font-size: var(--fs-body);
   text-align: left;
   cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical);
 }
 
 .row:hover {
-  border-color: var(--line-hairline);
-  background: var(--bg-recessed);
+  background: var(--bg-paper);
+  color: var(--ink-primary);
+}
+
+.row:active {
+  transform: scale(0.992);
+}
+
+.rowChevron {
+  flex-shrink: 0;
+  color: var(--ink-hint);
+  opacity: 0.6;
+  transition:
+    transform var(--duration-fast) var(--ease-mechanical),
+    opacity var(--duration-fast) var(--ease-mechanical);
+}
+
+.row:hover .rowChevron {
+  transform: translateX(3px);
+  opacity: 1;
   color: var(--ink-primary);
 }
 
 .row:focus-visible {
   outline: 1px solid var(--ink-primary);
-  outline-offset: -1px;
+  outline-offset: -2px;
 }
 
-.row:hover .rowName {
+.rowName {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-weight: 500;
+  color: var(--ink-primary);
 }
 
 .transport {
@@ -127,13 +145,14 @@
 /* A state, not a button: filled when pi loads it, hollow and warned when it does not. */
 .badge {
   flex-shrink: 0;
-  padding: 1px 5px;
+  padding: 2px 8px;
   border: 1px solid var(--line-mid);
-  border-radius: 3px;
+  border-radius: 999px;
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  letter-spacing: 0.02em;
+  font-size: 10px;
+  letter-spacing: 0.03em;
   color: var(--ink-secondary);
+  background: var(--bg-paper);
 }
 
 .badge[data-state="loaded"],

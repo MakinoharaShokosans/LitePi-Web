@@ -143,76 +143,78 @@ export function EndpointsSection() {
 					新建会话时 pi 用的起点。写进 <code>{snapshot?.path ?? "settings.json"}</code>，重启 pi 后生效。
 				</p>
 
-				<div className={styles.row}>
-					<div className={styles.rowText}>
-						<span className={styles.rowLabel}>供应商</span>
-						<span className={styles.rowHint}>留空表示不指定，由 pi 用内置顺序挑。</span>
+				<div className={styles.groupCard}>
+					<div className={styles.row}>
+						<div className={styles.rowText}>
+							<span className={styles.rowLabel}>供应商</span>
+							<span className={styles.rowHint}>留空表示不指定，由 pi 用内置顺序挑。</span>
+						</div>
+						<select
+							className={styles.select}
+							value={draft.provider}
+							aria-label="默认供应商"
+							onChange={(event) => {
+								// A model from another provider would point at a pair that does not exist,
+								// so changing the box clears the model and asks for a new one.
+								setDraft((current) => ({ ...current, provider: event.target.value, model: "" }));
+							}}
+						>
+							<option value="">（不指定）</option>
+							<StoredOption value={draft.provider} known={providers.includes(draft.provider)} />
+							{providers.map((provider) => (
+								<option key={provider} value={provider}>
+									{provider}
+								</option>
+							))}
+						</select>
 					</div>
-					<select
-						className={styles.select}
-						value={draft.provider}
-						aria-label="默认供应商"
-						onChange={(event) => {
-							// A model from another provider would point at a pair that does not exist,
-							// so changing the box clears the model and asks for a new one.
-							setDraft((current) => ({ ...current, provider: event.target.value, model: "" }));
-						}}
-					>
-						<option value="">（不指定）</option>
-						<StoredOption value={draft.provider} known={providers.includes(draft.provider)} />
-						{providers.map((provider) => (
-							<option key={provider} value={provider}>
-								{provider}
-							</option>
-						))}
-					</select>
-				</div>
 
-				<div className={styles.row}>
-					<div className={styles.rowText}>
-						<span className={styles.rowLabel}>模型</span>
-						<span className={styles.rowHint}>
-							{draft.provider === "" ? "全部可用模型。" : `${draft.provider} 的模型。`}
-						</span>
-					</div>
-					<select
-						className={styles.select}
-						value={draft.model}
-						aria-label="默认模型"
-						onChange={(event) => setDraft((current) => ({ ...current, model: event.target.value }))}
-					>
-						<option value="">（不指定）</option>
-						<StoredOption
+					<div className={styles.row}>
+						<div className={styles.rowText}>
+							<span className={styles.rowLabel}>模型</span>
+							<span className={styles.rowHint}>
+								{draft.provider === "" ? "全部可用模型。" : `${draft.provider} 的模型。`}
+							</span>
+						</div>
+						<select
+							className={styles.select}
 							value={draft.model}
-							known={models.some((model) => model.id === draft.model)}
-						/>
-						{models.map((model) => (
-							<option key={`${model.provider}/${model.id}`} value={model.id}>
-								{draft.provider === "" ? `${model.provider} / ${model.name}` : model.name}
-							</option>
-						))}
-					</select>
-				</div>
-
-				<div className={styles.row}>
-					<div className={styles.rowText}>
-						<span className={styles.rowLabel}>思考级别</span>
-						<span className={styles.rowHint}>这个模型默认花多少推理预算。</span>
+							aria-label="默认模型"
+							onChange={(event) => setDraft((current) => ({ ...current, model: event.target.value }))}
+						>
+							<option value="">（不指定）</option>
+							<StoredOption
+								value={draft.model}
+								known={models.some((model) => model.id === draft.model)}
+							/>
+							{models.map((model) => (
+								<option key={`${model.provider}/${model.id}`} value={model.id}>
+									{draft.provider === "" ? `${model.provider} / ${model.name}` : model.name}
+								</option>
+							))}
+						</select>
 					</div>
-					<select
-						className={styles.select}
-						value={draft.thinking}
-						aria-label="默认思考级别"
-						onChange={(event) => setDraft((current) => ({ ...current, thinking: event.target.value }))}
-					>
-						<option value="">（不指定）</option>
-						<StoredOption value={draft.thinking} known={state.thinkingLevels.some((level) => level === draft.thinking)} />
-						{state.thinkingLevels.map((level) => (
-							<option key={level} value={level}>
-								{level}
-							</option>
-						))}
-					</select>
+
+					<div className={styles.row}>
+						<div className={styles.rowText}>
+							<span className={styles.rowLabel}>思考级别</span>
+							<span className={styles.rowHint}>这个模型默认花多少推理预算。</span>
+						</div>
+						<select
+							className={styles.select}
+							value={draft.thinking}
+							aria-label="默认思考级别"
+							onChange={(event) => setDraft((current) => ({ ...current, thinking: event.target.value }))}
+						>
+							<option value="">（不指定）</option>
+							<StoredOption value={draft.thinking} known={state.thinkingLevels.some((level) => level === draft.thinking)} />
+							{state.thinkingLevels.map((level) => (
+								<option key={level} value={level}>
+									{level}
+								</option>
+							))}
+						</select>
+					</div>
 				</div>
 
 				{error !== null ? <p className={styles.errorText}>{error}</p> : null}

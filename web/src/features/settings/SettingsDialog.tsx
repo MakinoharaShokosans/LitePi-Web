@@ -74,18 +74,16 @@ export function SettingsDialog() {
 		if (state.settingsOpen) setSection("session");
 	}, [state.settingsOpen]);
 
+	const currentSection = SECTIONS.find((entry) => entry.id === section) ?? SECTIONS[0];
+
 	return (
 		<BlueprintModal
 			open={state.settingsOpen}
 			onClose={() => setSettingsOpen(false)}
 			title="设置"
 			codeTag="SETTINGS"
-			maxWidth={1040}
-			// The sheet is top-anchored and holds a floor rather than a fixed height: the rail
-			// never moves (its rows are measured from a still top edge), while a three-row pane
-			// does not open as 400px of empty paper under its last row.
-			align="top"
-			minHeight={560}
+			maxWidth={1000}
+			height={680}
 		>
 			<div className={styles.shell}>
 				{/* The rail is a tablist, not a nav: it swaps one pane inside one sheet, and
@@ -111,7 +109,7 @@ export function SettingsDialog() {
 							data-active={section === entry.id}
 							onClick={() => setSection(entry.id)}
 						>
-							<SvgIcon name={entry.icon} size={13} />
+							<SvgIcon name={entry.icon} size={14} />
 							<span className={styles.railLabel}>{entry.label}</span>
 							<span className={styles.railCode}>{entry.code}</span>
 						</button>
@@ -127,6 +125,21 @@ export function SettingsDialog() {
 					id={`settings-pane-${section}`}
 					aria-labelledby={`settings-tab-${section}`}
 				>
+					<div className={styles.paneHeader}>
+						<div className={styles.paneHeaderTop}>
+							<h3 className={styles.paneTitle}>{currentSection.label}</h3>
+							<span className={styles.paneCode}>{currentSection.code}</span>
+						</div>
+						<svg
+							className={styles.draftingRule}
+							viewBox="0 0 800 10"
+							preserveAspectRatio="none"
+							aria-hidden="true"
+						>
+							<path className={styles.draftingTick} d="M 4 1 V 9 M 0 5 H 8" />
+							<line className={styles.draftingLine} x1="12" y1="5" x2="800" y2="5" />
+						</svg>
+					</div>
 					{section === "session" ? <SessionTab /> : null}
 					{section === "skills" ? <SkillsSection /> : null}
 					{section === "mcp" ? <McpSection /> : null}

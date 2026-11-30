@@ -1,26 +1,26 @@
 .composerWrap {
   position: relative;
   flex-shrink: 0;
-  /*
-   * Matches the transcript column so the field does not run wider than the answer.
-   * The 10px right padding mirrors the transcript's scrollbar gutter, which is what
-   * makes both columns share the same content box and therefore the same edges.
-   */
   width: 70%;
   max-width: 1100px;
   margin: 0 auto;
-  padding: 6px 10px 16px 0;
+  padding: 6px 10px 20px 0;
   border-top: none;
-  background: var(--bg-paper);
+  background: transparent;
 }
 
 .box {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--line-hairline);
-  border-radius: 10px;
-  background: var(--bg-panel);
-  transition: border-color var(--duration-fast) var(--ease-mechanical);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--blur-lg);
+  -webkit-backdrop-filter: var(--blur-lg);
+  box-shadow: var(--shadow-float), var(--glass-highlight);
+  transition:
+    border-color var(--duration-fast) var(--ease-mechanical),
+    box-shadow var(--duration-fast) var(--ease-mechanical);
 }
 
 /* The box is the field: the textarea inside it draws no ring of its own, so this edge

@@ -64,16 +64,18 @@
 
 .menu {
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + 6px);
   left: 0;
   width: max-content;
   min-width: 100%;
   max-width: 300px;
-  padding: 4px;
-  background: var(--bg-panel);
-  border: 1px solid var(--line-hairline);
-  border-radius: 8px;
-  box-shadow: var(--shadow-hard-md);
+  padding: 5px;
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--blur-md);
+  -webkit-backdrop-filter: var(--blur-md);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-float), var(--glass-highlight);
   z-index: var(--z-dropdown);
   /* The height cap comes from the measured room; a list taller than it scrolls. */
   overflow-y: auto;
