@@ -25,6 +25,13 @@ writeFileSync(join(dir, `${process.pid}.identity`), session);
 let streaming = false;
 let timers = [];
 let compactionTimer = null;
+/**
+ * The conversation as pi holds it in memory, which is not the same thing as the session
+ * file: the assistant message being written is in here before `message_end` puts it on
+ * disk. A console that repaints a running session reads this, so the fixture has to model
+ * it or a repaint mid-turn looks like a turn that never happened.
+ */
+const messages = [];
 
 function record(command) {
 	if (log !== undefined) appendFileSync(log, `${command}\n`);
@@ -44,6 +51,8 @@ function startTurn() {
 	streaming = true;
 	emit({ type: "agent_start" });
 	const words = ["alpha", "beta", "gamma", "delta", "epsilon"];
+	const partial = { role: "assistant", content: [{ type: "text", text: "" }], timestamp: Date.now() };
+	messages.push(partial);
 	let index = 0;
 	const tick = setInterval(() => {
 		if (index >= words.length) {
@@ -52,10 +61,11 @@ function startTurn() {
 			emit({ type: "agent_settled", aborted: false });
 			return;
 		}
+		partial.content[0].text += (index === 0 ? "" : " ") + words[index];
 		emit({
 			type: "message_update",
 			usage: { input: 0, output: index + 1, cacheRead: 0, cacheWrite: 0, total: index + 1, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } },
-			assistantMessageEvent: { type: "text_delta", contentIndex: 0, delta: words[index] },
+			assistantMessageEvent: { type: "text_delta", contentIndex: 0, delta: (index === 0 ? "" : " ") + words[index] },
 		});
 		index += 1;
 	}, Number.parseInt(process.env.FAKE_PI_TICK_MS ?? "40", 10));
@@ -89,7 +99,8 @@ lines.on("line", (line) => {
 			});
 			break;
 		case "get_messages":
-			reply(command.id, "get_messages", { messages: [] });
+			// Includes the in-flight assistant message: that is the one the disk does not have.
+			reply(command.id, "get_messages", { messages });
 			break;
 		case "get_available_models":
 			reply(command.id, "get_available_models", { models: [] });
@@ -129,6 +140,7 @@ lines.on("line", (line) => {
 			reply(command.id, "prompt", { ok: true });
 			// Real pi opens a turn with the user message; a console that never sees one would
 			// paint no turn at all, so the fixture has to echo it too.
+			messages.push({ role: "user", content: command.message, timestamp: Date.now() });
 			emit({ type: "message_start", message: { role: "user", content: command.message, timestamp: Date.now() } });
 			emit({ type: "message_end", message: { role: "user", content: command.message, timestamp: Date.now() } });
 			// A real extension blocks its turn on a dialog; FAKE_PI_ASK reproduces that so a

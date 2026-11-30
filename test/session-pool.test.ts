@@ -12,6 +12,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../server/routes.ts";
 import { SessionPool } from "../server/session-pool.ts";
 import { readState, writeState } from "../server/store.ts";
+import { awaitingNextTurn } from "../web/src/features/stream/turnFacts.ts";
+import { consoleReducer, initialState } from "../web/src/state/console-store.tsx";
 
 /** The fixture's bin is node itself, with the fake pi as its only argument. */
 const FAKE_PI = join(import.meta.dirname, "fixtures", "fake-pi.mjs");
@@ -620,5 +622,78 @@ describe("idle reaping", () => {
 		sweep.mockRestore();
 		await off.closeAll();
 		await never.closeAll();
+	});
+});
+
+describe("repainting a session that is mid-turn", () => {
+	/**
+	 * The bug this pins: the console has one conversation on screen and switches to another,
+	 * then back. Nothing about the first session stopped — the bridge reuses its process and
+	 * never sends an abort — but the repaint used to look like a restart.
+	 *
+	 * The disk is the archive; a running process is the truth. Its `get_messages` holds the
+	 * assistant message being written, which the file does not have until `message_end`, so a
+	 * repaint that reads the process shows everything that arrived while the console was away.
+	 */
+	it("keeps what the run produced while the console was looking elsewhere", async () => {
+		const { pool, project } = bench!;
+		// A slow fixture: opening the other session spawns a node process, which costs more
+		// than the 200ms the default run takes, and the test needs the run to still be going.
+		process.env.FAKE_PI_TICK_MS = "150";
+		const a = await pool.open(project);
+		type Written = { messages: { role: string; content: { type: string; text?: string }[] | string }[] };
+		const textOf = (payload: Written): string =>
+			payload.messages
+				.filter((message) => message.role === "assistant")
+				.map((message) => (typeof message.content === "string" ? message.content : message.content.map((block) => block.text ?? "").join("")))
+				.join("");
+
+		await a.pi.send({ type: "prompt", message: "开始" });
+		await new Promise((resolve) => setTimeout(resolve, 60));
+		const onLeaving = textOf(await a.pi.send<Written>({ type: "get_messages" }));
+
+		// Another conversation is opened and read: the first one keeps producing.
+		await pool.fresh(project);
+		await new Promise((resolve) => setTimeout(resolve, 60));
+
+		const payload = await api.bootstrap(contextOf(bench!), project, a.sessionFile);
+		delete process.env.FAKE_PI_TICK_MS;
+		expect(payload.process).toBe("running");
+		expect(payload.state?.isStreaming).toBe(true);
+		// What arrived while the console was away is in the repaint: the process, not the file.
+		expect(textOf(payload as unknown as Written).length).toBeGreaterThan(onLeaving.length);
+		expect(payload.messages.at(-1)?.role).toBe("assistant");
+	});
+
+	it("paints that repaint as a turn still being written, not as one about to start", async () => {
+		const { pool, project } = bench!;
+		const entry = await pool.open(project);
+		await entry.pi.send({ type: "prompt", message: "开始" });
+		await new Promise((resolve) => setTimeout(resolve, 90));
+
+		const payload = await api.bootstrap(contextOf(bench!), project, entry.sessionFile);
+		const state = consoleReducer(initialState, { type: "set_session", payload });
+
+		expect(state.running).toBe(true);
+		expect(state.turns.at(-1)?.status).toBe("streaming");
+		expect(state.activeTurnId).toBe(state.turns.at(-1)?.id);
+		// No second ring and no "正在准备这一轮…": the turn on screen is the one being written.
+		expect(awaitingNextTurn({ pending: state.pending, running: state.running, activeTurnId: state.activeTurnId })).toBe(false);
+	});
+
+	it("closes the turn once the run settles and the session is repainted", async () => {
+		const { pool, project } = bench!;
+		const entry = await pool.open(project);
+		await entry.pi.send({ type: "prompt", message: "开始" });
+		// Five ticks of 40ms plus the settle frame, with room to spare.
+		await new Promise((resolve) => setTimeout(resolve, 400));
+
+		const payload = await api.bootstrap(contextOf(bench!), project, entry.sessionFile);
+		const state = consoleReducer(initialState, { type: "set_session", payload });
+
+		expect(payload.state?.isStreaming).toBe(false);
+		expect(state.running).toBe(false);
+		expect(state.turns.every((turn) => turn.status === "done")).toBe(true);
+		expect(state.activeTurnId).toBeNull();
 	});
 });

@@ -51,7 +51,11 @@ export function InferenceStream() {
 	const [foldOpen, setFoldOpen] = useState(false);
 	const fold = useMemo(() => foldTurns(turns, TURN_KEEP, foldOpen), [turns, foldOpen]);
 	/** No turn block exists yet, so the list itself has to say that a turn is starting. */
-	const waiting = awaitingNextTurn({ pending: state.pending, running: state.running, turns });
+	const waiting = awaitingNextTurn({
+		pending: state.pending,
+		running: state.running,
+		activeTurnId: state.activeTurnId,
+	});
 	const {
 		scrollVpRef,
 		turnRefs,

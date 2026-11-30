@@ -99,29 +99,34 @@ describe("nextTurnNumber", () => {
 });
 
 describe("awaitingNextTurn", () => {
-	const streaming = (): Turn[] => [...conversation(2), { ...turn(3), status: "streaming" }];
+	const live = "t2";
 
 	it("waits while a send is pending", () => {
-		expect(awaitingNextTurn({ pending: true, running: false, turns: conversation(2) })).toBe(true);
+		expect(awaitingNextTurn({ pending: true, running: false, activeTurnId: null })).toBe(true);
 	});
 
-	it("waits while a run is under way with no turn to show for it", () => {
-		expect(awaitingNextTurn({ pending: false, running: true, turns: conversation(2) })).toBe(true);
+	it("waits while a run is under way with no turn to write into", () => {
+		expect(awaitingNextTurn({ pending: false, running: true, activeTurnId: null })).toBe(true);
 	});
 
-	it("says nothing extra while a turn is streaming", () => {
+	it("says nothing extra while a run has a turn on screen", () => {
 		// The streaming turn block carries the loader, so a second one would claim two turns.
-		expect(awaitingNextTurn({ pending: false, running: true, turns: streaming() })).toBe(false);
+		expect(awaitingNextTurn({ pending: false, running: true, activeTurnId: live })).toBe(false);
+	});
+
+	it("stays quiet between the low-level runs of one turn", () => {
+		// `agent_end` closes one low-level run and the same turn carries on: after a plain
+		// answer, after a compaction, after a retry. Reading the list's statuses instead of
+		// the id drew "正在准备这一轮…" over work that was still happening.
+		expect(awaitingNextTurn({ pending: false, running: true, activeTurnId: live })).toBe(false);
 	});
 
 	it("keeps waiting through a steer, and stops when the run is over", () => {
-		// `activeTurnId` outlives `agent_settled`, so asking the list — not the id — is what
-		// keeps a steer into a live turn from drawing a phantom turn beside the real one.
-		expect(awaitingNextTurn({ pending: true, running: true, turns: streaming() })).toBe(true);
-		expect(awaitingNextTurn({ pending: false, running: false, turns: streaming() })).toBe(false);
+		expect(awaitingNextTurn({ pending: true, running: true, activeTurnId: live })).toBe(true);
+		expect(awaitingNextTurn({ pending: false, running: false, activeTurnId: live })).toBe(false);
 	});
 
 	it("is quiet when idle", () => {
-		expect(awaitingNextTurn({ pending: false, running: false, turns: conversation(2) })).toBe(false);
+		expect(awaitingNextTurn({ pending: false, running: false, activeTurnId: null })).toBe(false);
 	});
 });

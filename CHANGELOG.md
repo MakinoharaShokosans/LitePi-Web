@@ -6,6 +6,19 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Switching away from a running conversation and back no longer looks like a restart.** The
+  bridge never stopped the process and never sent an abort; the console replayed the session
+  file, which has no half-written answer, and closed every turn — so a live turn read as
+  finished with "正在准备这一轮…" under it. A repaint now re-attaches the live turn
+  (`status: "streaming"`, `activeTurnId`, deltas land in the same block, no split), and the
+  "next turn is starting" row is decided by `pending || (running && activeTurnId === null)`
+  instead of by "no turn is streaming" — which also fired after every plain answer, between
+  the low-level runs of one turn, and around a compaction.
+- **A flaky reducer test.** Two `hydrated()` states 1ms apart were compared whole; the test now
+  clones one starting state.
+
 ### Added
 
 - **A static demo you can click, and no bridge behind it.** `pnpm run build:demo` compiles the

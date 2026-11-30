@@ -11,6 +11,7 @@
 import { describe, expect, it } from "vitest";
 import type { BootstrapPayload, PiEvent, PiMessage, SessionState, Turn } from "../web/src/api/types.ts";
 import { consoleReducer, type ConsoleState, initialState, type SessionFlag } from "../web/src/state/console-store.tsx";
+import { awaitingNextTurn } from "../web/src/features/stream/turnFacts.ts";
 
 function bootstrap(overrides: Partial<BootstrapPayload> = {}): BootstrapPayload {
 	return {
@@ -644,8 +645,11 @@ describe("a batched frame", () => {
 	];
 
 	it("folds a frame exactly as applying its events one by one does", () => {
-		const batched = consoleReducer(hydrated(), { type: "apply_events", events: frame });
-		const oneByOne = apply(hydrated(), frame);
+		// One starting state, cloned: two `hydrated()` calls are 1ms apart and a turn that has no
+		// timestamp of its own takes `Date.now()`, which made this comparison flaky.
+		const start = hydrated();
+		const batched = consoleReducer(structuredClone(start), { type: "apply_events", events: frame });
+		const oneByOne = apply(structuredClone(start), frame);
 		expect(batched).toEqual(oneByOne);
 		expect(batched.turns).toHaveLength(1);
 		expect(batched.turns[0]?.entries).toMatchObject([{ kind: "markdown", text: "half a sentence" }]);
@@ -893,5 +897,66 @@ describe("the runtime switches", () => {
 	it("keeps sessions without a state from growing one", () => {
 		const empty = consoleReducer(initialState, { type: "set_auto_compaction", enabled: false });
 		expect(empty.session).toBeNull();
+	});
+});
+
+describe("a live turn repainted from the bridge", () => {
+	/**
+	 * Switching to another session and back reloads the painted one from the bridge, which
+	 * reports the file on disk plus `isStreaming`. The file holds no half-written answer, so
+	 * the last turn replays as *done* unless the repaint re-attaches it — and the running
+	 * answer then has nowhere to land: the console drew "正在准备这一轮…" over a turn that was
+	 * in fact still being written, and every delta was dropped by `withActiveTurn`.
+	 */
+	const liveMessages: PiMessage[] = [
+		{ role: "user", content: "do the thing", timestamp: 1 },
+		{ role: "assistant", content: [{ type: "text", text: "the first half" }], timestamp: 2 },
+	];
+
+	function repainted(): ConsoleState {
+		return consoleReducer(initialState, {
+			type: "set_session",
+			payload: bootstrap({
+				state: { ...bootstrap().state!, isStreaming: true, messageCount: 2 },
+				messages: liveMessages,
+			}),
+		});
+	}
+
+	it("keeps the last turn streaming instead of closing it", () => {
+		expect(lastTurn(repainted()).status).toBe("streaming");
+	});
+
+	it("points the active turn at the last one, so the rest of the answer lands", () => {
+		const state = repainted();
+		expect(state.activeTurnId).toBe(lastTurn(state).id);
+	});
+
+	it("shows no 'preparing the next turn' row over a turn that is still running", () => {
+		const state = repainted();
+		expect(awaitingNextTurn({ pending: state.pending, running: state.running, activeTurnId: state.activeTurnId })).toBe(false);
+	});
+
+	it("appends the deltas that arrive after the repaint", () => {
+		const state = repainted();
+		const after = apply(state, [
+			{
+				type: "message_update",
+				usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { total: 0 } },
+				assistantMessageEvent: { type: "text_delta", contentIndex: 0, delta: " and the rest" },
+			},
+		]);
+		const markdown = after.turns
+			.at(-1)!
+			.entries.filter((entry) => entry.kind === "markdown")
+			.map((entry) => (entry.kind === "markdown" ? entry.text : ""));
+		// One block, continued: two blocks would draw the answer split in half.
+		expect(markdown).toEqual(["the first half and the rest"]);
+	});
+
+	it("still closes every turn when the bridge says the session is idle", () => {
+		const state = consoleReducer(initialState, { type: "set_session", payload: bootstrap({ messages: liveMessages }) });
+		expect(state.turns.every((turn) => turn.status === "done")).toBe(true);
+		expect(state.activeTurnId).toBeNull();
 	});
 });

@@ -226,6 +226,12 @@ write-only, and an empty box means "keep what is stored".
    `state/`, and the check refuses the edge.
 6. **The demo transport loads on demand.** It is a separate chunk behind a dynamic import; a
    page that reaches a bridge never pays for it.
+7. **The file is the archive; a running process is the truth.** A session with a process is
+   painted from its own `get_messages`, which holds the assistant message being written — the
+   session file does not have it until `message_end`. So switching away and back shows what
+   arrived in between, and the repaint marks that last turn `streaming` with `activeTurnId`
+   pointing at it. Reading the file instead drew a finished turn plus "正在准备这一轮…" over a
+   run that had never stopped.
 
 ## Testing map
 

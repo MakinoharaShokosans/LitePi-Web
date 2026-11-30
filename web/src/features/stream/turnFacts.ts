@@ -45,13 +45,19 @@ export function nextTurnNumber(turns: Turn[]): number {
 /**
  * Whether the console is between turns with a run under way — the gap that looks like a stop.
  *
- * A send is pending until pi answers, and `running` outlives the turn it settled, so the
- * question is asked of the list rather than of `activeTurnId`: that id is set when a turn
- * starts and is never cleared by a settle, so a steer into a live turn would look like a
- * second, phantom turn with a second ring beside the streaming one.
+ * The question is asked of `activeTurnId`, not of the turn list's statuses: a run reports
+ * `agent_end` between low-level runs and carries on through retries, compaction recovery,
+ * steering and queued messages, so a list that happens to hold no streaming turn proves
+ * nothing — that test drew a "preparing the next turn" row after every plain answer, after
+ * every compaction, and over every session repainted from disk mid-turn. A run with an id to
+ * write into is a run with a turn on screen; only a run with nothing to write into is waiting.
  */
-export function awaitingNextTurn(input: { pending: boolean; running: boolean; turns: Turn[] }): boolean {
-	return input.pending || (input.running && !input.turns.some((turn) => turn.status === "streaming"));
+export function awaitingNextTurn(input: {
+	pending: boolean;
+	running: boolean;
+	activeTurnId: string | null;
+}): boolean {
+	return input.pending || (input.running && input.activeTurnId === null);
 }
 
 export function formatTurnElapsed(turn: Turn, now: number): string {

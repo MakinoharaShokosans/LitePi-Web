@@ -19,6 +19,14 @@ function hydrate(state: ConsoleState, payload: BootstrapPayload): ConsoleState {
 	const sessionFile = payload.state?.sessionFile ?? null;
 	// A repaint of the session already on screen keeps what the operator queued meanwhile.
 	const sameSession = sessionFile !== null && state.session?.sessionFile === sessionFile;
+	// The file on disk carries no half-written answer, so replaying it closes every turn. A
+	// session the bridge reports as streaming is mid-turn: leaving that turn closed drew
+	// "正在准备这一轮…" over an answer still arriving, and `withActiveTurn` had no id to append
+	// the rest to. Re-attaching the last turn is what makes a revisit resume instead of restart.
+	const streaming = payload.state?.isStreaming === true;
+	const turns = turnsFromMessages(payload.messages, payload.compactions, payload.turnOffset ?? 0);
+	const live = streaming ? turns.at(-1) : undefined;
+	if (live !== undefined) live.status = "streaming";
 	return {
 		...state,
 		project: payload.project,
@@ -30,10 +38,10 @@ function hydrate(state: ConsoleState, payload: BootstrapPayload): ConsoleState {
 		commands: payload.commands,
 		// A workspace with no session has no run behind it: the empty state is null, not an invention.
 		stats: payload.state === null ? null : payload.stats,
-		turns: turnsFromMessages(payload.messages, payload.compactions, payload.turnOffset ?? 0),
-		activeTurnId: null,
+		turns,
+		activeTurnId: live?.id ?? null,
 		pendingEchoTurnId: null,
-		running: payload.state?.isStreaming ?? false,
+		running: streaming,
 		pending: false,
 		process: payload.process ?? "stopped",
 		hasMore: payload.hasMore ?? false,
