@@ -1,3 +1,5 @@
+/* The prompt: its column, the field, the controls at its foot, and the hints under it. */
+
 .composerWrap {
   position: relative;
   flex-shrink: 0;
@@ -7,83 +9,6 @@
   padding: 6px 10px 20px 0;
   border-top: none;
   background: transparent;
-}
-
-.box {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--glass-border);
-  border-radius: 16px;
-  background: var(--glass-bg-strong);
-  backdrop-filter: var(--blur-lg);
-  -webkit-backdrop-filter: var(--blur-lg);
-  box-shadow: var(--shadow-float), var(--glass-highlight);
-  transition:
-    border-color var(--duration-fast) var(--ease-mechanical),
-    box-shadow var(--duration-fast) var(--ease-mechanical);
-}
-
-/* The box is the field: the textarea inside it draws no ring of its own, so this edge
-   carries the focus, the way every other input in the console does it. */
-.box:focus-within {
-  border-color: var(--line-strong);
-}
-
-.box[data-dragging="true"] {
-  border-color: var(--ink-primary);
-  border-style: dashed;
-}
-
-.attachmentStrip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 10px 12px 0;
-}
-
-.attachmentChip {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 4px 3px 3px;
-  border: 1px solid var(--line-hairline);
-  border-radius: 6px;
-  background: var(--bg-recessed);
-  max-width: 220px;
-}
-
-.attachmentThumb {
-  width: 26px;
-  height: 26px;
-  object-fit: cover;
-  border-radius: 3px;
-  flex-shrink: 0;
-  image-rendering: auto;
-}
-
-.attachmentName {
-  font-family: var(--font-mono);
-  font-size: var(--fs-label);
-  color: var(--ink-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.attachmentRemove {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-  border-radius: 3px;
-  color: var(--ink-muted);
-}
-
-.attachmentRemove:hover {
-  color: var(--ink-primary);
-  background: var(--line-hairline);
 }
 
 .textarea {
@@ -240,89 +165,6 @@
   color: var(--ink-hint);
 }
 
-.completionPopover {
-  position: absolute;
-  left: 22px;
-  right: 22px;
-  bottom: calc(100% - 4px);
-  z-index: 30;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 6px;
-  border: 1px solid var(--line-mid);
-  border-radius: 10px;
-  background: var(--bg-panel);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
-}
-
-.completionItem {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  padding: 6px 10px;
-  border-radius: 6px;
-  text-align: left;
-  font-size: var(--fs-label);
-  color: var(--ink-secondary);
-}
-
-.completionItem:hover,
-.completionItem[data-active="true"] {
-  background: var(--bg-recessed);
-  color: var(--ink-primary);
-}
-
-.completionTitle {
-  font-family: var(--font-mono);
-  font-weight: 500;
-}
-
-.completionDesc {
-  /* Stays a step under the title it sits beside: at --fs-label the pair reads as one run. */
-  font-size: 11px;
-  color: var(--ink-secondary);
-}
-
-.completionRow {
-  display: flex;
-  align-items: stretch;
-  gap: 4px;
-}
-
-.completionRow .completionItem {
-  flex: 1;
-}
-
-.inlineButton {
-  flex: 0 0 auto;
-  align-self: center;
-  padding: 4px 8px;
-  border: 1px solid var(--line-hairline);
-  border-radius: var(--radius-micro);
-  background: transparent;
-  color: var(--ink-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  letter-spacing: 0.02em;
-  cursor: pointer;
-}
-
-.inlineButton:hover {
-  border-color: var(--line-strong);
-  color: var(--ink-primary);
-}
-
-.completionHint {
-  padding: 5px 10px 6px;
-  border-top: 1px solid var(--line-hairline);
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  color: var(--ink-secondary);
-}
-
 .noticeBar {
   display: flex;
   align-items: center;
@@ -347,25 +189,6 @@
   background: transparent;
   color: var(--ink-muted);
   cursor: pointer;
-}
-
-.fileChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 320px;
-  padding: 3px 6px;
-  border: 1px solid var(--line-hairline);
-  border-radius: var(--radius-micro);
-  background: var(--surface-raised);
-  color: var(--ink-secondary);
-}
-
-.fileChipHint {
-  align-self: center;
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  color: var(--ink-secondary);
 }
 
 @media (max-width: 700px) {

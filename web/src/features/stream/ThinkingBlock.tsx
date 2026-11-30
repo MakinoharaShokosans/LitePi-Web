@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import { SvgIcon } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
-import styles from "./InferenceStream.module.css";
+import styles from "./ThinkingBlock.module.css";
 
 export function ThinkingBlock({ text, streaming }: { text: string; streaming?: boolean }) {
 	const { state } = useConsole();

@@ -8,7 +8,7 @@
 
 import type { Turn } from "../../api/types.ts";
 import { formatTurnElapsed, summarizeTurn, type TurnWindow } from "./turnFacts.ts";
-import styles from "./InferenceStream.module.css";
+import styles from "./TurnRail.module.css";
 
 export interface TurnRailProps {
 	windowed: TurnWindow;

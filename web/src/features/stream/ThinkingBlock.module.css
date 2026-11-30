@@ -1,0 +1,59 @@
+/* The reasoning a turn did: one line that opens into the text, in the console's thinking mode. */
+
+.thinkingBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid var(--line-hairline);
+}
+
+.thinkingToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 2px 6px;
+  margin-left: -6px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  color: var(--ink-muted);
+  transition:
+    background-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical);
+}
+
+.thinkingToggle:hover {
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+}
+
+.thinkingTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.thinkingPulse {
+  animation: eng-pulse-ring 1.5s ease-in-out infinite;
+}
+
+.thinkingGlyph {
+  font-size: var(--fs-micro);
+}
+
+.thinkingMeta {
+  opacity: 0.75;
+}
+
+.thinkingBody {
+  max-height: 220px;
+  overflow-y: auto;
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  color: var(--ink-muted);
+  white-space: pre-wrap;
+  word-break: break-word;
+}

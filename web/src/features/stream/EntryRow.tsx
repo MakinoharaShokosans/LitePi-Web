@@ -14,7 +14,7 @@ import { CompactionSeam } from "./CompactionSeam.tsx";
 import { ToolCallCard } from "./ToolCallCard.tsx";
 import { ToolGroup } from "./ToolGroup.tsx";
 import type { Row } from "./rows.ts";
-import styles from "./InferenceStream.module.css";
+import styles from "./EntryRow.module.css";
 
 /** What every row needs from the turn that owns it. */
 export interface RowProps {

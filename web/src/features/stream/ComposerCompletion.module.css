@@ -1,0 +1,84 @@
+/* The / and @ list the field opens above itself, and the inline action on a mention. */
+
+.completionPopover {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: calc(100% - 4px);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--line-mid);
+  border-radius: 10px;
+  background: var(--bg-panel);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+}
+
+.completionItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 6px;
+  text-align: left;
+  font-size: var(--fs-label);
+  color: var(--ink-secondary);
+}
+
+.completionItem:hover,
+.completionItem[data-active="true"] {
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+}
+
+.completionTitle {
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.completionDesc {
+  /* Stays a step under the title it sits beside: at --fs-label the pair reads as one run. */
+  font-size: 11px;
+  color: var(--ink-secondary);
+}
+
+.completionRow {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.completionRow .completionItem {
+  flex: 1;
+}
+
+.inlineButton {
+  flex: 0 0 auto;
+  align-self: center;
+  padding: 4px 8px;
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-micro);
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.inlineButton:hover {
+  border-color: var(--line-strong);
+  color: var(--ink-primary);
+}
+
+.completionHint {
+  padding: 5px 10px 6px;
+  border-top: 1px solid var(--line-hairline);
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  color: var(--ink-secondary);
+}

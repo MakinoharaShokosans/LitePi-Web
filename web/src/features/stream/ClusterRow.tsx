@@ -13,7 +13,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { CLUSTER_KEEP, clusterSummary, type Row } from "./rows.ts";
-import styles from "./InferenceStream.module.css";
+import styles from "./ClusterRow.module.css";
 
 export interface ClusterRowProps {
 	row: Extract<Row, { kind: "cluster" }>;

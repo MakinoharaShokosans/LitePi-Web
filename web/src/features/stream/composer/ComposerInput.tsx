@@ -11,6 +11,7 @@
 import { type ClipboardEvent, type KeyboardEvent, type RefObject } from "react";
 import { SendStopMorphIcon, useLeadTip } from "../../../primitives/index.ts";
 import { useConsole } from "../../../state/console-store.tsx";
+import completionStyles from "../ComposerCompletion.module.css";
 import styles from "../EngineeringComposer.module.css";
 import { pastedImages } from "./attachments.ts";
 import type { ComposerCompletion } from "./completion.ts";
@@ -112,27 +113,27 @@ export function ComposerCompletionPopover({ completion }: ComposerCompletionPopo
 
 	if (completion.mentions.length > 0) {
 		return (
-			<div className={styles.completionPopover} role="listbox" aria-label="文件补全">
+			<div className={completionStyles.completionPopover} role="listbox" aria-label="文件补全">
 				{completion.mentions.map((candidate, index) => (
-					<div key={candidate.path} className={styles.completionRow} role="presentation">
+					<div key={candidate.path} className={completionStyles.completionRow} role="presentation">
 						<button
 							type="button"
 							role="option"
 							aria-selected={index === completion.mentionIndex}
 							data-active={index === completion.mentionIndex ? "true" : "false"}
-							className={styles.completionItem}
+							className={completionStyles.completionItem}
 							onMouseDown={(event) => {
 								event.preventDefault();
 								completion.acceptMention(index);
 							}}
 						>
-							<span className={styles.completionTitle}>{candidate.label}</span>
-							<span className={styles.completionDesc}>{candidate.isDir ? "目录" : "文件"}</span>
+							<span className={completionStyles.completionTitle}>{candidate.label}</span>
+							<span className={completionStyles.completionDesc}>{candidate.isDir ? "目录" : "文件"}</span>
 						</button>
 						{candidate.isDir ? null : (
 							<button
 								type="button"
-								className={styles.inlineButton}
+								className={completionStyles.inlineButton}
 								{...inlineTip}
 								onMouseDown={(event) => {
 									event.preventDefault();
@@ -144,7 +145,7 @@ export function ComposerCompletionPopover({ completion }: ComposerCompletionPopo
 						)}
 					</div>
 				))}
-				<div className={styles.completionHint}>Tab 插入路径 · Shift+Tab 内联内容 · Esc 关闭</div>
+				<div className={completionStyles.completionHint}>Tab 插入路径 · Shift+Tab 内联内容 · Esc 关闭</div>
 			</div>
 		);
 	}
@@ -152,7 +153,7 @@ export function ComposerCompletionPopover({ completion }: ComposerCompletionPopo
 	if (completion.commands.length === 0) return null;
 
 	return (
-		<div className={styles.completionPopover} role="listbox" aria-label="命令补全">
+		<div className={completionStyles.completionPopover} role="listbox" aria-label="命令补全">
 			{completion.commands.map((candidate, index) => (
 				<button
 					key={candidate.key}
@@ -160,14 +161,14 @@ export function ComposerCompletionPopover({ completion }: ComposerCompletionPopo
 					role="option"
 					aria-selected={index === completion.commandIndex}
 					data-active={index === completion.commandIndex ? "true" : "false"}
-					className={styles.completionItem}
+					className={completionStyles.completionItem}
 					onMouseDown={(event) => {
 						event.preventDefault();
 						completion.acceptCommand(index);
 					}}
 				>
-					<span className={styles.completionTitle}>{candidate.label}</span>
-					<span className={styles.completionDesc}>{candidate.description}</span>
+					<span className={completionStyles.completionTitle}>{candidate.label}</span>
+					<span className={completionStyles.completionDesc}>{candidate.description}</span>
 				</button>
 			))}
 		</div>

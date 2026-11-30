@@ -9,7 +9,7 @@
 import { type DragEvent, type ReactNode, useState } from "react";
 import type { ImageAttachment } from "../../../api/types.ts";
 import { SvgIcon } from "../../../primitives/index.ts";
-import styles from "../EngineeringComposer.module.css";
+import styles from "../ComposerAttachments.module.css";
 
 export interface ComposerAttachmentsProps {
 	/** Workspace-relative paths the bridge will read into the message. */

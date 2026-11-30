@@ -1,0 +1,63 @@
+/* One turn: the question, the header line, the rows it streams, and the loader under them. */
+
+.turnBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.userPromptRow {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.turnHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  color: var(--ink-muted);
+}
+
+.userPromptBox {
+  max-width: 80%;
+  padding: 10px 14px;
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+  border: none;
+  border-radius: 10px;
+  font-size: var(--fs-title);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.streamingLoader {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  color: var(--ink-muted);
+  align-self: flex-start;
+}
+
+.loaderRing {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--ink-secondary);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: eng-rotate-slow 0.9s linear infinite;
+}
+
+/* A seam block has nothing else in it, so it takes no internal rhythm: the stream's gap is
+   the space between the banner and the conversation it summarises. */
+.turnBlock[data-seam="true"] {
+  gap: 0;
+}

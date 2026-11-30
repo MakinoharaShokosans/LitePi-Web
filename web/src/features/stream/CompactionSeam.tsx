@@ -13,7 +13,7 @@
 import { useState } from "react";
 import { Markdown } from "./Markdown.tsx";
 import type { CompactionEntry } from "./rows.ts";
-import styles from "./InferenceStream.module.css";
+import styles from "./CompactionSeam.module.css";
 
 export function CompactionSeam({ entries }: { entries: CompactionEntry[] }) {
 	const [open, setOpen] = useState(false);

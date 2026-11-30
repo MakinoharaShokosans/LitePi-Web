@@ -1,0 +1,69 @@
+/* The rows the dispatcher paints itself: a notice line, and a bash run with its output. */
+
+.noticeRow {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--bg-recessed);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  color: var(--ink-secondary);
+}
+
+.noticeRow[data-level="warn"] {
+  border-left: 2px solid var(--ink-secondary);
+}
+
+.noticeRow[data-level="error"] {
+  border-left: 2px solid var(--ink-primary);
+  color: var(--ink-primary);
+  animation: eng-micro-shake 180ms var(--ease-mechanical);
+}
+
+.bashRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border-left: 2px solid var(--line-hairline);
+}
+
+.bashHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: var(--fs-label);
+  color: var(--ink-secondary);
+}
+
+.bashOutput {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--bg-recessed);
+  font-family: var(--font-mono);
+  font-size: var(--fs-code);
+  line-height: 1.5;
+  color: var(--ink-primary);
+  white-space: pre-wrap;
+  word-break: break-all;
+  overflow-x: auto;
+}
+
+.bashCancelled {
+  padding: 0 5px;
+  border: 1px solid var(--line-mid);
+  border-radius: var(--radius-micro);
+  font-size: var(--fs-micro);
+  color: var(--state-warn);
+}
+
+.bashExit {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-micro);
+  color: var(--ink-secondary);
+}
+
+.bashExit[data-error="true"] {
+  color: var(--state-danger);
+}

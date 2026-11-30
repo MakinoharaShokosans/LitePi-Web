@@ -1,0 +1,72 @@
+/* Where the conversation was folded: one rule across the transcript, the summaries behind it. */
+
+/* Compaction seam: a rule across the transcript with the summary behind it.
+   No margins: the stream's own gap is the rhythm here, and a seam that carried its own
+   28px of margin drew a fold as a section rather than as a line. */
+.compactionRow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.compactionToggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  color: var(--ink-hint);
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.compactionToggle:disabled {
+  cursor: default;
+}
+
+.compactionRule {
+  flex: 1;
+  height: 1px;
+  background: var(--line-mid);
+}
+
+.compactionText {
+  flex-shrink: 0;
+  max-width: 78%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compactionToggle:hover:not(:disabled) .compactionText {
+  color: var(--ink-primary);
+}
+
+.compactionSummaries {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.compactionSummary {
+  padding: 10px 12px;
+  border: 1px dashed var(--line-mid);
+  border-radius: var(--radius-micro);
+  background: var(--bg-recessed);
+  font-size: var(--fs-label);
+  color: var(--ink-secondary);
+}
+
+/* Which fold this is, above its summary: the row above says ×6, these say which one. */
+.compactionIndex {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.02em;
+  color: var(--ink-hint);
+}

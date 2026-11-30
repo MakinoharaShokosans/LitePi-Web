@@ -12,7 +12,7 @@ import { EntryRow } from "./EntryRow.tsx";
 import { toRows } from "./rows.ts";
 import { TurnActions } from "./TurnActions.tsx";
 import { formatTurnElapsed, isSeamOnlyTurn } from "./turnFacts.ts";
-import styles from "./InferenceStream.module.css";
+import styles from "./TurnBlock.module.css";
 
 export interface TurnBlockProps {
 	turn: Turn;
