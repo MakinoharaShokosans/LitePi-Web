@@ -113,7 +113,7 @@ export function BootScreen() {
 		<div className={styles.page}>
 			<div className={styles.boot}>
 				<span className={styles.codeTag}>litepi-web</span>
-				<span className={styles.bootText}>连接 bridge…</span>
+				<span>连接 bridge…</span>
 			</div>
 		</div>
 	);

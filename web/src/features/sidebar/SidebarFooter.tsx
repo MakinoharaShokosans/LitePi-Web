@@ -20,7 +20,7 @@ export function SidebarFooter({ configStale, onOpenSettings }: SidebarFooterProp
 		<div className={shellStyles.footer}>
 			<button type="button" className={styles.footerEntry} onClick={onOpenSettings} {...settingsTip}>
 				<SvgIcon name="settings" size={12} />
-				<span className={styles.footerLabel}>设置</span>
+				<span>设置</span>
 				{configStale ? <span className={styles.footerStale} title="配置待生效" /> : null}
 				<span className={styles.footerCode}>Ctrl+,</span>
 			</button>
