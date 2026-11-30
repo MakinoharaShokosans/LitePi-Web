@@ -8,6 +8,17 @@ All notable changes are listed here. The format follows
 
 ### Fixed
 
+- **The spinner never spun, and neither did six other animations.** Every rule that named one
+  of the shared keyframes — `eng-rotate-slow`, `eng-pulse-ring`, `eng-micro-shake`,
+  `eng-two-stroke-in`, `eng-blueprint-open`, `eng-hinge-drop` — lived in a CSS module, and the
+  build rewrites such a name into a hashed, scoped one that matches no keyframe. The computed
+  style said "running", `getAnimations()` was empty, `transform` stayed `none`: no spinner, no
+  pulse, no entrance. Shared motion is now an `.anim-*` utility in `global.css`, next to its
+  keyframes, and `test/animations.test.ts` fails on any module that names a keyframe it does
+  not declare.
+- **The folded-steps bar reads as a summary, not as one more step.** No border: a filled pill
+  with the faintest card shadow, three quiet bars for the pile, the count kept while open, and
+  a chevron that turns instead of a label that moves.
 - **Switching away from a running conversation and back no longer looks like a restart.** The
   bridge never stopped the process and never sent an abort; the console replayed the session
   file, which has no half-written answer, and closed every turn — so a live turn read as

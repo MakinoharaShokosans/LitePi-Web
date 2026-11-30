@@ -35,7 +35,7 @@ export function ThinkingBlock({ text, streaming }: { text: string; streaming?: b
 				aria-expanded={expanded}
 			>
 				<span className={styles.thinkingTitle}>
-					<span className={streaming ? styles.thinkingPulse : styles.thinkingGlyph}>{streaming ? "◐" : "▸"}</span>
+					<span className={streaming ? "anim-pulse" : styles.thinkingGlyph}>{streaming ? "◐" : "▸"}</span>
 					<span>{streaming ? "正在思考..." : "思考过程"}</span>
 					<span className={styles.thinkingMeta}>· {text.length} 字</span>
 				</span>

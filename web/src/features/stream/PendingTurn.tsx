@@ -32,7 +32,7 @@ export function PendingTurn({ index }: PendingTurnProps) {
 		<div className={styles.pending} role="status">
 			<span className={styles.thread} aria-hidden="true" />
 			<span className={styles.head}>
-				<span className={styles.ring} aria-hidden="true" />
+				<span className={`${styles.ring} anim-spin`} aria-hidden="true" />
 				<span className={styles.number}>#{index}</span>
 				<span className={styles.text}>正在准备这一轮…</span>
 				<span className={styles.elapsed} aria-hidden="true">

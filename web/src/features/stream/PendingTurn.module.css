@@ -39,7 +39,6 @@
   border: var(--stroke-mid) solid var(--ink-secondary);
   border-top-color: transparent;
   border-radius: 50%;
-  animation: eng-rotate-slow 0.9s linear infinite;
 }
 
 .number {

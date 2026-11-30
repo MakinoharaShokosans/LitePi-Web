@@ -13,7 +13,6 @@
 
 .card[data-error="true"] {
   background: var(--bg-recessed);
-  animation: eng-micro-shake 180ms var(--ease-mechanical);
 }
 
 .card[data-cancelled="true"] {
@@ -107,7 +106,6 @@
 .glyphRunning {
   color: var(--ink-primary);
   flex-shrink: 0;
-  animation: eng-pulse-ring 1.4s ease-in-out infinite;
 }
 
 .toolLabel {
@@ -262,7 +260,6 @@
   height: 6px;
   border-radius: 50%;
   background: var(--ink-secondary);
-  animation: eng-pulse-ring 1.4s ease-in-out infinite;
 }
 
 /*

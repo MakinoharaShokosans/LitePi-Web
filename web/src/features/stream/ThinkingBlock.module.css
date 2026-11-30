@@ -35,10 +35,6 @@
   gap: 5px;
 }
 
-.thinkingPulse {
-  animation: eng-pulse-ring 1.5s ease-in-out infinite;
-}
-
 .thinkingGlyph {
   font-size: var(--fs-micro);
 }

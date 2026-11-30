@@ -8,7 +8,7 @@
  * watching the screen.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { BootstrapPayload, PiEvent, PiMessage, SessionState, Turn } from "../web/src/api/types.ts";
 import { consoleReducer, type ConsoleState, initialState, type SessionFlag } from "../web/src/state/console-store.tsx";
 import { awaitingNextTurn } from "../web/src/features/stream/turnFacts.ts";
@@ -645,14 +645,19 @@ describe("a batched frame", () => {
 	];
 
 	it("folds a frame exactly as applying its events one by one does", () => {
-		// One starting state, cloned: two `hydrated()` calls are 1ms apart and a turn that has no
-		// timestamp of its own takes `Date.now()`, which made this comparison flaky.
-		const start = hydrated();
-		const batched = consoleReducer(structuredClone(start), { type: "apply_events", events: frame });
-		const oneByOne = apply(structuredClone(start), frame);
-		expect(batched).toEqual(oneByOne);
-		expect(batched.turns).toHaveLength(1);
-		expect(batched.turns[0]?.entries).toMatchObject([{ kind: "markdown", text: "half a sentence" }]);
+		// One starting state, cloned, and one clock: `withSessionFlag` stamps `at: Date.now()` on
+		// both paths, so a millisecond boundary between them made this whole-state comparison flaky.
+		vi.useFakeTimers({ now: 1_700_000_000_000 });
+		try {
+			const start = hydrated();
+			const batched = consoleReducer(structuredClone(start), { type: "apply_events", events: frame });
+			const oneByOne = apply(structuredClone(start), frame);
+			expect(batched).toEqual(oneByOne);
+			expect(batched.turns).toHaveLength(1);
+			expect(batched.turns[0]?.entries).toMatchObject([{ kind: "markdown", text: "half a sentence" }]);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it("returns the same state for an empty frame, so a quiet frame cannot repaint", () => {

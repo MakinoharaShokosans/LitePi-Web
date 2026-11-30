@@ -352,11 +352,6 @@
   inset: 0;
   border: 1px solid var(--ink-primary);
   border-radius: 50%;
-  animation: eng-pulse-ring 2.2s var(--ease-mechanical) infinite;
-}
-
-.calibRing[data-state="running"] {
-  animation: eng-rotate-slow 1.4s linear infinite;
 }
 
 .calibRing[data-demo="true"] {

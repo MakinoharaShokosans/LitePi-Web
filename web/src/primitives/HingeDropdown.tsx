@@ -191,7 +191,7 @@ export function HingeDropdown<T extends string>({
           role="listbox"
           tabIndex={-1}
           onKeyDown={handleKeyDown}
-          className={styles.menu}
+          className={`${styles.menu} anim-hinge-drop`}
           style={{ maxHeight: `${box.maxHeight}px` }}
           data-align={align}
           data-drop-up={box.up ? "true" : "false"}

@@ -7,7 +7,7 @@
  * commands the bridge did and did not send.
  */
 
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { join } from "node:path";
 
@@ -32,6 +32,20 @@ let compactionTimer = null;
  * it or a repaint mid-turn looks like a turn that never happened.
  */
 const messages = [];
+// A process started with `--session` resumes that conversation, exactly as pi does: without
+// this, reopening a session looked empty to the console and the fixture's own auto-delete
+// (a real feature: an empty conversation is thrown away when you leave it) removed it.
+if (sessionFile !== undefined) {
+	try {
+		for (const line of readFileSync(sessionFile, "utf8").split("\n")) {
+			if (line.trim().length === 0) continue;
+			const entry = JSON.parse(line);
+			if (entry.type === "message" && entry.message !== undefined) messages.push(entry.message);
+		}
+	} catch {
+		// No file yet: a fresh session, which is what the rest of the fixture models.
+	}
+}
 
 function record(command) {
 	if (log !== undefined) appendFileSync(log, `${command}\n`);
@@ -94,7 +108,7 @@ lines.on("line", (line) => {
 				isStreaming: streaming,
 				isCompacting: false,
 				autoCompactionEnabled: true,
-				messageCount: 0,
+				messageCount: messages.length,
 				pendingMessageCount: 0,
 			});
 			break;

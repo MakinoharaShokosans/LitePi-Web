@@ -323,7 +323,7 @@ export function TopTelemetryBar() {
 						<span className={styles.statusPill}>
 							<span className={styles.calibDot} aria-hidden="true">
 								<span
-									className={styles.calibRing}
+									className={`${styles.calibRing} ${state.running || compacting ? "anim-spin-slow" : "anim-pulse-slow"}`}
 									data-state={state.running || compacting ? "running" : "idle"}
 									data-demo={state.connection === "demo" ? "true" : "false"}
 								/>

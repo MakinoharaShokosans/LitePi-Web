@@ -38,7 +38,6 @@
   border: 1px solid var(--glass-border);
   border-radius: 16px;
   box-shadow: var(--shadow-dialog), var(--glass-highlight);
-  animation: eng-blueprint-open var(--duration-blueprint) var(--ease-mechanical) both;
 }
 
 /* The dialog is focused on open so the keyboard is inside it, but a ring around the

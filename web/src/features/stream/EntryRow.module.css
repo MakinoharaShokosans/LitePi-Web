@@ -16,7 +16,6 @@
 .noticeRow[data-level="error"] {
   border-left: 2px solid var(--ink-primary);
   color: var(--ink-primary);
-  animation: eng-micro-shake 180ms var(--ease-mechanical);
 }
 
 .bashRow {

@@ -103,7 +103,6 @@
   width: 7px;
   height: 7px;
   background: var(--ink-primary);
-  animation: eng-pulse-ring 1.4s ease-in-out infinite;
 }
 
 .nodeItem[data-status="suspended"] .nodeDot,

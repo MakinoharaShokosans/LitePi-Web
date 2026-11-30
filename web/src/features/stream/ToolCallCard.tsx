@@ -172,7 +172,7 @@ export const ToolCallCard = memo(function ToolCallCard({ tool, aborted }: ToolCa
 	if (tool.status === "preparing") {
 		return (
 			<div className={styles.preparingRow}>
-				<span className={styles.prepDot} aria-hidden="true" />
+				<span className={`${styles.prepDot} anim-pulse`} aria-hidden="true" />
 				<span className={styles.toolLabel}>{tool.name}</span>
 				<span>
 					正在生成调用参数...
@@ -196,7 +196,7 @@ export const ToolCallCard = memo(function ToolCallCard({ tool, aborted }: ToolCa
 
 	return (
 		<div
-			className={styles.card}
+			className={`${styles.card}${isError ? " anim-micro-shake" : ""}`}
 			data-expanded={expanded ? "true" : "false"}
 			data-error={isError ? "true" : "false"}
 			data-cancelled={isCancelled ? "true" : "false"}
@@ -210,7 +210,7 @@ export const ToolCallCard = memo(function ToolCallCard({ tool, aborted }: ToolCa
 				>
 					<span className={styles.summaryLeft}>
 						<span
-							className={isOpen ? styles.glyphRunning : isError ? styles.glyphError : styles.glyphOk}
+							className={`${isOpen ? styles.glyphRunning : isError ? styles.glyphError : styles.glyphOk}${isOpen ? " anim-pulse" : ""}`}
 							aria-hidden="true"
 						>
 							{isCancelled ? "⊘" : statusGlyph(tool.status)}

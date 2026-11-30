@@ -62,7 +62,7 @@ export function EntryRow({ row, ...props }: RowProps & { row: Row }) {
 			return <CompactionSeam entries={[entry]} />;
 		case "notice":
 			return (
-				<div className={styles.noticeRow} data-level={entry.level}>
+				<div className={`${styles.noticeRow}${entry.level === "error" ? " anim-micro-shake" : ""}`} data-level={entry.level}>
 					<span>{entry.text}</span>
 				</div>
 			);

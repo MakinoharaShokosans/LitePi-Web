@@ -53,7 +53,6 @@
   border: 1.5px solid var(--ink-secondary);
   border-top-color: transparent;
   border-radius: 50%;
-  animation: eng-rotate-slow 0.9s linear infinite;
 }
 
 /* A seam block has nothing else in it, so it takes no internal rhythm: the stream's gap is

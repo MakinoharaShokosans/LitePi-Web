@@ -93,7 +93,7 @@ export function BackgroundSessionsPanel({ open, onClose }: BackgroundSessionsPan
 											<span className={styles.title}>{nameOf(session.path)}</span>
 											{session.busy ? (
 												<span className={styles.busy}>
-													<span className={styles.busyDot} />忙
+													<span className={`${styles.busyDot} anim-pulse`} />忙
 												</span>
 											) : (
 												<span className={styles.idle}>空闲</span>

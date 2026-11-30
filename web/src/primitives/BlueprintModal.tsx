@@ -103,7 +103,7 @@ export function BlueprintModal({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={styles.dialog}
+        className={`${styles.dialog} anim-blueprint-open`}
         onKeyDown={onKeyDown}
         style={{
           maxWidth: `${maxWidth}px`,

@@ -16,7 +16,7 @@ export interface AbortHintProps {
 export function AbortHint({ open, compacting }: AbortHintProps) {
 	if (!open) return null;
 	return (
-		<div className={styles.hint} role="status">
+		<div className={`${styles.hint} anim-two-stroke-quick`} role="status">
 			<span className={styles.key}>ESC</span>
 			<span>再按一次 Esc 中止{compacting ? "压缩" : "当前回合"}</span>
 			<span className={styles.cost}>会丢弃本轮未完成的工具输出</span>

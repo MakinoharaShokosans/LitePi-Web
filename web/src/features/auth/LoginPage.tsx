@@ -47,7 +47,7 @@ export function LoginPage() {
 
 	return (
 		<div className={styles.page}>
-			<form className={styles.card} onSubmit={submit}>
+			<form className={`${styles.card} anim-blueprint-open`} onSubmit={submit}>
 				<div className={styles.head}>
 					<span className={styles.codeTag}>AUTH</span>
 					<h1 className={styles.title}>LitePi-Web 需要口令</h1>
@@ -83,7 +83,7 @@ export function LoginPage() {
 				</label>
 
 				{error === null ? null : (
-					<div className={styles.errorRow} role="alert">
+					<div className={`${styles.errorRow} anim-micro-shake`} role="alert">
 						<span className={styles.errorMark}>!</span>
 						<span>{error}</span>
 					</div>
@@ -111,7 +111,7 @@ export function LoginPage() {
 export function BootScreen() {
 	return (
 		<div className={styles.page}>
-			<div className={styles.boot}>
+			<div className={`${styles.boot} anim-two-stroke`}>
 				<span className={styles.codeTag}>litepi-web</span>
 				<span>连接 bridge…</span>
 			</div>

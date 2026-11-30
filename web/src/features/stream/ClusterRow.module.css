@@ -1,4 +1,4 @@
-/* The folded middle of a long run: one card that stands in for the steps under it. */
+/* The folded middle of a long run: one soft bar that stands in for the steps under it. */
 
 /* A cluster's children belong to the turn's flow, not to a box of their own: `contents`
    keeps the turn's gap between them so a folded run still reads as one column. */
@@ -6,47 +6,68 @@
   display: contents;
 }
 
-/* The line that stands in for the folded work.
-   It is a bordered card, not a bare line: a line at this weight reads as another step, and
-   a reader whose steps vanished has to see where they went. */
+/* No border: at this width a hairline box reads as another step, and a step that stands in
+   for forty steps has to look like a different kind of thing. A filled pill with the faintest
+   card shadow says "quiet summary" without drawing an edge; the fill is what holds it. */
 .clusterToggle {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line-mid);
-  border-radius: 10px;
+  padding: 10px var(--space-4) 10px 18px;
+  border: none;
+  border-radius: 999px;
   background: var(--bg-recessed);
-  color: var(--ink-secondary);
+  box-shadow: var(--shadow-card);
+  color: var(--ink-muted);
   font-family: var(--font-mono);
   font-size: var(--fs-label);
+  line-height: 1.7;
+  letter-spacing: 0.02em;
   text-align: left;
   cursor: pointer;
   transition:
-    border-color var(--duration-fast) var(--ease-mechanical),
-    background-color var(--duration-fast) var(--ease-mechanical);
+    background-color var(--duration-fast) var(--ease-mechanical),
+    box-shadow var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical),
+    transform var(--duration-fast) var(--ease-mechanical);
 }
 
+/* The lift is 1px and the shadow only widens: enough to feel like a surface, not enough to
+   read as a button being pressed. */
 .clusterToggle:hover {
-  border-color: var(--line-strong);
   background: var(--bg-panel);
+  box-shadow: var(--shadow-float);
+  color: var(--ink-secondary);
+  transform: translateY(-1px);
+}
+
+.clusterToggle:active {
+  transform: translateY(0);
 }
 
 .clusterToggle:focus-visible {
   outline: 2px solid var(--ink-primary);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
-/* A stack of bars: steps piled up behind the card. */
+/* Three bars, one step each, drawn at low strength: the mark says "there is a pile behind
+   this line" and then gets out of the sentence's way. */
 .clusterMark {
   flex-shrink: 0;
   width: 11px;
-  height: 8px;
-  border-top: var(--stroke-mid) solid var(--ink-muted);
-  border-bottom: var(--stroke-thin) solid var(--ink-muted);
-  background: transparent;
-  box-shadow: inset 0 1px 0 0 var(--ink-faint);
+  height: 9px;
+  background: repeating-linear-gradient(
+    to bottom,
+    currentColor 0 1px,
+    transparent 1px 4px
+  );
+  opacity: 0.4;
+  transition: opacity var(--duration-fast) var(--ease-mechanical);
+}
+
+.clusterToggle:hover .clusterMark {
+  opacity: 0.65;
 }
 
 .clusterText {
@@ -57,7 +78,8 @@
   white-space: nowrap;
 }
 
-/* The subject of the line: how much work this stands in for. */
+/* The subject of the line: how much work this stands in for. The only full-strength text in
+   the bar, so the eye lands on the count and not on the affordance. */
 .clusterLead {
   margin-right: var(--space-2);
   color: var(--ink-primary);
@@ -68,15 +90,36 @@
   color: var(--state-danger);
 }
 
+/* The way in, set apart from the summary by air rather than by a divider. The chevron turns
+   instead of the label changing colour: one moving part, and the count never moves. */
 .clusterMore {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   flex-shrink: 0;
-  color: var(--ink-primary);
+  margin-left: var(--space-2);
+  color: var(--ink-secondary);
   white-space: nowrap;
+  transition: color var(--duration-fast) var(--ease-mechanical);
 }
 
-.clusterToggle:hover .clusterMore,
-.clusterToggle:focus-visible .clusterMore {
+.clusterChevron {
+  display: inline-block;
+  transition: transform var(--duration-normal) var(--ease-mechanical);
+}
+
+.clusterToggle[aria-expanded="true"] .clusterChevron {
+  transform: rotate(180deg);
+}
+
+.clusterToggle:hover .clusterMore {
   color: var(--ink-primary);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+}
+
+/* A phone has no hover: the shadow and the lift would never arrive, and the pill would sit
+   there looking like plain text with a background. */
+@media (hover: none) {
+  .clusterToggle {
+    box-shadow: none;
+  }
 }

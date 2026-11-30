@@ -50,7 +50,6 @@
 .glyphRunning {
   color: var(--ink-primary);
   flex-shrink: 0;
-  animation: eng-pulse-ring 1.4s ease-in-out infinite;
 }
 
 .label {

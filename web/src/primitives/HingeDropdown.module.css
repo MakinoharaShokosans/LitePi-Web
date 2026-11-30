@@ -80,7 +80,6 @@
   /* The height cap comes from the measured room; a list taller than it scrolls. */
   overflow-y: auto;
   overscroll-behavior: contain;
-  animation: eng-hinge-drop var(--duration-normal) var(--ease-mechanical) both;
 }
 
 .menu[data-align="right"] {

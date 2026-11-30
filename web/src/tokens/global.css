@@ -267,7 +267,41 @@ button:disabled {
   animation: eng-hinge-drop var(--duration-normal) var(--ease-mechanical) both;
 }
 
+/*
+ * Motion that several features share. The rules have to live here with the keyframes: a CSS
+ * module that names one of these keyframes has the name rewritten to a hashed, scoped name
+ * that nothing defines, so the animation silently does nothing in a build. The sidebar's own
+ * spinner works only because its keyframes are local to that module.
+ */
+.anim-spin {
+  animation: eng-rotate-slow 0.9s linear infinite;
+}
+
+.anim-spin-slow {
+  animation: eng-rotate-slow 1.4s linear infinite;
+}
+
+.anim-pulse {
+  animation: eng-pulse-ring 1.4s ease-in-out infinite;
+}
+
+.anim-pulse-slow {
+  animation: eng-pulse-ring 2.2s var(--ease-mechanical) infinite;
+}
+
+.anim-two-stroke-quick {
+  animation: eng-two-stroke-in var(--duration-fast) var(--ease-mechanical) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  /* A 1ms duration would strobe, which is worse than motion for the people who asked for less. */
+  .anim-spin,
+  .anim-spin-slow,
+  .anim-pulse,
+  .anim-pulse-slow {
+    animation: none;
+  }
+
   *,
   *::before,
   *::after {

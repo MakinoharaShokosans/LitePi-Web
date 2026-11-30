@@ -87,7 +87,6 @@
   height: 5px;
   border-radius: 50%;
   background: var(--state-warn);
-  animation: eng-pulse-ring 1.4s ease-in-out infinite;
 }
 
 .meta {

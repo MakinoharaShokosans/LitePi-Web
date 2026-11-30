@@ -23,7 +23,6 @@
   border-radius: 10px;
   background: var(--bg-panel);
   box-shadow: var(--shadow-hard-md);
-  animation: eng-blueprint-open var(--duration-blueprint) var(--ease-mechanical) both;
 }
 
 .head {
@@ -133,7 +132,6 @@
   font-family: var(--font-mono);
   font-size: var(--fs-label);
   color: var(--ink-primary);
-  animation: eng-micro-shake 180ms var(--ease-mechanical);
 }
 
 .errorMark {
@@ -186,5 +184,4 @@
   font-size: var(--fs-label);
   letter-spacing: 0.04em;
   color: var(--ink-muted);
-  animation: eng-two-stroke-in var(--duration-blueprint) var(--ease-mechanical) both;
 }

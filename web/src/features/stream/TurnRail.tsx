@@ -118,7 +118,7 @@ function TurnNode({ turn, active, hovered, now, onSelect, onHover, onHoverEnd }:
 			onFocus={() => onHover(turn.id)}
 			onBlur={() => onHoverEnd(turn.id)}
 		>
-			<span className={styles.nodeDot} />
+			<span className={`${styles.nodeDot}${turn.status === "streaming" ? " anim-pulse" : ""}`} />
 			{hovered ? (
 				<span className={styles.nodeTooltip} role="tooltip">
 					<span className={styles.nodeTooltipHead}>

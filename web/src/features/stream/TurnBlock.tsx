@@ -79,7 +79,7 @@ export const TurnBlock = memo(
 
 				{streaming ? (
 					<div className={styles.streamingLoader}>
-						<span className={styles.loaderRing} aria-hidden="true" />
+						<span className={`${styles.loaderRing} anim-spin`} aria-hidden="true" />
 						<span>{running ? "推理执行中..." : "收尾中..."}</span>
 					</div>
 				) : null}

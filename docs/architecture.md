@@ -226,7 +226,12 @@ write-only, and an empty box means "keep what is stored".
    `state/`, and the check refuses the edge.
 6. **The demo transport loads on demand.** It is a separate chunk behind a dynamic import; a
    page that reaches a bridge never pays for it.
-7. **The file is the archive; a running process is the truth.** A session with a process is
+7. **A CSS module animates only keyframes it declares.** The build rewrites an `animation`
+   name inside a module into a hashed, scoped name; pointing one at a keyframe in
+   `tokens/global.css` therefore animates nothing at all, silently. Shared motion lives in
+   `global.css` as an `.anim-*` utility — spin, pulse, entrance — applied next to the module's
+   own class, and `test/animations.test.ts` refuses the other arrangement.
+8. **The file is the archive; a running process is the truth.** A session with a process is
    painted from its own `get_messages`, which holds the assistant message being written — the
    session file does not have it until `message_end`. So switching away and back shows what
    arrived in between, and the repaint marks that last turn `streaming` with `activeTurnId`

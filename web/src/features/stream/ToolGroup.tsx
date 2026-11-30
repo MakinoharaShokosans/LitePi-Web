@@ -56,7 +56,7 @@ export function ToolGroup({ tools, aborted }: ToolGroupProps) {
 				aria-expanded={expanded}
 			>
 				<span className={styles.left}>
-					<span className={running ? styles.glyphRunning : failed ? styles.glyphError : styles.glyphOk} aria-hidden="true">
+					<span className={`${running ? styles.glyphRunning : failed ? styles.glyphError : styles.glyphOk}${running ? " anim-pulse" : ""}`} aria-hidden="true">
 						{running ? "◐" : failed ? "✕" : "✓"}
 					</span>
 					<span className={styles.label}>已检查</span>

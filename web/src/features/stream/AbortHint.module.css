@@ -18,7 +18,6 @@
   font-size: var(--fs-label);
   color: var(--ink-primary);
   white-space: nowrap;
-  animation: eng-two-stroke-in var(--duration-fast) var(--ease-mechanical) both;
 }
 
 .key {
