@@ -1,0 +1,53 @@
+/* 行菜单: the menu a row's more button opens, placed in the viewport because the rail would clip it. */
+
+.moreMenu {
+  position: fixed;
+  z-index: 600;
+  min-width: 152px;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--line-hairline);
+  background: var(--bg-panel);
+  box-shadow: var(--shadow-menu);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.menuItem,
+.menuItemDanger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: var(--fs-label);
+  text-align: left;
+  color: var(--ink-primary);
+  transition: background-color var(--duration-fast) var(--ease-mechanical);
+}
+
+.menuItem:hover,
+.menuItemDanger:hover {
+  background: var(--bg-recessed);
+}
+
+.menuItemDanger {
+  color: var(--ink-secondary);
+}
+
+.menuItem:disabled,
+.menuItemDanger:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.menuItem:disabled:hover,
+.menuItemDanger:disabled:hover {
+  background: transparent;
+}
+
+.menuItemDanger:hover {
+  color: var(--ink-primary);
+}

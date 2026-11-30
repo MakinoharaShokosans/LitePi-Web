@@ -11,7 +11,7 @@ import { BlueprintConfirmModal, BlueprintModal, SvgIcon, useLeadTip } from "../.
 import { useConsole } from "../../state/console-store.tsx";
 import { DirectoryPicker } from "./DirectoryPicker.tsx";
 import { workspaceSuggestions } from "./sidebar-selection.ts";
-import styles from "./WorkspaceSidebar.module.css";
+import styles from "./SidebarDialogs.module.css";
 
 /** The session a rename or a delete dialog was opened for. */
 export interface SessionDialogTarget {

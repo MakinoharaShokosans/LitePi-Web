@@ -9,7 +9,8 @@ import type { ProjectSessions } from "../../api/types.ts";
 import { SvgIcon } from "../../primitives/index.ts";
 import type { SessionFlag } from "../../state/console-store.tsx";
 import { sessionLabel } from "../../state/labels.ts";
-import styles from "./WorkspaceSidebar.module.css";
+import styles from "./SidebarRows.module.css";
+import treeStyles from "./SidebarTree.module.css";
 
 export interface ProjectEntry extends ProjectSessions {
 	/** True when a pi process is running for this directory. */
@@ -172,7 +173,7 @@ export const ProjectGroup = memo(function ProjectGroup({
 			</div>
 
 			{expanded ? (
-				<div className={styles.treeChildren}>
+				<div className={treeStyles.treeChildren}>
 					{entry.sessions.length === 0 ? (
 						<button
 							type="button"

@@ -11,7 +11,7 @@ import type { WorkspaceInfo } from "../../api/types.ts";
 import type { DeleteProjectTarget } from "./DeleteProjectModal.tsx";
 import type { MenuTarget } from "./ProjectGroup.tsx";
 import type { SessionDialogTarget, StopTarget } from "./SidebarDialogs.tsx";
-import styles from "./WorkspaceSidebar.module.css";
+import styles from "./SidebarMenus.module.css";
 
 /** Where an open menu sits: its target, plus the viewport point it was placed at. */
 export type OpenMenu = MenuTarget & { top: number; left: number };

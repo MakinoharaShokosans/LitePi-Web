@@ -4,7 +4,8 @@
  */
 
 import { SvgIcon, useLeadTip } from "../../primitives/index.ts";
-import styles from "./WorkspaceSidebar.module.css";
+import styles from "./SidebarFooter.module.css";
+import shellStyles from "./WorkspaceSidebar.module.css";
 
 export interface SidebarFooterProps {
 	/** Written to disk but not loaded by the running pi: the entry says so in amber. */
@@ -16,7 +17,7 @@ export function SidebarFooter({ configStale, onOpenSettings }: SidebarFooterProp
 	const settingsTip = useLeadTip("设置：技能、MCP、API 端点、外观与账户", "Ctrl+,");
 
 	return (
-		<div className={styles.footer}>
+		<div className={shellStyles.footer}>
 			<button type="button" className={styles.footerEntry} onClick={onOpenSettings} {...settingsTip}>
 				<SvgIcon name="settings" size={12} />
 				<span className={styles.footerLabel}>设置</span>

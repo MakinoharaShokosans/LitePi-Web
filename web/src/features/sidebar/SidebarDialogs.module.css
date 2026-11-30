@@ -1,0 +1,76 @@
+/* 侧栏对话框: the rename and add-project forms, with the project suggestion list. */
+
+.modalForm {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modalInput {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line-mid);
+  border-radius: 6px;
+  background: var(--bg-paper);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+}
+
+.modalError {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  color: var(--ink-primary);
+  padding: 6px 8px;
+  border-left: 2px solid var(--ink-primary);
+  background: var(--bg-recessed);
+}
+
+.suggestList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.suggestItem {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  text-align: left;
+  transition: background-color var(--duration-fast) var(--ease-mechanical);
+}
+
+.suggestItem:hover {
+  background: var(--bg-recessed);
+}
+
+.suggestName {
+  font-size: var(--fs-label);
+  color: var(--ink-primary);
+}
+
+.suggestPath {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.suggestItem:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.suggestStale {
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}

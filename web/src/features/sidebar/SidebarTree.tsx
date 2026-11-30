@@ -6,8 +6,9 @@
 import { EngineeringScrollbar } from "../../primitives/index.ts";
 import type { SessionFlag } from "../../state/console-store.tsx";
 import { type MenuTarget, ProjectGroup, type ProjectEntry } from "./ProjectGroup.tsx";
+import styles from "./SidebarTree.module.css";
 import { isProjectExpanded, sessionMenuPathOf } from "./sidebar-selection.ts";
-import styles from "./WorkspaceSidebar.module.css";
+import shellStyles from "./WorkspaceSidebar.module.css";
 
 export interface SidebarTreeProps {
 	/** Rows after the filter: a project survives when its name or one of its sessions matches. */
@@ -46,7 +47,7 @@ export function SidebarTree({
 	onCloseMenu,
 }: SidebarTreeProps) {
 	return (
-		<div className={styles.treeWrap}>
+		<div className={shellStyles.treeWrap}>
 			<EngineeringScrollbar>
 				<div className={styles.treeList}>
 					{entries.length === 0 ? (
