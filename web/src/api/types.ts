@@ -1,9 +1,65 @@
 /**
  * Types for the browser side of the console: the wire contract in `shared/types.ts`
  * plus the view state the transcript renders from.
+ *
+ * The contract names are listed one by one rather than re-exported wholesale: the browser
+ * takes the wire types it renders, and a new one has to be opted in here to reach it.
  */
 
-export * from "../../../shared/types.ts";
+export type {
+	AssistantEvent,
+	AuthState,
+	BootstrapPayload,
+	BridgeEvent,
+	CommandInfo,
+	CompactionRecord,
+	ContentBlock,
+	ContextUsage,
+	CredentialSource,
+	DiffPayload,
+	ExtensionRequest,
+	ExtensionResponse,
+	FileEntry,
+	FsEntry,
+	FsListing,
+	ImageAttachment,
+	LiveSession,
+	McpServerView,
+	MessagePage,
+	ModelChoice,
+	ModelCostInput,
+	ModelOverrideInput,
+	PiAssistantMessage,
+	PiEvent,
+	PiMessage,
+	PiToolResultMessage,
+	PiUsage,
+	PreflightChange,
+	PreflightLevel,
+	PreflightReport,
+	ProjectConfigSnapshot,
+	ProjectFileView,
+	ProjectInfo,
+	ProjectSessions,
+	ProviderCatalogEntry,
+	ProviderInput,
+	ProviderProbe,
+	ProviderSnapshot,
+	ProviderView,
+	QueueMode,
+	SessionState,
+	SessionStats,
+	SessionSummary,
+	SettingField,
+	SettingScope,
+	SettingsSnapshot,
+	SkillSource,
+	SkillView,
+	Theme,
+	ThinkingLevel,
+	ToolCallBlock,
+	WorkspaceInfo,
+} from "../../../shared/types.ts";
 
 export type ToolStatus = "preparing" | "running" | "ok" | "error" | "cancelled";
 
