@@ -35,7 +35,7 @@ const RENDER_FREE = ["reducer.ts", "turns.ts", "events.ts", "types.ts", "queue.t
 
 /** Files already past the fail budget, with their size when the budget was written. */
 const GRANDFATHERED = {
-	"web/src/api/client.ts": 665,
+
 };
 
 const violations = [];
