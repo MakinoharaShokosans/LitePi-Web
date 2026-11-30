@@ -38,7 +38,7 @@
   padding: 0 8px;
   border: none;
   background: transparent;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
   cursor: pointer;
@@ -131,7 +131,7 @@
   border: none;
   border-radius: 4px;
   background: transparent;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
   cursor: pointer;
@@ -177,7 +177,7 @@
   border: 1px solid var(--line-hairline);
   border-radius: var(--radius-micro);
   background: transparent;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
   cursor: pointer;

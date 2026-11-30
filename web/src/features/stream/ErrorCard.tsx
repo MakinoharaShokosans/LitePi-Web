@@ -67,7 +67,18 @@ export function ErrorCard({ error, onRetry, onSwitchModel }: ErrorCardProps) {
 				</button>
 			</div>
 
-			{showRaw ? <pre className={styles.raw}>{error.raw}</pre> : null}
+			{/* The provider's raw text is long enough to scroll, and the scrollbar is hidden
+			    app-wide, so the block takes focus to be reachable from the keyboard. */}
+			{showRaw ? (
+				<pre
+					className={styles.raw}
+					tabIndex={0}
+					role="region"
+					aria-label={`原始错误 · ${error.title}`}
+				>
+					{error.raw}
+				</pre>
+			) : null}
 		</div>
 	);
 }

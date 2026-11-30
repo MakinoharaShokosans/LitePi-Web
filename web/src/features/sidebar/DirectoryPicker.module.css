@@ -82,7 +82,7 @@
   font-size: var(--fs-micro);
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
 }
 
 .rootChip:hover,
@@ -122,7 +122,7 @@
 }
 
 .filterInput::placeholder {
-  color: var(--ink-faint);
+  color: var(--ink-hint);
 }
 
 .filterInput:focus {
@@ -211,14 +211,14 @@
 
 /* Revealed on request, so the row stays one line and still says what it is. */
 .row[data-hidden="true"] {
-  color: var(--ink-faint);
+  color: var(--ink-hint);
 }
 
 .hiddenTag {
   flex-shrink: 0;
   font-size: var(--fs-micro);
   letter-spacing: 0.02em;
-  color: var(--ink-faint);
+  color: var(--ink-hint);
 }
 
 .note {
@@ -234,7 +234,7 @@
   text-align: center;
   font-family: var(--font-mono);
   font-size: var(--fs-label);
-  color: var(--ink-faint);
+  color: var(--ink-hint);
 }
 
 .errorText {

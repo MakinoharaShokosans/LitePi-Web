@@ -42,7 +42,7 @@
   min-width: 0;
   font-size: var(--fs-label);
   line-height: 1.5;
-  color: var(--ink-faint);
+  color: var(--ink-hint);
 }
 
 /* The gate is a note, not an error: nothing is broken, pi is doing what it was told. */
@@ -64,7 +64,7 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 0;
   flex: 1;
   min-height: 0;
   min-width: 0;
@@ -78,12 +78,16 @@
 
 /* One line per row now that the pane is the full width: name, transport, then the two
    things that decide whether the operator cares, right-aligned. */
+.list > li + li {
+  border-top: 1px solid var(--line-hairline);
+}
+
 .row {
   display: flex;
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 7px 9px;
+  padding: 8px 9px;
   border: 1px solid transparent;
   border-radius: 4px;
   background: none;
@@ -105,16 +109,7 @@
   outline-offset: -1px;
 }
 
-.rowIcon {
-  flex-shrink: 0;
-  color: var(--ink-faint);
-}
-
-.row:hover .rowIcon {
-  color: var(--ink-primary);
-}
-
-.rowName {
+.row:hover .rowName {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -126,7 +121,7 @@
   flex-shrink: 0;
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
-  color: var(--ink-faint);
+  color: var(--ink-hint);
 }
 
 /* A state, not a button: filled when pi loads it, hollow and warned when it does not. */
@@ -196,7 +191,7 @@
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
   letter-spacing: 0.03em;
-  color: var(--ink-faint);
+  color: var(--ink-hint);
 }
 
 .specValue {
@@ -234,7 +229,7 @@
 
 .muted {
   font-size: var(--fs-label);
-  color: var(--ink-faint);
+  color: var(--ink-hint);
 }
 
 .block {
@@ -250,7 +245,7 @@
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--ink-faint);
+  color: var(--ink-hint);
 }
 
 .reasonList {
@@ -285,7 +280,7 @@
   margin: 16px 0;
   font-size: var(--fs-label);
   line-height: 1.6;
-  color: var(--ink-faint);
+  color: var(--ink-hint);
 }
 
 .errorText {

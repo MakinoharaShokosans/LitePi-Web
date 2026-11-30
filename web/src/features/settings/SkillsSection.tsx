@@ -10,7 +10,7 @@
 
 import { type ReactElement, useCallback, useEffect, useState } from "react";
 import type { SkillSource, SkillView } from "../../api/types.ts";
-import { BlueprintModal, EmptyHint, SvgIcon } from "../../primitives/index.ts";
+import { BlueprintModal, EmptyHint } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
 import { CopyButton } from "../inspector/CopyButton.tsx";
 import styles from "./SkillsSection.module.css";
@@ -180,7 +180,6 @@ export function SkillsSection(): ReactElement {
 							title={skill.problems.length > 0 ? skill.problems[0] : undefined}
 							onClick={() => setOpenedPath(skill.path)}
 						>
-							<SvgIcon name="book" size={14} className={styles.rowIcon} />
 							<span className={styles.rowText}>
 								<span className={styles.rowHead}>
 									<span className={styles.rowName}>{skill.name}</span>
@@ -233,7 +232,9 @@ export function SkillsSection(): ReactElement {
 						) : fileLoading ? (
 							<p className={styles.stateText}>正在读取文件…</p>
 						) : file !== null ? (
-							<pre className={styles.fileText}>{file.text}</pre>
+							<pre className={styles.fileText} tabIndex={0} role="region" aria-label="SKILL.md">
+								{file.text}
+							</pre>
 						) : null}
 					</div>
 				)}

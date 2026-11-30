@@ -1,13 +1,15 @@
 /**
- * Top telemetry bar: session title, workspace, the one context readout, cost, run state
- * and the two drawer toggles.
+ * Top telemetry bar: session title, workspace, the context meter, one cost figure, run
+ * state and the two drawer toggles.
  *
- * Model and reasoning-level pickers live in the composer, token breakdown and queue
- * state live in the inspector, and an idle console shows no state at all, so this bar
- * stays one quiet line.
+ * Only two numbers earn a permanent slot here: how full the context window is, because
+ * that changes what you do next, and what the session has cost. The token split and the
+ * rest of the frame live in the meter's hover sentence (`formatTelemetry().detail`) — a
+ * row of equally weighted mono figures is what the bar used to be and what nobody read.
  */
 
 import { useState } from "react";
+import type { ContextUsage, SessionStats } from "../../api/types.ts";
 import { SvgIcon, useLeadTip } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
 import { BackgroundSessionsPanel } from "./BackgroundSessionsPanel.tsx";
@@ -15,11 +17,99 @@ import styles from "./TopTelemetryBar.module.css";
 
 const SEG_SLOTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
-/** Tokens as the bar shows them: four digits and a suffix beat a long integer. */
-function compactTokens(tokens: number): string {
-	if (tokens < 1000) return String(tokens);
-	if (tokens < 1_000_000) return `${(tokens / 1000).toFixed(1)}k`;
-	return `${(tokens / 1_000_000).toFixed(1)}M`;
+/**
+ * A stats frame as it can arrive: absent before the first refresh, and with a context
+ * readout pi itself may not know (`percent`/`tokens` null when there is no window).
+ */
+export type TelemetryInput =
+	| (Partial<Omit<SessionStats, "contextUsage">> & {
+			contextUsage?: Partial<ContextUsage> | null;
+		})
+	| null
+	| undefined;
+
+/** What the bar prints at rest, plus the sentence that carries the numbers it dropped. */
+export interface TelemetryReading {
+	/** Percent full, rounded for a mono readout; null means pi has not said. */
+	ctxPercent: number | null;
+	/** The one money figure that stays visible, `$` included; `--` before stats land. */
+	cost: string;
+	/** Context, token split and cost as one sentence for the meter's title and label. */
+	detail: string;
+}
+
+const NO_STATS_DETAIL = "暂无会话统计";
+
+/** One decimal with a trailing `.0` dropped, so `86.2 万` and `110 万` both read. */
+function oneDecimal(value: number): string {
+	const rounded = Math.round(value * 10) / 10;
+	return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
+/** A token count carries its unit: a bare seven-digit integer is not a readout. */
+function formatTokens(tokens: number | null | undefined): string {
+	if (typeof tokens !== "number" || !Number.isFinite(tokens)) return "--";
+	const whole = Math.max(0, Math.round(tokens));
+	if (whole < 1000) return String(whole);
+	if (whole < 10_000) return `${oneDecimal(whole / 1000)} 千`;
+	return `${oneDecimal(whole / 10_000)} 万`;
+}
+
+/** Money keeps cents visible; a sub-dollar session keeps its millesimals instead of `$0.00`. */
+function formatCost(cost: number | null | undefined): string {
+	if (typeof cost !== "number" || !Number.isFinite(cost)) return "--";
+	const safe = Math.max(0, cost);
+	if (safe === 0) return "$0.00";
+	return safe < 1 ? `$${safe.toFixed(3)}` : `$${safe.toFixed(2)}`;
+}
+
+/** A raw float (`1.10234375%`) is noise: whole percent above 10, one decimal below. */
+function contextPercent(percent: number | null | undefined): number | null {
+	if (typeof percent !== "number" || !Number.isFinite(percent)) return null;
+	const clamped = Math.min(100, Math.max(0, percent));
+	return clamped >= 10 ? Math.round(clamped) : Math.round(clamped * 10) / 10;
+}
+
+/** The sentence says only what is known: a field the frame omits drops its clause. */
+function present(parts: Array<string | null>): string[] {
+	return parts.filter((part): part is string => part !== null);
+}
+
+/**
+ * The bar's whole telemetry reduced to the two figures it prints and the sentence behind
+ * them. `ctxPercent` is null whenever pi has no answer, so the meter can print `--`
+ * instead of a confident `0%`.
+ */
+export function formatTelemetry(t: TelemetryInput): TelemetryReading {
+	const usage = t?.contextUsage;
+	const ctxPercent = contextPercent(usage?.percent);
+	const cost = formatCost(t?.cost);
+	// Nothing that could fill the sentence: the bar prints two dashes and says so.
+	if (!t || (usage == null && t.cost === undefined)) {
+		return { ctxPercent: null, cost: "--", detail: NO_STATS_DETAIL };
+	}
+
+	const used = usage?.tokens;
+	const window = usage?.contextWindow;
+	const windowText =
+		typeof window === "number" && Number.isFinite(window) && window > 0 ? ` / ${formatTokens(window)}` : "";
+	const usedClause =
+		typeof used === "number" && Number.isFinite(used)
+			? `已用 ${formatTokens(used)}${windowText} token`
+			: null;
+	const contextClause = present([
+		ctxPercent === null ? "上下文占用未知" : `上下文 ${ctxPercent}%`,
+		usedClause,
+	]).join("，");
+
+	// The split is session-wide, so it only says which side of the spend moved.
+	const tokens = t.tokens;
+	const splitClause = tokens
+		? `输入 ${formatTokens(tokens.input)} · 输出 ${formatTokens(tokens.output)} · 缓存读 ${formatTokens(tokens.cacheRead)} · 缓存写 ${formatTokens(tokens.cacheWrite)}`
+		: null;
+
+	const detail = present([contextClause, splitClause, `本会话 ${cost}`]).join("；");
+	return { ctxPercent, cost, detail };
 }
 
 export function TopTelemetryBar() {
@@ -45,10 +135,9 @@ export function TopTelemetryBar() {
 
 	const session = state.session;
 	const stats = state.stats;
-	const usage = stats?.contextUsage;
-	const rawPercent = usage?.percent ?? 0;
-	// A raw float (`1.10234375%`) is noise in a monospace readout.
-	const percent = rawPercent >= 10 ? Math.round(rawPercent) : Math.round(rawPercent * 10) / 10;
+	// The two figures the bar prints, and the sentence behind them; see formatTelemetry.
+	const telemetry = formatTelemetry(stats);
+	const percentText = telemetry.ctxPercent === null ? "--" : `${telemetry.ctxPercent}%`;
 	const queued = state.queued.steering.length + state.queued.followUp.length;
 	// Compaction runs with no turn of its own: without this readout the bar looks idle.
 	const compacting = state.session?.isCompacting === true;
@@ -56,13 +145,22 @@ export function TopTelemetryBar() {
 	const abortTip = useLeadTip(compacting ? "中止压缩" : "中止当前回合（Esc 需按两次）", "Esc");
 	const bgTip = useLeadTip("后台会话：其它还在跑的 pi 进程");
 	// 70% is where speed and cost start to move; 85% is where compaction is imminent.
-	const contextLevel = percent >= 85 ? "high" : percent >= 70 ? "warn" : "ok";
-	const contextHint =
+	const contextLevel =
+		telemetry.ctxPercent === null
+			? "ok"
+			: telemetry.ctxPercent >= 85
+				? "high"
+				: telemetry.ctxPercent >= 70
+					? "warn"
+					: "ok";
+	// A nearly full window is the moment to act, so the advice rides along on the hover.
+	const contextAdvice =
 		contextLevel === "high"
-			? `上下文已用 ${percent}%，接近上限：压缩或开新会话能省钱也更快`
+			? "接近上限：压缩或开新会话能省钱也更快"
 			: contextLevel === "warn"
-				? `上下文已用 ${percent}%，注意速度和费用`
-				: "上下文占用";
+				? "注意速度和费用"
+				: "";
+	const meterTitle = contextAdvice ? `${telemetry.detail}；${contextAdvice}` : telemetry.detail;
 	const title = session?.sessionName ?? (state.turns.length > 0 ? "未命名会话" : "新会话");
 
 	// Sessions running outside the painted one still cost money; without this the spend
@@ -160,27 +258,40 @@ export function TopTelemetryBar() {
 				</div>
 
 				<div className={styles.center}>
-					<div className={styles.meterGroup} data-level={contextLevel}>
-						<div className={styles.meter} title={contextHint}>
-							<span data-level={contextLevel}>CTX</span>
+					{/* One meter, two figures, no click: it is a readout, and the numbers it no longer
+					    prints line by line are in `title` and in the label the cursor cannot show. */}
+					<div
+						className={styles.meterGroup}
+						data-level={contextLevel}
+						role="group"
+						aria-label={telemetry.detail}
+						title={meterTitle}
+					>
+						<span className={styles.ctx} aria-hidden="true">
+							<span className={styles.ctxLabel}>CTX</span>
 							<span className={styles.segments}>
 								{SEG_SLOTS.map((slot) => (
 									<span
 										key={slot}
 										className={styles.seg}
-										data-filled={percent >= (slot + 1) * 10 ? "true" : "false"}
+										data-filled={
+											telemetry.ctxPercent !== null && telemetry.ctxPercent >= (slot + 1) * 10
+												? "true"
+												: "false"
+										}
 									/>
 								))}
 							</span>
-							<span className="tabular">{usage ? `${percent}%` : "--"}</span>
-						</div>
-						<div className={styles.meter}>
-							<span>USD</span>
-							<span className="tabular">{stats ? `$${stats.cost.toFixed(3)}` : "--"}</span>
-						</div>
+							<span className={styles.ctxValue} data-level={contextLevel}>
+								{percentText}
+							</span>
+						</span>
+						<span className={styles.cost} aria-hidden="true">
+							{telemetry.cost}
+						</span>
 					</div>
 
-					{/* Its own pill rather than part of the meter group: a phone hides CTX and USD,
+					{/* Its own pill rather than part of the meter group: a phone hides the meter,
 					    and the spend of sessions outside the transcript has to stay visible. */}
 					{background.length > 0 ? (
 						<button
@@ -194,8 +305,8 @@ export function TopTelemetryBar() {
 								{background.length}
 								{backgroundBusy > 0 ? `·${backgroundBusy}` : ""}
 							</span>
-							<span className="tabular">{compactTokens(backgroundTokens)}</span>
-							<span className="tabular">${backgroundCost.toFixed(3)}</span>
+							<span className="tabular">{formatTokens(backgroundTokens)}</span>
+							<span className="tabular">{formatCost(backgroundCost)}</span>
 						</button>
 					) : null}
 				</div>

@@ -44,6 +44,51 @@ All notable changes are listed here. The format follows
   no model list, so a `settings.json` naming `anthropic` used to render a select reading
   「不指定」: a select whose value matches no option displays the first one. The stored value
   is now its own option, marked 当前列表里没有.
+- **The sheet is lifted off the page, and it starts at the top.** In the light theme the
+  backdrop was 80% white: a white veil over a near-white page, so the settings sheet looked
+  pasted on rather than floating. It dims now (34% ink), gets its own elevation shadow, and
+  the sheet is top-anchored with a 560px floor instead of a fixed 720px — the rail's rows are
+  measured from a still top edge, so they never move, and a three-row pane no longer opens as
+  560px of empty paper under its last row. Each pane closes with its note pinned to the floor.
+- **Focus no longer greets you with a black rectangle.** The dialog handed focus to the first
+  focusable in the sheet — the ✕ in the header — and Chrome paints `:focus-visible` for a
+  script-focused button, so opening settings drew a hairline box around the close icon. Focus
+  now lands in the body, and the rail's ring is drawn inside the row (`outline-offset: -3px`,
+  `--line-strong`) so it reads as the row's own edge, not as a second selection beside the
+  real one.
+- **The rail is a tablist.** `aria-current="page"` described seven documents; it is seven
+  tabs on one sheet. `role="tablist"`/`role="tab"`/`aria-selected` with a roving tabindex and
+  ↑ ↓ Home End — before this, reaching the pane meant tabbing through seven buttons.
+- **Group titles now outrank their rows.** They were 11px in `--ink-faint` (2.1:1 on paper)
+  over 13px rows: the quietest thing in the pane was the heading. 12px, `--ink-secondary`.
+- **Every text tier clears AA on every surface it is painted on.** `--ink-muted` was 3.7:1
+  and `--ink-hint` 4.24:1 on the recessed grey — grey enough to read as disabled, which is how
+  the Skills descriptions and timestamps looked. New values (`#68686f`, `#6e6e77`) and a test
+  (`test/tokens-contrast.test.ts`) that computes the WCAG ratio from `tokens.css` in both
+  themes, so a palette edit cannot quietly undo it.
+- **Rows are a reading width, not the sheet's width.** A label on the left and its control on
+  the right of a 1000px sheet is a 700px jump; pane content is capped at 860px.
+- **The switch and the segmented control are primitives now** (`settings/controls.tsx`), not
+  private copies inside 会话: two controls of equal weight had two different selection
+  languages. A three-row pane also no longer reports `undefined` as 关 — `switchStateText`
+  says 未告知.
+- **Repeated glyphs removed from the lists.** Eight identical document icons in Skills said
+  nothing the rows did not; hairlines do the dividing instead. Project files reveal 复制路径
+  on hover, say 受保护 once through a left rule and a legend, and 复制根路径 replaces twelve
+  copies of the same button.
+- **Amber is for the state that can hurt.** 「手动」 and 未加载 were painted in the warning
+  colour; they are neutral now (`data-state="declined"`), and a real caution has its own
+  (`data-state="caution"` — 「未启用」on the account pane). 外观 also stops explaining where
+  the token file lives and reads the two system preferences it actually obeys.
+- **The top bar keeps two numbers.** A meter, one cost, and everything else — per-turn
+  tokens, cache split, the second money figure — in the meter's `title`/`aria-label` sentence,
+  with units: a bare `$1.4M` became `$1.40`, `862000` became `86.2 万`.
+- **Long bodies are reachable by keyboard.** Tool output, a diff, a raw error and a SKILL.md
+  that scroll inside a capped box take `tabIndex={0}`, `role="region"` and a name; with every
+  scrollbar hidden app-wide, focus was the only way in and there was none.
+- **A spacing scale and one more type step.** `--space-1..8` (4px unit) and `--fs-display`
+  (16px) join the tokens: 9px/14px pads and a title that competed with 13px rows are what the
+  dialog had instead.
 - **Skills and MCP are one list each, and a row opens a dialog.** They were master-detail
   panes with a 220px column of names; the column was a second navigation the operator never
   asked for. Now each pane is a single full-width list, a row opens the same detail in a

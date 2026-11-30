@@ -44,7 +44,7 @@
   font-variant-numeric: tabular-nums;
   font-size: var(--fs-micro);
   line-height: 1.2;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   background: var(--bg-paper);
   border: 1px solid var(--line-hairline);
   pointer-events: none;

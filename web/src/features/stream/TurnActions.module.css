@@ -65,7 +65,7 @@
   padding: 0;
   border: none;
   background: transparent;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
   cursor: pointer;
@@ -110,7 +110,7 @@
   padding: 0;
   border: none;
   background: transparent;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
   cursor: pointer;

@@ -266,7 +266,6 @@ export function McpSection(): ReactElement {
 					return (
 						<li key={keyOf(server)}>
 							<button type="button" className={styles.row} onClick={() => setSelected(keyOf(server))}>
-								<SvgIcon name="plug" size={13} className={styles.rowIcon} />
 								<span className={styles.rowName}>{server.name}</span>
 								<span className={styles.transport}>{server.transport}</span>
 								<span className={styles.badge}>{scope.badge}</span>

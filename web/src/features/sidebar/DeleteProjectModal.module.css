@@ -36,7 +36,7 @@
   background: var(--bg-recessed);
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
 }
 
 .file {
@@ -111,7 +111,7 @@
 .path {
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
-  color: var(--ink-faint);
+  color: var(--ink-hint);
   word-break: break-all;
 }
 

@@ -121,7 +121,7 @@
 .meterGroup {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   padding: 4px 10px;
   border: 1px solid var(--line-hairline);
   border-radius: 6px;
@@ -131,10 +131,36 @@
   color: var(--ink-secondary);
 }
 
-.meter {
-  display: flex;
+/* The context meter and the cost are the only two figures left; a gap wider than the
+   one inside them keeps them readable as two readings rather than one string. */
+.ctx {
+  display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.ctxLabel {
+  font-size: var(--fs-micro);
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+/* The percent is the number the bar exists for: primary ink, a fixed width so the
+   segments beside it do not shift as the digits change. */
+.ctxValue {
+  min-width: 34px;
+  font-size: var(--fs-label);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-primary);
+  text-align: right;
+}
+
+/* The money figure stays visible but stays quiet: `$` is the unit, so it needs no label. */
+.cost {
+  font-size: var(--fs-label);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-secondary);
 }
 
 /* Background spend: same readout as the meter group, on its own so a phone keeps it. */
@@ -189,11 +215,11 @@
   border-color: var(--state-danger);
 }
 
-.meter span[data-level="warn"] {
+.ctxValue[data-level="warn"] {
   color: var(--state-warn);
 }
 
-.meter span[data-level="high"] {
+.ctxValue[data-level="high"] {
   color: var(--state-danger);
 }
 

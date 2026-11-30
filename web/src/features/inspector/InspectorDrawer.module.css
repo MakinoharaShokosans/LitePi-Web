@@ -96,7 +96,7 @@
   font-size: var(--fs-micro);
   font-weight: 600;
   letter-spacing: 0.08em;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
 }
 
 .metricRow {
@@ -113,7 +113,7 @@
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
   letter-spacing: 0.04em;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
 }
 
 .metricValue {
@@ -153,7 +153,7 @@
   border: 1px solid var(--line-hairline);
   border-radius: var(--radius-micro);
   background: transparent;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
   cursor: pointer;
@@ -263,7 +263,7 @@
 }
 
 .filterInput::placeholder {
-  color: var(--ink-faint);
+  color: var(--ink-hint);
 }
 
 .filterInput:focus {
@@ -379,7 +379,7 @@
   border-top: 1px dashed var(--line-hairline);
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
 }
 
 @media (max-width: 1099px) {

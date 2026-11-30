@@ -5,13 +5,20 @@
  * the dialog shows exactly what pi would see and leaves the editing to an editor; the only
  * writable project file (`.pi/settings.json`) is reached through 设置 with `scope=project`'s
  * twin rules, not by a second editing surface here.
+ *
+ * Both inventories are tables of one path and one meta column, because a size column and a
+ * date column handed every absent file two dashes in two places. 受保护 is a mark on the row
+ * with one legend under the header, because it was one sentence printed on twelve rows. And
+ * a copy of a row's path is not a permanent fixture: it belongs to the row the pointer or
+ * the keyboard is on, while the directory itself is copied once at the top of the pane.
  */
 
 import { useCallback, useEffect, useState } from "react";
 import type { ProjectConfigSnapshot, ProjectFileView } from "../../api/types.ts";
+import { EmptyHint } from "../../primitives/index.ts";
 import { CopyButton } from "../inspector/CopyButton.tsx";
 import { useConsole } from "../../state/console-store.tsx";
-import styles from "./SettingsDialog.module.css";
+import styles from "./ProjectTab.module.css";
 
 const TRUST_TEXT: Record<ProjectConfigSnapshot["trust"], { label: string; detail: string }> = {
 	trusted: { label: "已信任", detail: "pi 会加载这个目录的 .pi 设置、MCP 服务器和扩展。" },
@@ -19,17 +26,112 @@ const TRUST_TEXT: Record<ProjectConfigSnapshot["trust"], { label: string; detail
 	undecided: { label: "未决定", detail: "没有保存过的决定：交互模式下 pi 会问，控制台里则按默认策略跳过。" },
 };
 
-function sizeOf(file: ProjectFileView): string {
-	if (!file.exists) return "—";
+/** The one spelling for "not set", so an absent value cannot look like four different things. */
+export function emptyValue(): string {
+	return "—";
+}
+
+/** What a file weighs: a size, a directory's count, or the dash when there is no file. */
+export function sizeOf(file: ProjectFileView): string {
+	if (!file.exists) return emptyValue();
 	if (file.entries !== undefined) return `${file.entries} 项`;
-	if (file.bytes === undefined) return "…";
+	// A file that exists but was not sized has nothing to report; "—" beats a made-up number.
+	if (file.bytes === undefined) return emptyValue();
 	return file.bytes < 1024 ? `${file.bytes} B` : `${(file.bytes / 1024).toFixed(1)} KB`;
 }
 
-function whenOf(file: ProjectFileView): string {
+/** When the file was last written, in the console's one date shape; empty when pi has none. */
+export function whenOf(file: ProjectFileView): string {
 	if (file.updatedAt === undefined) return "";
 	const at = new Date(file.updatedAt);
+	if (Number.isNaN(at.getTime())) return "";
 	return `${at.toLocaleDateString("zh-CN")} ${at.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}`;
+}
+
+/**
+ * The row's one meta column. Size and mtime used to be a column each, so an absent file
+ * printed two dashes a few pixels apart; whichever parts exist are joined, and a row with
+ * neither prints the dash once.
+ */
+export function fileMeta(file: ProjectFileView): string {
+	const parts = [sizeOf(file), whenOf(file)].filter((part) => part !== "" && part !== emptyValue());
+	return parts.length === 0 ? emptyValue() : parts.join(" · ");
+}
+
+/**
+ * The snapshot's two inventories, in the order the pane paints them: what `.pi` holds for
+ * this directory, then what the agent directory adds to every directory. A row never carries
+ * its own source, so the split is the snapshot's two lists rather than a field on a row.
+ */
+export function groupFiles(snapshot: Pick<ProjectConfigSnapshot, "files" | "agentFiles">): {
+	project: ProjectFileView[];
+	agent: ProjectFileView[];
+} {
+	return { project: [...snapshot.files], agent: [...snapshot.agentFiles] };
+}
+
+/**
+ * The legend for the mark on a protected row, printed once per table. pi reads nothing under
+ * `.pi/` until the directory is trusted, which is the reason the mark exists; a table with
+ * no protected row has no mark to explain and gets no line.
+ */
+export function describeProtection(files: ProjectFileView[]): string | null {
+	if (!files.some((file) => file.protected)) return null;
+	return "左侧有竖线的文件受保护：pi 会跳过它们，直到这个目录被信任。";
+}
+
+/**
+ * One inventory as a table. Both callers pass these tracks, so a path, a size and a row's
+ * height are the same in both tables; the actions are taken out of the flow, so a row is as
+ * tall as its text and not as tall as the copy control it can reveal.
+ */
+function FileTable({
+	files,
+	onRead,
+}: {
+	files: ProjectFileView[];
+	onRead?: (file: ProjectFileView) => void;
+}) {
+	const legend = describeProtection(files);
+
+	return (
+		<div className={styles.fileTable}>
+			<div className={styles.fileHead} aria-hidden="true">
+				<span>文件</span>
+				<span>大小 · 更新</span>
+			</div>
+
+			{legend === null ? null : <p className={styles.protectedNote}>{legend}</p>}
+
+			{files.map((file) => {
+				const meta = fileMeta(file);
+				const readable = onRead !== undefined && file.exists && file.entries === undefined;
+				return (
+					<div
+						key={file.path}
+						className={styles.fileRow}
+						data-missing={!file.exists}
+						data-protected={file.protected}
+					>
+						<span className={styles.fileName}>{file.path}</span>
+						<span className={styles.fileMeta} data-empty={meta === emptyValue()}>
+							{meta}
+						</span>
+						<span className={styles.fileActions}>
+							{readable ? (
+								<button type="button" className={styles.linkButton} onClick={() => onRead?.(file)}>
+									查看
+								</button>
+							) : null}
+							<span className={styles.rowCopy}>
+								<CopyButton text={file.absolutePath} label="复制路径" />
+							</span>
+						</span>
+					</div>
+				);
+			})}
+		</div>
+	);
 }
 
 export function ProjectTab() {
@@ -74,12 +176,20 @@ export function ProjectTab() {
 		);
 	}
 
-	if (snapshot === null) return <p className={styles.empty}>正在读取项目配置…</p>;
+	if (snapshot === null) return <p className={styles.state}>正在读取项目配置…</p>;
 
 	const trust = TRUST_TEXT[snapshot.trust];
+	const { project, agent } = groupFiles(snapshot);
 
 	return (
 		<div className={styles.tabBody}>
+			{/* Every path below is relative to this one, so the directory and its copy control
+			    sit above all four sections rather than inside any of them. */}
+			<div className={styles.paneHead}>
+				<span className={styles.rootPath}>{snapshot.cwd}</span>
+				<CopyButton text={snapshot.cwd} label="复制根路径" />
+			</div>
+
 			<section className={styles.group}>
 				<h3 className={styles.groupTitle}>信任</h3>
 				<div className={styles.row}>
@@ -88,7 +198,6 @@ export function ProjectTab() {
 							<span className={styles.badge} data-state={snapshot.trust}>
 								{trust.label}
 							</span>
-							{snapshot.cwd}
 						</span>
 						<span className={styles.rowHint}>{trust.detail}</span>
 					</div>
@@ -106,22 +215,15 @@ export function ProjectTab() {
 
 			<section className={styles.group}>
 				<h3 className={styles.groupTitle}>项目文件</h3>
-				{snapshot.files.map((file) => (
-					<div key={file.path} className={styles.fileRow} data-missing={!file.exists}>
-						<span className={styles.fileName}>{file.path}</span>
-						<span className={styles.fileMeta}>
-							{sizeOf(file)}
-							{file.protected ? " · 受保护" : ""}
-						</span>
-						<span className={styles.fileWhen}>{whenOf(file)}</span>
-						{file.exists && file.entries === undefined ? (
-							<button type="button" className={styles.linkButton} onClick={() => void show(file)}>
-								查看
-							</button>
-						) : null}
-						<CopyButton text={file.absolutePath} label="复制路径" />
-					</div>
-				))}
+				{project.length === 0 ? (
+					<EmptyHint
+						icon="folder"
+						title="没有项目文件"
+						hint=".pi/ 里还没有 pi 会读的文件：放一个 settings.json 或 SYSTEM.md 进去，重启 pi 后才会读到。"
+					/>
+				) : (
+					<FileTable files={project} onRead={(file) => void show(file)} />
+				)}
 			</section>
 
 			{previewError !== null ? <p className={styles.errorText}>{previewError}</p> : null}
@@ -135,10 +237,10 @@ export function ProjectTab() {
 			<section className={styles.group}>
 				<h3 className={styles.groupTitle}>MCP 服务器</h3>
 				{snapshot.mcp.length === 0 ? (
-					<p className={styles.footnote}>两处 mcp.json 都没有声明服务器。</p>
+					<p className={styles.emptyNote}>两处 mcp.json 都没有声明服务器。</p>
 				) : (
 					snapshot.mcp.map((server) => (
-						<div key={`${server.source}:${server.name}`} className={styles.fileRow}>
+						<div key={`${server.source}:${server.name}`} className={styles.serverRow}>
 							<span className={styles.fileName}>
 								<span className={styles.badge} data-state={server.loaded ? "trusted" : "declined"}>
 									{server.loaded ? "加载" : "不加载"}
@@ -146,8 +248,10 @@ export function ProjectTab() {
 								{server.name}
 							</span>
 							<span className={styles.fileMeta}>{server.source === "agent" ? "用户级" : "项目级"}</span>
-							<span className={styles.fileWhen}>{server.command ?? server.url ?? server.transport}</span>
-							{server.problems.length > 0 ? <span className={styles.fileWhen}>{server.problems.join("；")}</span> : null}
+							<span className={styles.serverLine}>{server.command ?? server.url ?? server.transport}</span>
+							{server.problems.length > 0 ? (
+								<span className={styles.serverLine}>{server.problems.join("；")}</span>
+							) : null}
 						</div>
 					))
 				)}
@@ -155,14 +259,15 @@ export function ProjectTab() {
 
 			<section className={styles.group}>
 				<h3 className={styles.groupTitle}>全局提示词与资源</h3>
-				{snapshot.agentFiles.map((file) => (
-					<div key={file.path} className={styles.fileRow} data-missing={!file.exists}>
-						<span className={styles.fileName}>{file.path}</span>
-						<span className={styles.fileMeta}>{sizeOf(file)}</span>
-						<span className={styles.fileWhen}>{whenOf(file)}</span>
-						<CopyButton text={file.absolutePath} label="复制路径" />
-					</div>
-				))}
+				{agent.length === 0 ? (
+					<EmptyHint
+						icon="folder"
+						title="没有全局资源"
+						hint="agent 目录里没有 prompts/ 这类文件：放一个进去，每个项目都会读到。"
+					/>
+				) : (
+					<FileTable files={agent} />
+				)}
 			</section>
 
 			<p className={styles.footnote}>

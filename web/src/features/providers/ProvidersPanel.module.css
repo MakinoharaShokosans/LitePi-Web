@@ -345,7 +345,7 @@
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
   letter-spacing: 0.02em;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
 }
 
 .wide {
@@ -510,7 +510,7 @@
   gap: 4px;
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   white-space: nowrap;
 }
 
@@ -571,7 +571,7 @@
 
 .probeMs {
   flex-shrink: 0;
-  color: var(--ink-faint);
+  color: var(--ink-hint);
 }
 
 /* The line that keeps 可达 from being read as 可用. */

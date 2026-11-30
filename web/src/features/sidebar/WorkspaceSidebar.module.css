@@ -98,7 +98,7 @@
 }
 
 .searchInput::placeholder {
-  color: var(--ink-faint);
+  color: var(--ink-hint);
 }
 
 .treeWrap {
@@ -550,7 +550,7 @@
 /* The shortcut, right-aligned and quiet: it is a reminder, not a label. */
 .footerCode {
   margin-left: auto;
-  color: var(--ink-faint);
+  color: var(--ink-hint);
   font-size: var(--fs-micro);
   letter-spacing: 0.02em;
 }
@@ -635,7 +635,7 @@
 .suggestStale {
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   white-space: nowrap;
 }
 
@@ -721,6 +721,6 @@
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
   letter-spacing: 0.08em;
-  color: var(--ink-faint);
+  color: var(--ink-hint);
   text-transform: uppercase;
 }

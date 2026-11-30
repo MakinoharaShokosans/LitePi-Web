@@ -64,7 +64,7 @@
   border: 1px solid var(--line-hairline);
   border-radius: var(--radius-micro);
   background: transparent;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
   white-space: nowrap;

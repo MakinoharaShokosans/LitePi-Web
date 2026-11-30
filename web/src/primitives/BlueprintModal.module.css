@@ -9,6 +9,18 @@
   background-color: var(--bg-backdrop);
 }
 
+/* A top-anchored sheet keeps one edge still while the other follows the content, so a rail
+   of rows cannot slide out from under the pointer that is using it. */
+.backdrop[data-align="top"] {
+  align-items: flex-start;
+  padding-top: 72px;
+}
+
+.backdrop[data-align="top"] .dialog {
+  /* Grows with its content up to the size the sheet was designed at, then scrolls. */
+  max-height: min(720px, calc(100dvh - 96px));
+}
+
 .dialog {
   position: relative;
   z-index: var(--z-modal);
@@ -49,20 +61,24 @@
   min-width: 0;
 }
 
+/* A solid black block is the loudest thing on a white sheet, so it was out-shouting the
+   title it sits next to. It keeps the block — it is the console's signature — but the title
+   now has the size to be read first. */
 .codeTag {
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
   padding: 1px 5px;
   background: var(--ink-primary);
   color: var(--ink-inverse);
+  letter-spacing: 0.04em;
 }
 
 .title {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--fs-display);
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: -0.01em;
 }
 
 .body {

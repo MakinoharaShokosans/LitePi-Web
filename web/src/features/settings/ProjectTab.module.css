@@ -1,0 +1,372 @@
+/* The 项目 pane: four reading sections down one scroller, and the two file inventories read
+   as tables so a size can be compared with the size above it. Nothing here writes, so there
+   is no save bar to reserve room for. */
+
+.tabBody {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* The pane's subject line: the directory every path below is relative to, and the one copy
+   control that belongs to the whole pane instead of to a row. */
+.paneHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line-hairline);
+}
+
+.rootPath {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  color: var(--ink-secondary);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.groupTitle {
+  margin: 0 0 4px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-hint);
+}
+
+/* 信任 is the one row here that is not a table cell: a state, a sentence about it, and the
+   copy control for the file the decision was read from. */
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px dotted var(--line-hairline);
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.rowText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rowLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-label);
+  color: var(--ink-primary);
+}
+
+.rowHint {
+  font-size: var(--fs-label);
+  line-height: 1.4;
+  color: var(--ink-hint);
+}
+
+/* A state, not a button: filled for 已信任, hollow for the rest. */
+.badge {
+  flex-shrink: 0;
+  padding: 1px 5px;
+  border: 1px solid var(--line-mid);
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+
+.badge[data-state="trusted"] {
+  border-color: var(--ink-primary);
+  color: var(--ink-primary);
+}
+
+.badge[data-state="declined"] {
+  border-color: var(--state-warn);
+  color: var(--state-warn);
+}
+
+.problemList {
+  margin: 0;
+  padding: 8px 10px 8px 24px;
+  border: 1px solid var(--line-hairline);
+  border-left: 2px solid var(--state-warn);
+  border-radius: 4px;
+  background: var(--bg-recessed);
+  color: var(--ink-secondary);
+  font-size: var(--fs-label);
+  line-height: 1.5;
+}
+
+/* Both inventories are drawn on these three tracks, so a path, a size and a row's height are
+   the same in both tables: the name track takes the slack, the meta track is a fixed width
+   so the dash and the size start on one pixel across every row, and the last 76px is where
+   the row's actions appear. */
+.fileTable {
+  --meta-width: 168px;
+  display: flex;
+  flex-direction: column;
+}
+
+.fileHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--meta-width);
+  gap: 10px;
+  padding: 0 76px 3px 9px;
+  border-bottom: 1px solid var(--line-hairline);
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.04em;
+  color: var(--ink-hint);
+}
+
+/* The legend for the mark on a protected row, said once per table: the same sentence used to
+   sit at the end of twelve rows, where it stopped being information. */
+.protectedNote {
+  margin: 0;
+  padding: 4px 0 2px 9px;
+  font-size: var(--fs-label);
+  line-height: 1.45;
+  color: var(--ink-hint);
+}
+
+.fileRow {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--meta-width);
+  align-items: baseline;
+  gap: 10px;
+  /* The right padding is the room the actions slide into; the left border is the protected
+     mark, drawn on every row so one protected row does not shift its neighbours' text. */
+  padding: 5px 76px 5px 8px;
+  border-bottom: 1px dotted var(--line-hairline);
+  border-left: 1px solid transparent;
+  font-size: var(--fs-label);
+}
+
+.fileRow:last-child {
+  border-bottom: none;
+}
+
+.fileRow[data-protected="true"] {
+  border-left-color: var(--line-mid);
+}
+
+.fileRow[data-missing="true"] {
+  opacity: 0.55;
+}
+
+.fileName {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  color: var(--ink-primary);
+}
+
+/* Size and mtime in one column, where they used to be two that both printed the same dash.
+   A set value is read in --ink-hint and the dash is a step dimmer, so "not set" reads as an
+   absence rather than as an entry. */
+.fileMeta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  color: var(--ink-hint);
+}
+
+.fileMeta[data-empty="true"] {
+  color: var(--ink-faint);
+}
+
+/* Out of the flow: the row keeps the height of its text instead of the height of the tallest
+   control it can show, and the controls sit over the padding the row already reserves. */
+.fileActions {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transform: translateY(-50%);
+}
+
+/* Only the copy control waits for the pointer: it is the same button on every row, so eleven
+   of the twelve are noise. 查看 stays drawn, because a row that cannot be opened should not
+   have to be hovered to look openable. */
+.rowCopy {
+  display: inline-flex;
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-mechanical);
+}
+
+.fileRow:hover .rowCopy,
+.fileRow:focus-within .rowCopy {
+  opacity: 1;
+}
+
+/* A touch screen has no hover to reveal it with. */
+@media (hover: none) {
+  .rowCopy {
+    opacity: 1;
+  }
+}
+
+.linkButton {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.linkButton:hover {
+  color: var(--ink-primary);
+}
+
+.linkButton:focus-visible {
+  outline: 1px solid var(--ink-primary);
+  outline-offset: 1px;
+}
+
+/* MCP servers are the same table with a declaration instead of a path: name, scope, the line
+   that starts it, and whatever the check said about that line. */
+.serverRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px dotted var(--line-hairline);
+  font-size: var(--fs-label);
+}
+
+.serverRow:last-child {
+  border-bottom: none;
+}
+
+.serverLine {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  color: var(--ink-hint);
+}
+
+/* An empty list inside a pane that has other sections is one quiet line, not a centred pane:
+   the same words as the MCP pane, at the size of a table note. */
+.emptyNote {
+  margin: 0;
+  padding: 4px 0 0 9px;
+  font-size: var(--fs-label);
+  line-height: 1.45;
+  color: var(--ink-hint);
+}
+
+.state {
+  margin: 24px 0;
+  text-align: center;
+  font-size: var(--fs-label);
+  color: var(--ink-hint);
+}
+
+.errorText {
+  margin: 0;
+  font-size: var(--fs-label);
+  color: var(--ink-secondary);
+}
+
+.plainButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid var(--line-hairline);
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  cursor: pointer;
+}
+
+.plainButton:hover {
+  border-color: var(--line-strong);
+  color: var(--ink-primary);
+}
+
+.preview {
+  max-height: 240px;
+  margin: 4px 0 0;
+  padding: 10px;
+  overflow: auto;
+  border: 1px solid var(--line-hairline);
+  border-radius: 4px;
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: var(--fs-code);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.footnote {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-hairline);
+  font-size: var(--fs-label);
+  line-height: 1.5;
+  color: var(--ink-hint);
+}
+
+/* A phone has no width for a 168px meta column beside a path: the two stack, and the column
+   header that aligned them goes with the alignment. */
+@media (max-width: 560px) {
+  .fileHead {
+    display: none;
+  }
+
+  .fileRow {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rowCopy {
+    transition: none;
+  }
+}

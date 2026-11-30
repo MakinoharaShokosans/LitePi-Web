@@ -11,7 +11,9 @@
 
 import type { QueueMode } from "../../api/types.ts";
 
+import { EmptyHint } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
+import { Group, PaneNote, Segmented, Switch } from "./controls.tsx";
 import styles from "./SettingsDialog.module.css";
 
 const QUEUE_MODES: { value: QueueMode; label: string }[] = [
@@ -19,100 +21,32 @@ const QUEUE_MODES: { value: QueueMode; label: string }[] = [
 	{ value: "all", label: "全部" },
 ];
 
-function Switch({
-	label,
-	checked,
-	hint,
-	onChange,
-}: {
-	label: string;
-	checked: boolean | undefined;
-	hint: string;
-	onChange: (next: boolean) => void;
-}) {
-	return (
-		<div className={styles.row}>
-			<div className={styles.rowText}>
-				<span className={styles.rowLabel}>{label}</span>
-				<span className={styles.rowHint}>{hint}</span>
-			</div>
-			<button
-				type="button"
-				role="switch"
-				aria-checked={checked === true}
-				aria-label={label}
-				disabled={checked === undefined}
-				className={styles.switch}
-				data-on={checked === true}
-				onClick={() => onChange(checked !== true)}
-			>
-				<span className={styles.switchTrack}>
-					<span className={styles.switchKnob} />
-				</span>
-				<span className={styles.switchText}>{checked === undefined ? "未告知" : checked ? "开" : "关"}</span>
-			</button>
-		</div>
-	);
-}
-
-function Segmented<T extends string>({
-	label,
-	hint,
-	value,
-	options,
-	onChange,
-}: {
-	label: string;
-	hint: string;
-	value: T | undefined;
-	options: { value: T; label: string }[];
-	onChange: (next: T) => void;
-}) {
-	return (
-		<div className={styles.row}>
-			<div className={styles.rowText}>
-				<span className={styles.rowLabel}>{label}</span>
-				<span className={styles.rowHint}>{hint}</span>
-			</div>
-			<div className={styles.segmented} role="group" aria-label={label}>
-				{options.map((option) => (
-					<button
-						key={option.value}
-						type="button"
-						disabled={value === undefined}
-						data-active={value === option.value}
-						onClick={() => onChange(option.value)}
-					>
-						{option.label}
-					</button>
-				))}
-			</div>
-		</div>
-	);
-}
-
 export function SessionTab() {
 	const { state, setAutoCompaction, setSteeringMode, setFollowUpMode } = useConsole();
 	const session = state.session;
 
 	if (session === null) {
-		return <p className={styles.empty}>没有正在查看的会话。先在左侧选一个，或新建一个。</p>;
+		return (
+			<EmptyHint
+				icon="terminal"
+				title="没有正在查看的会话"
+				hint="在左侧选一个会话，或新建一个。这一页的开关都跟着会话走。"
+			/>
+		);
 	}
 
 	return (
-		<div className={styles.tabBody}>
-			<section className={styles.group}>
-				<h3 className={styles.groupTitle}>回合之间的行为</h3>
+		<div className={`${styles.tabBody} ${styles.paneFill}`}>
+			<Group title="回合之间的行为">
 				<Switch
 					label="自动压缩"
 					checked={session.autoCompactionEnabled}
 					hint="上下文接近上限时自己压缩，而不是报错。"
 					onChange={(next) => void setAutoCompaction(next)}
 				/>
-			</section>
+			</Group>
 
-			<section className={styles.group}>
-				<h3 className={styles.groupTitle}>排队消息</h3>
+			<Group title="排队消息">
 				<Segmented
 					label="插话（steering）"
 					hint="回合进行中打进的消息，pi 怎么读：一次一条，还是攒够一起。"
@@ -127,11 +61,11 @@ export function SessionTab() {
 					options={QUEUE_MODES}
 					onChange={(next) => void setFollowUpMode(next)}
 				/>
-			</section>
+			</Group>
 
-			<p className={styles.footnote}>
+			<PaneNote>
 				这一页的开关只作用于当前进程，换进程就回到 pi 启动时的样子；它们不会被写进任何文件。
-			</p>
+			</PaneNote>
 		</div>
 	);
 }

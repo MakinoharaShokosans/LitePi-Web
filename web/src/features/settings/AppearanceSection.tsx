@@ -8,74 +8,74 @@
  * token changes.
  */
 
+import { useEffect, useState } from "react";
+
 import { useConsole } from "../../state/console-store.tsx";
+import { Badge, Group, Row, Segmented, PaneNote } from "./controls.tsx";
 import styles from "./SettingsDialog.module.css";
+
+const THEMES = [
+	{ value: "light", label: "浅色" },
+	{ value: "dark", label: "深色" },
+] as const;
+
+/**
+ * What the system asks for, read the same way the stylesheet does. 外观 used to describe
+ * this in prose ("系统开了「减少动态效果」时，动画会自己关掉") — a sentence about a fact the
+ * page can just look up, written in the vocabulary of the person who implemented it.
+ */
+function useSystemPreference(query: string): boolean {
+	const [reduced, setReduced] = useState(false);
+	useEffect(() => {
+		const list = window.matchMedia(query);
+		setReduced(list.matches);
+		const onChange = (event: MediaQueryListEvent) => setReduced(event.matches);
+		list.addEventListener("change", onChange);
+		return () => list.removeEventListener("change", onChange);
+	}, []);
+	return reduced;
+}
 
 export function AppearanceSection() {
 	const { state, toggleTheme } = useConsole();
 	const dark = state.theme === "dark";
+	const reducedMotion = useSystemPreference("(prefers-reduced-motion: reduce)");
+	const systemDark = useSystemPreference("(prefers-color-scheme: dark)");
 
 	return (
-		<div className={styles.tabBody}>
-			<section className={styles.group}>
-				<h3 className={styles.groupTitle}>主题</h3>
-				<div className={styles.row}>
-					<div className={styles.rowText}>
-						<span className={styles.rowLabel}>界面配色</span>
-						<span className={styles.rowHint}>
-							纸面（浅色）或蓝图（深色）。只影响这个浏览器窗口，存在本地，不改 pi 的配置。
-						</span>
-					</div>
-					<div className={styles.segmented} role="radiogroup" aria-label="界面配色">
-						<button
-							type="button"
-							role="radio"
-							aria-checked={!dark}
-							data-active={!dark}
-							onClick={() => {
-								if (dark) toggleTheme();
-							}}
-						>
-							浅色
-						</button>
-						<button
-							type="button"
-							role="radio"
-							aria-checked={dark}
-							data-active={dark}
-							onClick={() => {
-								if (!dark) toggleTheme();
-							}}
-						>
-							深色
-						</button>
-					</div>
-				</div>
+		<div className={`${styles.tabBody} ${styles.paneFill}`}>
+			<Group title="主题">
+				<Segmented
+					label="界面配色"
+					hint="纸面（浅色）或蓝图（深色）。只影响这个浏览器窗口，存在本地，不改 pi 的配置。"
+					value={state.theme}
+					options={THEMES}
+					onChange={(next) => {
+						if ((next === "dark") !== dark) toggleTheme();
+					}}
+				/>
 
-				<div className={styles.row}>
-					<div className={styles.rowText}>
-						<span className={styles.rowLabel}>跟随系统</span>
-						<span className={styles.rowHint}>
-							不跟随：深浅只由上面这个按钮决定，系统换了配色这里不换。
-						</span>
-					</div>
-					<span className={styles.badge} data-state="declined">
-						手动
-					</span>
-				</div>
-			</section>
+				<Row label="跟随系统" hint="深浅只由上面这个选择决定；系统换了配色，这里不换。">
+					<Badge state="declined">手动</Badge>
+				</Row>
+			</Group>
 
-			<section className={styles.group}>
-				<h3 className={styles.groupTitle}>其余视觉</h3>
-				<div className={styles.row}>
-					<div className={styles.rowText}>
-						<span className={styles.rowHint}>
-							字号、行距、动效都写在 <code>web/src/tokens/tokens.css</code> 里，改那里，不在这里。
-							系统开了「减少动态效果」时，抽屉与对话框的动画会自己关掉。
-						</span>
-					</div>
-				</div>
-			</section>
+			{/* Two reads, not two settings: these are the system's answers, and showing them is
+			    the difference between "why did it stop animating" and a bug report. */}
+			<Group title="系统偏好">
+				<Row label="减少动态效果" hint="系统设置，控制台只读取：开启时抽屉、对话与提示不再播放动画。">
+					<Badge state={reducedMotion ? "trusted" : "declined"}>
+						{reducedMotion ? "已开启" : "未开启"}
+					</Badge>
+				</Row>
+				<Row label="系统配色" hint="系统设置，控制台只读取：配色只由上面那个选择决定。">
+					<Badge state="declined">{systemDark ? "深色" : "浅色"}</Badge>
+				</Row>
+			</Group>
+
+			<PaneNote>
+				这一页只写这个浏览器的本地偏好，不碰 pi 的配置；字号与动效由控制台自己决定，没有可调的旋钮。
+			</PaneNote>
 		</div>
 	);
 }

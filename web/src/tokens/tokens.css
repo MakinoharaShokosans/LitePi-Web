@@ -4,17 +4,22 @@
   --bg-paper: #fbfbfb;
   --bg-panel: #ffffff;
   --bg-recessed: #f2f2f3;
-  --bg-backdrop: rgba(250, 250, 250, 0.8);
-  /* What a floating drawer dims with: on a near-white page a white veil hides nothing. */
+  /* A near-white veil hides nothing: the sheet and the page behind it were the same
+     colour, so a dialog read as pasted onto the app rather than lifted off it. */
+  --bg-backdrop: rgba(20, 20, 22, 0.34);
+  /* What a floating drawer dims with. */
   --bg-scrim: rgba(20, 20, 22, 0.32);
 
   --ink-primary: #141416;
   --ink-secondary: #52525b;
-  --ink-muted: #7c7c85;
+  /* Every tier below --ink-primary is text, so every tier clears AA on --bg-recessed
+     (#f2f2f3), the darkest surface text sits on: the old muted #7c7c85 was 3.7:1 and the old
+     hint #737373 was 4.24:1 — grey enough to read as disabled. */
+  --ink-muted: #68686f;
   --ink-faint: #b4b4bc;
 
   /* Hairline labels, hints and timestamps stay readable on cheap panels. */
-  --ink-hint: #737373;
+  --ink-hint: #6e6e77;
   --state-danger: #b42318;
   --state-warn: #a15c00;
 
@@ -48,6 +53,9 @@
   /* Soft Architectural Elevation */
   --shadow-hard-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
   --shadow-hard-md: 0 10px 30px rgba(0, 0, 0, 0.09), 0 2px 8px rgba(0, 0, 0, 0.05);
+  /* A dialog is 1040px of paper lifted over paper: 1px border plus a 9% shadow is not
+     enough separation at that size. */
+  --shadow-dialog: 0 26px 64px rgba(20, 20, 22, 0.17), 0 6px 18px rgba(20, 20, 22, 0.09);
 
   /* Line Widths & Micro-Radii */
   --stroke-thin: 1px;
@@ -75,6 +83,20 @@
   --fs-body: 13px; /* prose, fields, buttons */
   --fs-title: 14px; /* pane titles, group titles */
   --fs-code: 12px; /* file bodies, diff lines, traces */
+  /* Pane titles and dialog headings: without this step a 14px title competes with the
+     13px rows underneath it, which is why the settings sheet had no heading hierarchy. */
+  --fs-display: 16px;
+
+  /* Spacing. Four is the unit; everything else is a multiple, so a 9px or a 14px pad
+     cannot appear again by accident. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
   --font-sans: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono:
     "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -91,7 +113,7 @@
   --bg-paper: #0b0b0c;
   --bg-panel: #121214;
   --bg-recessed: #1a1a1d;
-  --bg-backdrop: rgba(11, 11, 12, 0.9);
+  --bg-backdrop: rgba(11, 11, 12, 0.78);
   --bg-scrim: rgba(0, 0, 0, 0.6);
 
   --ink-primary: #f5f5f5;
@@ -129,4 +151,5 @@
 
   --shadow-hard-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
   --shadow-hard-md: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --shadow-dialog: 0 26px 64px rgba(0, 0, 0, 0.62), 0 6px 18px rgba(0, 0, 0, 0.4);
 }

@@ -13,7 +13,7 @@
  * is documented in pi; what this console writes is the default model.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BlueprintModal, SvgIcon } from "../../primitives/index.ts";
 import type { SvgIconName } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
@@ -38,9 +38,36 @@ const SECTIONS = [
 
 type SectionId = (typeof SECTIONS)[number]["id"];
 
+/**
+ * Keys a list of tabs answers to, per the pattern: ↑/↓ and Home/End move the selection and
+ * the focused row together. Without this the rail was seven buttons in the tab order and a
+ * keyboard user had to Tab through all of them to reach the pane.
+ */
+function tabMove(event: React.KeyboardEvent<HTMLDivElement>, index: number): number | null {
+	if (event.key === "ArrowDown") return (index + 1) % SECTIONS.length;
+	if (event.key === "ArrowUp") return (index - 1 + SECTIONS.length) % SECTIONS.length;
+	if (event.key === "Home") return 0;
+	if (event.key === "End") return SECTIONS.length - 1;
+	return null;
+}
+
 export function SettingsDialog() {
 	const { state, setSettingsOpen } = useConsole();
 	const [section, setSection] = useState<SectionId>("session");
+	const railRef = useRef<HTMLDivElement>(null);
+
+	const onRailKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+		const index = SECTIONS.findIndex((entry) => entry.id === section);
+		const next = tabMove(event, index);
+		if (next === null) return;
+		event.preventDefault();
+		setSection(SECTIONS[next].id);
+		// Selection and focus move as one: a roving tabindex would otherwise leave focus on a
+		// row that is no longer the selected one.
+		const rail = railRef.current;
+		const target = rail?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next];
+		target?.focus();
+	};
 
 	// Reopening lands on the live pane: it is the only one that shows state at a glance.
 	useEffect(() => {
@@ -54,19 +81,34 @@ export function SettingsDialog() {
 			title="设置"
 			codeTag="SETTINGS"
 			maxWidth={1040}
-			// One size for all seven panes: the rail is the navigation, and a dialog that
-			// re-measures itself on every click moves the next row out from under the pointer.
-			height={720}
+			// The sheet is top-anchored and holds a floor rather than a fixed height: the rail
+			// never moves (its rows are measured from a still top edge), while a three-row pane
+			// does not open as 400px of empty paper under its last row.
+			align="top"
+			minHeight={560}
 		>
 			<div className={styles.shell}>
-				<nav className={styles.rail} aria-label="设置分区">
+				{/* The rail is a tablist, not a nav: it swaps one pane inside one sheet, and
+				    `aria-current="page"` would have described seven documents. */}
+				<div
+					ref={railRef}
+					className={styles.rail}
+					role="tablist"
+					aria-label="设置分区"
+					aria-orientation="vertical"
+					onKeyDown={onRailKeyDown}
+				>
 					{SECTIONS.map((entry) => (
 						<button
 							key={entry.id}
 							type="button"
+							role="tab"
+							id={`settings-tab-${entry.id}`}
+							aria-selected={section === entry.id}
+							aria-controls={`settings-pane-${entry.id}`}
+							tabIndex={section === entry.id ? 0 : -1}
 							className={styles.railItem}
 							data-active={section === entry.id}
-							aria-current={section === entry.id ? "page" : undefined}
 							onClick={() => setSection(entry.id)}
 						>
 							<SvgIcon name={entry.icon} size={13} />
@@ -74,11 +116,17 @@ export function SettingsDialog() {
 							<span className={styles.railCode}>{entry.code}</span>
 						</button>
 					))}
-				</nav>
+				</div>
 
 				{/* Keyed so switching sections remounts the pane: a half-typed draft cannot
 				    leak into the next subject, and each pane refetches its own files. */}
-				<div className={styles.content} key={section}>
+				<div
+					className={styles.content}
+					key={section}
+					role="tabpanel"
+					id={`settings-pane-${section}`}
+					aria-labelledby={`settings-tab-${section}`}
+				>
 					{section === "session" ? <SessionTab /> : null}
 					{section === "skills" ? <SkillsSection /> : null}
 					{section === "mcp" ? <McpSection /> : null}

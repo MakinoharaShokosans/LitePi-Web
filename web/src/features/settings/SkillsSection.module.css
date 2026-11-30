@@ -14,10 +14,16 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Eight rows of the same icon said nothing that the row itself did not say, so the rows are
+   divided by a hairline instead: a catalogue reads as a list, not as a column of marks. */
+.list > li + li {
+  border-top: 1px solid var(--line-hairline);
 }
 
 .row {
@@ -25,7 +31,7 @@
   align-items: flex-start;
   gap: 8px;
   width: 100%;
-  padding: 7px 8px;
+  padding: 8px;
   border: 1px solid transparent;
   border-radius: 4px;
   background: none;
@@ -47,17 +53,7 @@
   outline-offset: -1px;
 }
 
-.rowIcon {
-  flex-shrink: 0;
-  margin-top: 1px;
-  color: var(--ink-faint);
-}
-
-.row:hover .rowIcon {
-  color: var(--ink-primary);
-}
-
-.rowText {
+.row:hover .rowText {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -93,7 +89,7 @@
 
 .badge[data-source="project"] {
   border-color: var(--line-hairline);
-  color: var(--ink-faint);
+  color: var(--ink-hint);
 }
 
 /* pi skips a protected skill until the directory is trusted, so the row says where it gates. */
@@ -122,7 +118,7 @@
   font-family: var(--font-sans);
   font-size: var(--fs-label);
   line-height: 1.45;
-  color: var(--ink-faint);
+  color: var(--ink-hint);
 }
 
 .problemList {
@@ -154,7 +150,7 @@
   margin: 0;
   font-size: var(--fs-label);
   line-height: 1.5;
-  color: var(--ink-faint);
+  color: var(--ink-hint);
 }
 
 .errorText {
@@ -226,7 +222,7 @@
   margin: 0;
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
-  color: var(--ink-faint);
+  color: var(--ink-hint);
 }
 
 /* Scan-level and skill-level complaints read alike: the marker matches the row's dot. */

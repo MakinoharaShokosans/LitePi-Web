@@ -71,7 +71,17 @@ function DiffHunk({ old, new: added }: { old: string; new: string }) {
 	);
 }
 
-function ToolBody({ tool, cancelled }: { tool: ToolCallView; cancelled: boolean }) {
+/**
+ * What a capped body needs to be keyboard-scrollable, and nothing when it is not on screen:
+ * a folded card keeps its body in the DOM at zero height, and a focus stop in there is a
+ * stop that goes nowhere. The label names the file or the tool, because an unlabelled pre
+ * reads as one enormous run of text.
+ */
+function scrollRegion(expanded: boolean, label: string): React.HTMLAttributes<HTMLElement> {
+	return expanded ? { tabIndex: 0, role: "region", "aria-label": label } : {};
+}
+
+function ToolBody({ tool, cancelled, expanded }: { tool: ToolCallView; cancelled: boolean; expanded: boolean }) {
 	const view = tool.view;
 
 	if (view?.kind === "edit") {
@@ -79,7 +89,7 @@ function ToolBody({ tool, cancelled }: { tool: ToolCallView; cancelled: boolean 
 		const removed = view.hunks.reduce((total, hunk) => total + hunk.old.split("\n").length, 0);
 		return (
 			<DetailSection title={`${view.path} · −${removed} +${added}`}>
-				<div className={styles.diffBox}>
+				<div className={styles.diffBox} {...scrollRegion(expanded, view.path)}>
 					{view.hunks.map((hunk, index) => (
 						<DiffHunk key={index} old={hunk.old} new={hunk.new} />
 					))}
@@ -92,7 +102,7 @@ function ToolBody({ tool, cancelled }: { tool: ToolCallView; cancelled: boolean 
 		const lines = view.content.split("\n");
 		return (
 			<DetailSection title={`${view.path} · 写入 ${lines.length} 行`}>
-				<pre className={styles.outputBox}>
+				<pre className={styles.outputBox} {...scrollRegion(expanded, view.path)}>
 					<AnsiText text={view.content} />
 				</pre>
 			</DetailSection>
@@ -111,7 +121,7 @@ function ToolBody({ tool, cancelled }: { tool: ToolCallView; cancelled: boolean 
 			>
 				<pre className={styles.commandBox}>$ {view.command}</pre>
 				<DetailSection title="输出">
-					<pre className={styles.outputBox}>
+					<pre className={styles.outputBox} {...scrollRegion(expanded, `${tool.name} 输出`)}>
 						<AnsiText text={tool.output || "(无输出)"} />
 					</pre>
 				</DetailSection>
@@ -122,11 +132,13 @@ function ToolBody({ tool, cancelled }: { tool: ToolCallView; cancelled: boolean 
 	return (
 		<>
 			<DetailSection title="调用参数">
-				<pre className={styles.outputBox}>{tool.argumentsText || "(无参数)"}</pre>
+				<pre className={styles.outputBox} {...scrollRegion(expanded, `${tool.name} 调用参数`)}>
+					{tool.argumentsText || "(无参数)"}
+				</pre>
 			</DetailSection>
 			<DetailSection title={tool.status === "error" ? "输出 · 失败" : "输出"}>
 				{tool.output.length > 0 ? (
-					<pre className={styles.outputBox}>
+					<pre className={styles.outputBox} {...scrollRegion(expanded, `${tool.name} 输出`)}>
 						<AnsiText text={tool.output} />
 					</pre>
 				) : (
@@ -226,7 +238,7 @@ export const ToolCallCard = memo(function ToolCallCard({ tool, aborted }: ToolCa
 			<div className={styles.caliperBody}>
 				<div className={styles.caliperInner}>
 					<div className={styles.detailPane}>
-						<ToolBody tool={tool} cancelled={isCancelled} />
+						<ToolBody tool={tool} cancelled={isCancelled} expanded={expanded} />
 					</div>
 				</div>
 			</div>

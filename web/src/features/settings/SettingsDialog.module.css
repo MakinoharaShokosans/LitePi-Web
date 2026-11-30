@@ -37,10 +37,19 @@
   border-radius: 4px;
   background: none;
   color: var(--ink-secondary);
-  font-family: var(--font-mono);
+  /* The rail is words, not values: mono here made 会话 and Skills different widths for no
+     reason and left the code column ragged. Codes below stay mono. */
+  font-family: var(--font-sans);
   font-size: var(--fs-label);
   text-align: left;
   cursor: pointer;
+}
+
+/* The ring sits inside the row it belongs to. At the global 2px offset it drew a rectangle
+   around a 30px row and read as a second selection, next to the real one on the left edge. */
+.railItem:focus-visible {
+  outline: 1px solid var(--line-strong);
+  outline-offset: -3px;
 }
 
 .railItem:hover {
@@ -65,10 +74,11 @@
 /* The mechanism, in the smallest type in the dialog: LIVE, FILE, READ. It never wraps: a
    code broken across two lines would make one row taller than the six beside it. */
 .railCode {
+  font-family: var(--font-mono);
   font-size: var(--fs-micro);
   letter-spacing: 0.04em;
   white-space: nowrap;
-  color: var(--ink-faint);
+  color: var(--ink-hint);
 }
 
 .railItem[data-active="true"] .railCode {
@@ -82,56 +92,49 @@
   display: flex;
   flex-direction: column;
   overflow: auto;
-  padding: 12px 16px 16px;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  animation: pane-in var(--duration-fast) var(--ease-mechanical) both;
 }
 
-.tabs {
+/* A row is a label and a control at opposite ends. Across 1000px of sheet that is a 700px
+   gap the eye has to jump, so the sheet keeps its size and the rows keep a reading width.
+   The pane also grows to the height of the scroller: a pane that kept its natural height
+   left the closing note floating mid-sheet with 300px of nothing under it. */
+.content > * {
+  max-width: 860px;
+  flex: 1 0 auto;
+}
+
+/* Switching subject is not navigation, it is one page replacing another; without this the
+   fixed-size sheet changed its contents in a single frame and read as a repaint glitch. */
+@keyframes pane-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+
+/* A three-row pane in a 720px sheet used to end two thirds of the way down with nothing
+   under it. The pane fills the sheet and the closing note sits on the floor, so the empty
+   space reads as margin rather than as missing content. */
+.paneFill {
   display: flex;
-  align-items: stretch;
-  gap: 0;
-  border-bottom: 1px solid var(--line-hairline);
-  padding: 0 4px;
+  flex-direction: column;
+  min-height: 100%;
 }
 
-.tab {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 9px 12px 8px;
-  border: none;
-  border-bottom: 2px solid transparent;
-  background: none;
-  color: var(--ink-secondary);
-  font-family: var(--font-mono);
+.paneNote {
+  margin: auto 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line-hairline);
   font-size: var(--fs-label);
-  letter-spacing: 0.02em;
-  cursor: pointer;
-}
-
-.tab:hover {
-  color: var(--ink-primary);
-}
-
-.tab[data-active="true"] {
-  border-bottom-color: var(--ink-primary);
-  color: var(--ink-primary);
-}
-
-.tabCode {
-  font-size: var(--fs-micro);
-  letter-spacing: 0.04em;
-  color: var(--ink-faint);
-}
-
-.tab[data-active="true"] .tabCode {
-  color: var(--ink-primary);
-}
-
-.pane {
-  min-height: 0;
-  flex: 1;
-  overflow: auto;
-  padding: 12px 16px 16px;
+  line-height: 1.5;
+  color: var(--ink-hint);
 }
 
 .tabBody {
@@ -150,21 +153,21 @@
 }
 
 .groupTitle {
-  margin: 0 0 4px;
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
+  margin: 0 0 var(--space-1);
+  font-size: var(--fs-label);
+  /* 500 rather than 600: the rows underneath are 13px at 400, and a bolder 12px title would
+     start competing with them instead of collecting them. */
   font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-faint);
+  letter-spacing: 0.02em;
+  color: var(--ink-secondary);
 }
 
 .row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 9px 0;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
   border-bottom: 1px dotted var(--line-hairline);
 }
 
@@ -179,6 +182,23 @@
   min-width: 0;
 }
 
+/* Two controls on one row: the state word and the door out, kept on one baseline instead
+   of being pushed apart by the row's space-between. */
+.rowControl {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+/* A value the row reports rather than a control it offers. */
+.rowMono {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  color: var(--ink-secondary);
+}
+
 .rowLabel {
   font-size: var(--fs-label);
   color: var(--ink-primary);
@@ -187,7 +207,7 @@
 .rowHint {
   font-size: var(--fs-label);
   line-height: 1.4;
-  color: var(--ink-faint);
+  color: var(--ink-hint);
 }
 
 /* The same track-and-knob the file-backed fields use, so one dialog has one switch. */
@@ -290,23 +310,7 @@
   opacity: 0.55;
 }
 
-.textInput {
-  flex-shrink: 0;
-  width: 200px;
-  height: 24px;
-  padding: 0 8px;
-  border: 1px solid var(--line-hairline);
-  border-radius: 4px;
-  background: var(--bg-recessed);
-  color: var(--ink-primary);
-  font-family: var(--font-mono);
-  font-size: var(--fs-label);
-}
 
-.textInput:focus {
-  outline: none;
-  border-color: var(--ink-primary);
-}
 
 .plainButton {
   display: inline-flex;
@@ -331,18 +335,18 @@
 
 .footnote {
   margin: 0;
-  padding-top: 8px;
+  padding-top: var(--space-2);
   border-top: 1px solid var(--line-hairline);
   font-size: var(--fs-label);
   line-height: 1.5;
-  color: var(--ink-faint);
+  color: var(--ink-hint);
 }
 
 .empty {
-  margin: 24px 0;
+  margin: var(--space-6) 0;
   text-align: center;
   font-size: var(--fs-label);
-  color: var(--ink-faint);
+  color: var(--ink-hint);
 }
 
 /* A phone has no room for a two-column row: the control goes under its label. */
@@ -374,7 +378,7 @@
   margin: 0 0 4px;
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
-  color: var(--ink-faint);
+  color: var(--ink-hint);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -415,7 +419,7 @@
 .saveState {
   font-family: var(--font-mono);
   font-size: var(--fs-label);
-  color: var(--ink-faint);
+  color: var(--ink-hint);
 }
 
 .saveActions {
@@ -424,24 +428,7 @@
   gap: 8px;
 }
 
-.primaryButton {
-  height: 26px;
-  padding: 0 12px;
-  border: 1px solid var(--ink-primary);
-  border-radius: 4px;
-  background: var(--ink-primary);
-  color: var(--ink-inverse);
-  font-family: var(--font-mono);
-  font-size: var(--fs-label);
-  cursor: pointer;
-}
 
-.primaryButton:disabled {
-  border-color: var(--line-hairline);
-  background: transparent;
-  color: var(--ink-faint);
-  cursor: default;
-}
 
 /* One project file: name, size, date, and the two actions a read-only row offers. */
 .fileRow {
@@ -482,14 +469,6 @@
 }
 
 .fileMeta,
-.fileWhen {
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  color: var(--ink-faint);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 /* A state, not a button: filled for 已信任, hollow for the rest. */
 .badge {
@@ -509,7 +488,14 @@
   color: var(--ink-primary);
 }
 
+/* 未启用/未加载 is a fact about the thing, not a warning about it. Amber here spent the
+   one alarm colour the dialog has on a neutral state, so a real one had nowhere louder to go. */
 .badge[data-state="declined"] {
+  border-color: var(--line-mid);
+  color: var(--ink-hint);
+}
+
+.badge[data-state="caution"] {
   border-color: var(--state-warn);
   color: var(--state-warn);
 }

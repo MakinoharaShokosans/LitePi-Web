@@ -283,7 +283,7 @@
 .completionDesc {
   /* Stays a step under the title it sits beside: at --fs-label the pair reads as one run. */
   font-size: 11px;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
 }
 
 .completionRow {
@@ -320,7 +320,7 @@
   border-top: 1px solid var(--line-hairline);
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
 }
 
 .noticeBar {
@@ -365,7 +365,7 @@
   align-self: center;
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
 }
 
 @media (max-width: 700px) {
