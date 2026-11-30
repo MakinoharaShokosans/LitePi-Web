@@ -1,0 +1,107 @@
+/* The rail of providers: one row each, the inline box that replaces a stored key, and the
+   empty state. */
+
+.empty {
+  margin: 0;
+  padding: 14px;
+  border: 1px dashed var(--line-mid);
+  border-radius: var(--radius-micro);
+  color: var(--ink-secondary);
+  font-size: var(--fs-label);
+  line-height: 1.6;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-micro);
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line-hairline);
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.row[data-active="true"] {
+  background: var(--bg-recessed);
+}
+
+.rowMain {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.rowTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rowName {
+  font-size: var(--fs-body);
+  color: var(--ink-primary);
+}
+
+.rowId {
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  color: var(--ink-hint);
+}
+
+.rowMeta {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  line-height: 1.5;
+  color: var(--ink-muted);
+  word-break: break-word;
+}
+
+/* Only the states that need action are coloured; a working provider stays quiet. */
+.rowMeta[data-warn="true"] {
+  color: var(--state-warn, #8a5a00);
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding-top: 1px;
+}
+
+.keyEditor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.keyEditor input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--line-mid);
+  border-radius: var(--radius-micro);
+  background: var(--bg-panel);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+}
+
+.keyEditor input:focus {
+  outline: none;
+  border-color: var(--ink-primary);
+}

@@ -13,6 +13,7 @@ import { BlueprintConfirmModal, BlueprintModal, SvgIcon, useLeadTip } from "../.
 import { useConsole } from "../../state/console-store.tsx";
 import { EMPTY_DRAFT, EMPTY_MODEL, draftFrom, problemsOf, toInput } from "./draft.ts";
 import type { Draft, ModelDraft, OverrideDraft } from "./draft.ts";
+import editorStyles from "./ProviderEditor.module.css";
 import { ProviderEditor, type Probe } from "./ProviderEditor.tsx";
 import { ProviderList } from "./ProviderList.tsx";
 import styles from "./ProvidersPanel.module.css";
@@ -334,7 +335,7 @@ export function ProvidersPanel({
 				>
 					重新读取配置
 				</button>
-				<span className={styles.fieldHint}>
+				<span className={editorStyles.fieldHint}>
 					{reloadBlocked
 						? "当前回合运行中，结束后再重载；现在重载会中止回合。"
 						: "与「现在重载」是同一个动作：重启 pi，重新读取两个配置文件。"}
@@ -349,7 +350,7 @@ export function ProvidersPanel({
 							<code>{snapshot?.authFile ?? "--"}</code> 密钥与登录态
 						</span>
 					</div>
-					<span className={styles.fieldHint}>写入按 0600 权限原子替换；密钥不会回传到浏览器。</span>
+					<span className={editorStyles.fieldHint}>写入按 0600 权限原子替换；密钥不会回传到浏览器。</span>
 				</details>
 			</div>
 		</div>

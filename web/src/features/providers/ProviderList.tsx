@@ -9,7 +9,9 @@
 
 import type { CredentialSource, ProviderView } from "../../api/types.ts";
 import { SvgIcon, useLeadTip } from "../../primitives/index.ts";
-import styles from "./ProvidersPanel.module.css";
+import editorStyles from "./ProviderEditor.module.css";
+import styles from "./ProviderList.module.css";
+import panelStyles from "./ProvidersPanel.module.css";
 
 /** The model names, how many there are, and the largest context window pi would use. */
 function describeModels(models: ProviderView["models"]): string {
@@ -98,27 +100,27 @@ export function ProviderList({
 				/>
 				<button
 					type="button"
-					className={styles.textButton}
+					className={panelStyles.textButton}
 					disabled={busy || keyValue.trim().length === 0}
 					onClick={() => onCommitKey(provider.id, keyValue.trim())}
 				>
 					保存密钥
 				</button>
-				<button type="button" className={styles.textButton} onClick={onCancelKey}>
+				<button type="button" className={panelStyles.textButton} onClick={onCancelKey}>
 					取消
 				</button>
 			</div>
 		) : null;
 
 	return (
-		<section className={styles.section}>
-			<div className={styles.sectionHead}>
-				<span className={styles.sectionTitle}>
+		<section className={panelStyles.section}>
+			<div className={panelStyles.sectionHead}>
+				<span className={panelStyles.sectionTitle}>
 					供应商
-					<span className={styles.sectionCount}>{providers.length}</span>
+					<span className={panelStyles.sectionCount}>{providers.length}</span>
 				</span>
-				<span className={styles.sectionHint}>内置的和自定义的都在这里</span>
-				<button type="button" className={styles.actionButton} onClick={onAdd} {...addTip}>
+				<span className={panelStyles.sectionHint}>内置的和自定义的都在这里</span>
+				<button type="button" className={panelStyles.actionButton} onClick={onAdd} {...addTip}>
 					<SvgIcon name="plus" size={11} />
 					添加供应商
 				</button>
@@ -166,19 +168,19 @@ export function ProviderList({
 
 								<div className={styles.rowActions}>
 									{provider.fromConfig ? (
-										<button type="button" className={styles.textButton} onClick={() => onEdit(provider)}>
+										<button type="button" className={panelStyles.textButton} onClick={() => onEdit(provider)}>
 											编辑
 										</button>
 									) : null}
 									{provider.oauthCredential ? (
-										<button type="button" className={styles.textButton} onClick={() => onSignOut(provider)}>
+										<button type="button" className={panelStyles.textButton} onClick={() => onSignOut(provider)}>
 											注销账号
 										</button>
 									) : null}
 									{provider.credential !== "env" && !provider.oauthCredential ? (
 										<button
 											type="button"
-											className={styles.textButton}
+											className={panelStyles.textButton}
 											onClick={() => onStartKey(provider.id)}
 										>
 											{provider.credential === null ? "设置密钥" : "更新密钥"}
@@ -187,7 +189,7 @@ export function ProviderList({
 									{provider.credential === "auth" && !provider.oauthCredential ? (
 										<button
 											type="button"
-											className={styles.textButton}
+											className={panelStyles.textButton}
 											disabled={busy}
 											onClick={() => onClearKey(provider.id)}
 										>
@@ -197,7 +199,7 @@ export function ProviderList({
 									{provider.fromConfig ? (
 										<button
 											type="button"
-											className={styles.iconButton}
+											className={editorStyles.iconButton}
 											aria-label={`移除 ${provider.id}`}
 											onClick={() => onRemove(provider)}
 										>

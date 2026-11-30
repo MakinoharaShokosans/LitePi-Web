@@ -9,7 +9,8 @@ import { Combobox, type ComboboxOption, SvgIcon, useLeadTip } from "../../primit
 import { API_PRESETS, EMPTY_COST, EMPTY_MODEL, EMPTY_OVERRIDE } from "./draft.ts";
 import type { Draft, ModelDraft, OverrideDraft, Problems } from "./draft.ts";
 import { ModelRows, OverrideRows } from "./ModelRows.tsx";
-import styles from "./ProvidersPanel.module.css";
+import styles from "./ProviderEditor.module.css";
+import panelStyles from "./ProvidersPanel.module.css";
 
 /** A probe is either not started, running, or a result the form has to translate. */
 export type Probe = { kind: "idle" } | { kind: "busy" } | { kind: "done"; result: ProviderProbe };
@@ -74,16 +75,16 @@ export function ProviderEditor({
 		onPatch({ modelOverrides: draft.modelOverrides.filter((_, at) => at !== index) });
 
 	return (
-		<section className={styles.section} data-editing="true">
-			<div className={styles.sectionHead}>
-				<span className={styles.sectionTitle}>
+		<section className={panelStyles.section} data-editing="true">
+			<div className={panelStyles.sectionHead}>
+				<span className={panelStyles.sectionTitle}>
 					{draft.existing ? `编辑 ${draft.id}` : "接入新供应商"}
 				</span>
-				<div className={styles.sectionActions}>
+				<div className={panelStyles.sectionActions}>
 					{draft.existing ? (
 						<button
 							type="button"
-							className={styles.textButton}
+							className={panelStyles.textButton}
 							onClick={onProbe}
 							disabled={busy || probe.kind === "busy"}
 							{...checkTip}
@@ -91,12 +92,12 @@ export function ProviderEditor({
 							检查端点
 						</button>
 					) : null}
-					<button type="button" className={styles.textButton} onClick={onCancel}>
+					<button type="button" className={panelStyles.textButton} onClick={onCancel}>
 						取消
 					</button>
 					<button
 						type="button"
-						className={styles.actionButton}
+						className={panelStyles.actionButton}
 						data-primary="true"
 						onClick={onSave}
 						// Enabled on purpose: pressing it is what reveals the field hints.
@@ -183,10 +184,10 @@ export function ProviderEditor({
 			{/* 高级: the provider fields most endpoints never need, so they stay below the fold. */}
 			<div className={styles.models}>
 				<div className={styles.modelsHead}>
-					<span className={styles.sectionTitle}>高级</span>
+					<span className={panelStyles.sectionTitle}>高级</span>
 					<button
 						type="button"
-						className={styles.textButton}
+						className={panelStyles.textButton}
 						onClick={() => onPatch({ headers: [...draft.headers, { name: "", value: "" }] })}
 					>
 						+ 添加请求头

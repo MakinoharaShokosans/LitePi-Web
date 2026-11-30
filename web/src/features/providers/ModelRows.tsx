@@ -6,7 +6,8 @@
 
 import { SvgIcon } from "../../primitives/index.ts";
 import { COST_FIELDS, type CostDraft, type ModelDraft, type OverrideDraft, type Problems } from "./draft.ts";
-import styles from "./ProvidersPanel.module.css";
+import editorStyles from "./ProviderEditor.module.css";
+import panelStyles from "./ProvidersPanel.module.css";
 
 /** A JSON box: red border and the parser's message while the text does not parse. */
 function jsonField(
@@ -17,7 +18,7 @@ function jsonField(
 	placeholder?: string,
 ) {
 	return (
-		<label className={`${styles.field} ${styles.wide}`}>
+		<label className={`${editorStyles.field} ${editorStyles.wide}`}>
 			<span>{label}</span>
 			<textarea
 				rows={2}
@@ -26,7 +27,7 @@ function jsonField(
 				data-invalid={error === undefined ? "false" : "true"}
 				onChange={(event) => onChange(event.target.value)}
 			/>
-			{error === undefined ? null : <span className={styles.fieldError}>{error}</span>}
+			{error === undefined ? null : <span className={editorStyles.fieldError}>{error}</span>}
 		</label>
 	);
 }
@@ -34,7 +35,7 @@ function jsonField(
 /** The four prices, in the order the bridge and pi name them. */
 function costFields(cost: CostDraft, onChange: (cost: CostDraft) => void) {
 	return COST_FIELDS.map(({ key, label }) => (
-		<label key={key} className={styles.numField}>
+		<label key={key} className={editorStyles.numField}>
 			<span>{label}</span>
 			<input
 				value={cost[key]}
@@ -56,16 +57,16 @@ export interface ModelRowsProps {
 
 export function ModelRows({ models, problems, onAdd, onRemove, onPatch }: ModelRowsProps) {
 	return (
-		<div className={styles.models}>
-			<div className={styles.modelsHead}>
-				<span className={styles.sectionTitle}>模型</span>
-				<button type="button" className={styles.textButton} onClick={onAdd}>
+		<div className={editorStyles.models}>
+			<div className={editorStyles.modelsHead}>
+				<span className={panelStyles.sectionTitle}>模型</span>
+				<button type="button" className={panelStyles.textButton} onClick={onAdd}>
 					+ 添加一行
 				</button>
 			</div>
-			<span className={styles.fieldHint}>价格按 $ / 百万 tokens 填，留空就是不写这一项。</span>
+			<span className={editorStyles.fieldHint}>价格按 $ / 百万 tokens 填，留空就是不写这一项。</span>
 			{models.map((model, index) => (
-				<div key={index} className={styles.modelRow}>
+				<div key={index} className={editorStyles.modelRow}>
 					<input
 						value={model.id}
 						placeholder="模型 id（请求里发送的名字）"
@@ -76,8 +77,8 @@ export function ModelRows({ models, problems, onAdd, onRemove, onPatch }: ModelR
 						placeholder="显示名（可选）"
 						onChange={(event) => onPatch(index, { name: event.target.value })}
 					/>
-					<div className={styles.modelMeta}>
-						<label className={styles.ctxField}>
+					<div className={editorStyles.modelMeta}>
+						<label className={editorStyles.ctxField}>
 							<span>上下文</span>
 							<input
 								value={model.contextWindow}
@@ -86,7 +87,7 @@ export function ModelRows({ models, problems, onAdd, onRemove, onPatch }: ModelR
 								onChange={(event) => onPatch(index, { contextWindow: event.target.value })}
 							/>
 						</label>
-						<label className={styles.check}>
+						<label className={editorStyles.check}>
 							<input
 								type="checkbox"
 								checked={model.reasoning}
@@ -94,7 +95,7 @@ export function ModelRows({ models, problems, onAdd, onRemove, onPatch }: ModelR
 							/>
 							<span>推理</span>
 						</label>
-						<label className={styles.check}>
+						<label className={editorStyles.check}>
 							<input
 								type="checkbox"
 								checked={model.image}
@@ -104,7 +105,7 @@ export function ModelRows({ models, problems, onAdd, onRemove, onPatch }: ModelR
 						</label>
 						<button
 							type="button"
-							className={styles.iconButton}
+							className={editorStyles.iconButton}
 							aria-label="删除这一行模型"
 							disabled={models.length === 1}
 							onClick={() => onRemove(index)}
@@ -112,7 +113,7 @@ export function ModelRows({ models, problems, onAdd, onRemove, onPatch }: ModelR
 							<SvgIcon name="close" size={10} />
 						</button>
 					</div>
-					<div className={styles.modelMeta}>{costFields(model.cost, (cost) => onPatch(index, { cost }))}</div>
+					<div className={editorStyles.modelMeta}>{costFields(model.cost, (cost) => onPatch(index, { cost }))}</div>
 					{jsonField(
 						"samplingParams（JSON，OpenAI 兼容端点用）",
 						model.samplingParams,
@@ -122,8 +123,8 @@ export function ModelRows({ models, problems, onAdd, onRemove, onPatch }: ModelR
 					)}
 				</div>
 			))}
-			{problems.models ? <span className={styles.fieldError}>{problems.models}</span> : null}
-			{problems.modelCost ? <span className={styles.fieldError}>{problems.modelCost}</span> : null}
+			{problems.models ? <span className={editorStyles.fieldError}>{problems.models}</span> : null}
+			{problems.modelCost ? <span className={editorStyles.fieldError}>{problems.modelCost}</span> : null}
 		</div>
 	);
 }
@@ -138,19 +139,19 @@ export interface OverrideRowsProps {
 
 export function OverrideRows({ overrides, problems, onAdd, onRemove, onPatch }: OverrideRowsProps) {
 	return (
-		<div className={styles.models}>
-			<div className={styles.modelsHead}>
-				<span className={styles.sectionTitle}>模型覆盖</span>
-				<button type="button" className={styles.textButton} onClick={onAdd}>
+		<div className={editorStyles.models}>
+			<div className={editorStyles.modelsHead}>
+				<span className={panelStyles.sectionTitle}>模型覆盖</span>
+				<button type="button" className={panelStyles.textButton} onClick={onAdd}>
 					+ 添加覆盖
 				</button>
 			</div>
-			<span className={styles.fieldHint}>
+			<span className={editorStyles.fieldHint}>
 				只改 pi 已内置模型的个别字段：价格按 $ / 百万 tokens，留空不改；cost 按数字、
 				thinkingLevelMap 按档位合并，没填的保持文件里的值。
 			</span>
 			{overrides.map((override, index) => (
-				<div key={index} className={styles.overrideRow}>
+				<div key={index} className={editorStyles.overrideRow}>
 					<input
 						value={override.id}
 						readOnly={override.existing}
@@ -162,8 +163,8 @@ export function OverrideRows({ overrides, problems, onAdd, onRemove, onPatch }: 
 						placeholder="显示名（可选）"
 						onChange={(event) => onPatch(index, { name: event.target.value })}
 					/>
-					<div className={styles.overrideMeta}>
-						<label className={styles.ctxField}>
+					<div className={editorStyles.overrideMeta}>
+						<label className={editorStyles.ctxField}>
 							<span>推理</span>
 							<select
 								value={override.reasoning}
@@ -176,7 +177,7 @@ export function OverrideRows({ overrides, problems, onAdd, onRemove, onPatch }: 
 								<option value="false">不支持</option>
 							</select>
 						</label>
-						<label className={styles.numField}>
+						<label className={editorStyles.numField}>
 							<span>上下文</span>
 							<input
 								value={override.contextWindow}
@@ -185,7 +186,7 @@ export function OverrideRows({ overrides, problems, onAdd, onRemove, onPatch }: 
 								onChange={(event) => onPatch(index, { contextWindow: event.target.value })}
 							/>
 						</label>
-						<label className={styles.numField}>
+						<label className={editorStyles.numField}>
 							<span>最大输出</span>
 							<input
 								value={override.maxTokens}
@@ -195,18 +196,18 @@ export function OverrideRows({ overrides, problems, onAdd, onRemove, onPatch }: 
 							/>
 						</label>
 						{override.fields.length > 0 ? (
-							<span className={styles.fieldHint}>已设置：{override.fields.join(" · ")}</span>
+							<span className={editorStyles.fieldHint}>已设置：{override.fields.join(" · ")}</span>
 						) : null}
 						<button
 							type="button"
-							className={styles.iconButton}
+							className={editorStyles.iconButton}
 							aria-label="移除这条模型覆盖"
 							onClick={() => onRemove(index)}
 						>
 							<SvgIcon name="close" size={10} />
 						</button>
 					</div>
-					<div className={styles.overrideMeta}>
+					<div className={editorStyles.overrideMeta}>
 						{costFields(override.cost, (cost) => onPatch(index, { cost }))}
 					</div>
 					{jsonField(
@@ -225,8 +226,8 @@ export function OverrideRows({ overrides, problems, onAdd, onRemove, onPatch }: 
 					)}
 				</div>
 			))}
-			{problems.overrides ? <span className={styles.fieldError}>{problems.overrides}</span> : null}
-			{problems.overrideCost ? <span className={styles.fieldError}>{problems.overrideCost}</span> : null}
+			{problems.overrides ? <span className={editorStyles.fieldError}>{problems.overrides}</span> : null}
+			{problems.overrideCost ? <span className={editorStyles.fieldError}>{problems.overrideCost}</span> : null}
 		</div>
 	);
 }
