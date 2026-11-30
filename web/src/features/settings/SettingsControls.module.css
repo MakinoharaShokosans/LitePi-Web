@@ -1,0 +1,311 @@
+/* The field grid and the controls a settings row is made of: the card a Group draws, the
+   row with its label and its hint on the left, and on the right the pill switch, the segmented
+   track, the plain button, the select, or the state badge. Every pane is a column of these. */
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.groupTitle {
+  margin: 0;
+  padding-left: 4px;
+  font-size: var(--fs-micro);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-hint);
+}
+
+.groupCard {
+  background: var(--bg-panel);
+  border: 1px solid var(--line-hairline);
+  border-radius: 12px;
+  padding: 2px 18px;
+  box-shadow: var(--shadow-card);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line-hairline);
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.rowText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.rowControl {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.rowMono {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  color: var(--ink-secondary);
+}
+
+.rowLabel {
+  font-size: var(--fs-body);
+  font-weight: 500;
+  color: var(--ink-primary);
+}
+
+.rowHint {
+  font-size: var(--fs-label);
+  line-height: 1.5;
+  color: var(--ink-hint);
+}
+
+/* INS-minimalist pill switch */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  cursor: pointer;
+}
+
+.switch:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.switchTrack {
+  position: relative;
+  flex-shrink: 0;
+  width: 36px;
+  height: 20px;
+  border: 1px solid var(--line-mid);
+  border-radius: 999px;
+  background: var(--bg-recessed);
+  transition:
+    background-color var(--duration-fast) var(--ease-mechanical),
+    border-color var(--duration-fast) var(--ease-mechanical);
+}
+
+.switchKnob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--ink-faint);
+  box-shadow: var(--shadow-switch-knob);
+  transition:
+    transform var(--duration-fast) var(--ease-mechanical),
+    width var(--duration-fast) var(--ease-mechanical),
+    background-color var(--duration-fast) var(--ease-mechanical);
+}
+
+.switch:active:not(:disabled) .switchKnob {
+  width: 18px;
+}
+
+.switch[data-on="true"] {
+  color: var(--ink-primary);
+}
+
+.switch[data-on="true"] .switchTrack {
+  border-color: var(--ink-primary);
+  background: var(--ink-primary);
+}
+
+.switch[data-on="true"] .switchKnob {
+  transform: translateX(16px);
+  background: var(--ink-inverse);
+}
+
+.switch[data-on="true"]:active:not(:disabled) .switchKnob {
+  transform: translateX(12px);
+}
+
+.switchText {
+  min-width: 3em;
+}
+
+/* Elevated pill-track segmented control */
+.segmented {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line-hairline);
+  border-radius: 9px;
+  background: var(--bg-recessed);
+}
+
+.segmented button {
+  padding: 4px 12px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--fs-label);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical),
+    box-shadow var(--duration-fast) var(--ease-mechanical);
+}
+
+.segmented button:hover:not(:disabled):not([data-active="true"]) {
+  color: var(--ink-primary);
+}
+
+.segmented button[data-active="true"] {
+  background: var(--bg-panel);
+  color: var(--ink-primary);
+  font-weight: 500;
+  box-shadow: var(--shadow-hard-sm);
+}
+
+.segmented button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.plainButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line-mid);
+  border-radius: 8px;
+  background: var(--bg-panel);
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--fs-label);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical),
+    background-color var(--duration-fast) var(--ease-mechanical);
+}
+
+.plainButton:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  color: var(--ink-primary);
+  background: var(--bg-paper);
+}
+
+.plainButton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.badge {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border: 1px solid var(--line-mid);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+  background: var(--bg-paper);
+}
+
+.badge[data-state="trusted"] {
+  border-color: var(--ink-primary);
+  color: var(--ink-primary);
+}
+
+.badge[data-state="declined"] {
+  border-color: var(--line-mid);
+  color: var(--ink-hint);
+}
+
+.badge[data-state="caution"] {
+  border-color: var(--state-warn);
+  color: var(--state-warn);
+}
+
+.select {
+  min-width: 190px;
+  max-width: 260px;
+  height: 32px;
+  padding: 0 28px 0 10px;
+  border: 1px solid var(--line-mid);
+  border-radius: 8px;
+  background-color: var(--bg-paper);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2368686f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  appearance: none;
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-mechanical);
+}
+
+.select:hover {
+  border-color: var(--line-strong);
+}
+
+.select:focus-visible {
+  border-color: var(--ink-primary);
+  outline: none;
+}
+
+@media (max-width: 560px) {
+  .row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .textInput,
+  .select {
+    width: 100%;
+    max-width: none;
+  }
+
+  .segmented,
+  .switch {
+    align-self: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch,
+  .switchKnob,
+  .segmented button {
+    animation: none;
+    transition: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .groupCard {
+    padding: 2px 14px;
+  }
+}

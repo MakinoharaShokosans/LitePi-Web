@@ -1,0 +1,197 @@
+/* 项目's tables: the two file inventories, and the MCP server list that is the same table with a
+   declaration instead of a path. */
+
+/* Both inventories are drawn on these three tracks, so a path, a size and a row's height are
+   the same in both tables: the name track takes the slack, the meta track is a fixed width
+   so the dash and the size start on one pixel across every row, and the last 76px is where
+   the row's actions appear. */
+.fileTable {
+  --meta-width: 168px;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+  border: 1px solid var(--line-hairline);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+
+.fileHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--meta-width);
+  gap: 10px;
+  padding: 10px 84px 8px 16px;
+  border-bottom: 1px solid var(--line-hairline);
+  background: var(--bg-paper);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-hint);
+}
+
+.protectedNote {
+  margin: 0;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line-hairline);
+  background: var(--bg-paper);
+  font-size: var(--fs-label);
+  line-height: 1.45;
+  color: var(--ink-hint);
+}
+
+.fileRow {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--meta-width);
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 84px 10px 15px;
+  border-bottom: 1px solid var(--line-hairline);
+  border-left: 2px solid transparent;
+  font-size: var(--fs-label);
+  transition: background-color var(--duration-fast) var(--ease-mechanical);
+}
+
+.fileRow:hover {
+  background: var(--bg-paper);
+}
+
+.fileRow:last-child {
+  border-bottom: none;
+}
+
+.fileRow[data-protected="true"] {
+  border-left-color: var(--line-mid);
+}
+
+.fileRow[data-missing="true"] {
+  opacity: 0.55;
+}
+
+.fileName {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  color: var(--ink-primary);
+}
+
+/* Size and mtime in one column, where they used to be two that both printed the same dash.
+   A set value is read in --ink-hint and the dash is a step dimmer, so "not set" reads as an
+   absence rather than as an entry. */
+.fileMeta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  color: var(--ink-hint);
+}
+
+.fileMeta[data-empty="true"] {
+  color: var(--ink-faint);
+}
+
+/* Out of the flow: the row keeps the height of its text instead of the height of the tallest
+   control it can show, and the controls sit over the padding the row already reserves. */
+.fileActions {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transform: translateY(-50%);
+}
+
+/* Only the copy control waits for the pointer: it is the same button on every row, so eleven
+   of the twelve are noise. 查看 stays drawn, because a row that cannot be opened should not
+   have to be hovered to look openable. */
+.rowCopy {
+  display: inline-flex;
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-mechanical);
+}
+
+.fileRow:hover .rowCopy,
+.fileRow:focus-within .rowCopy {
+  opacity: 1;
+}
+
+/* A touch screen has no hover to reveal it with. */
+@media (hover: none) {
+  .rowCopy {
+    opacity: 1;
+  }
+}
+
+.linkButton {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.linkButton:hover {
+  color: var(--ink-primary);
+}
+
+.linkButton:focus-visible {
+  outline: 1px solid var(--ink-primary);
+  outline-offset: 1px;
+}
+
+/* MCP servers are the same table with a declaration instead of a path: name, scope, the line
+   that starts it, and whatever the check said about that line. */
+.serverRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px dotted var(--line-hairline);
+  font-size: var(--fs-label);
+}
+
+.serverRow:last-child {
+  border-bottom: none;
+}
+
+.serverLine {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  color: var(--ink-hint);
+}
+
+/* A phone has no width for a 168px meta column beside a path: the two stack, and the column
+   header that aligned them goes with the alignment. */
+@media (max-width: 560px) {
+  .fileHead {
+    display: none;
+  }
+
+  .fileRow {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rowCopy {
+    transition: none;
+  }
+}

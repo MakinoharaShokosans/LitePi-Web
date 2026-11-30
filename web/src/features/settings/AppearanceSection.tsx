@@ -12,7 +12,8 @@ import { useEffect, useState } from "react";
 
 import { useConsole } from "../../state/console-store.tsx";
 import { Badge, Group, Row, PaneNote } from "./controls.tsx";
-import styles from "./SettingsDialog.module.css";
+import styles from "./AppearanceSection.module.css";
+import shellStyles from "./SettingsDialog.module.css";
 
 const THEMES = [
 	{ value: "light", label: "纸面浅色", code: "PAPER" },
@@ -43,7 +44,7 @@ export function AppearanceSection() {
 	const systemDark = useSystemPreference("(prefers-color-scheme: dark)");
 
 	return (
-		<div className={`${styles.tabBody} ${styles.paneFill}`}>
+		<div className={`${shellStyles.tabBody} ${shellStyles.paneFill}`}>
 			<Group title="主题">
 				<div className={styles.themeGrid} role="group" aria-label="界面配色">
 					{THEMES.map((item) => {

@@ -13,7 +13,8 @@ import type { SettingsSnapshot } from "../../api/types.ts";
 import { SaveButton } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
 import { ProvidersPanel } from "../providers/ProvidersPanel.tsx";
-import styles from "./SettingsDialog.module.css";
+import styles from "./SettingsControls.module.css";
+import shellStyles from "./SettingsDialog.module.css";
 
 /** The three leaves this section owns; everything else in the file is not its business. */
 const DEFAULTS = {
@@ -136,10 +137,10 @@ export function EndpointsSection() {
 	};
 
 	return (
-		<div className={styles.tabBody}>
+		<div className={shellStyles.tabBody}>
 			<section className={styles.group}>
 				<h3 className={styles.groupTitle}>默认模型</h3>
-				<p className={styles.footnote}>
+				<p className={shellStyles.footnote}>
 					新建会话时 pi 用的起点。写进 <code>{snapshot?.path ?? "settings.json"}</code>，重启 pi 后生效。
 				</p>
 
@@ -217,14 +218,14 @@ export function EndpointsSection() {
 					</div>
 				</div>
 
-				{error !== null ? <p className={styles.errorText}>{error}</p> : null}
-				{notice !== null ? <p className={styles.footnote}>{notice}</p> : null}
+				{error !== null ? <p className={shellStyles.errorText}>{error}</p> : null}
+				{notice !== null ? <p className={shellStyles.footnote}>{notice}</p> : null}
 
-				<div className={styles.saveBar}>
-					<span className={styles.saveState}>
+				<div className={shellStyles.saveBar}>
+					<span className={shellStyles.saveState}>
 						{dirty ? "默认模型有未保存的改动" : snapshot?.problems.length ? "文件里有 pi 不接受的值" : "与磁盘一致"}
 					</span>
-					<div className={styles.saveActions}>
+					<div className={shellStyles.saveActions}>
 						<button
 							type="button"
 							className={styles.plainButton}

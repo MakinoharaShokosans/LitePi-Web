@@ -19,6 +19,7 @@ import { EmptyHint } from "../../primitives/index.ts";
 import { CopyButton } from "../../primitives/CopyButton.tsx";
 import { useConsole } from "../../state/console-store.tsx";
 import styles from "./ProjectTab.module.css";
+import fileStyles from "./ProjectTabFiles.module.css";
 
 const TRUST_TEXT: Record<ProjectConfigSnapshot["trust"], { label: string; detail: string }> = {
 	trusted: { label: "已信任", detail: "pi 会加载这个目录的 .pi 设置、MCP 服务器和扩展。" },
@@ -95,13 +96,13 @@ function FileTable({
 	const legend = describeProtection(files);
 
 	return (
-		<div className={styles.fileTable}>
-			<div className={styles.fileHead} aria-hidden="true">
+		<div className={fileStyles.fileTable}>
+			<div className={fileStyles.fileHead} aria-hidden="true">
 				<span>文件</span>
 				<span>大小 · 更新</span>
 			</div>
 
-			{legend === null ? null : <p className={styles.protectedNote}>{legend}</p>}
+			{legend === null ? null : <p className={fileStyles.protectedNote}>{legend}</p>}
 
 			{files.map((file) => {
 				const meta = fileMeta(file);
@@ -109,21 +110,21 @@ function FileTable({
 				return (
 					<div
 						key={file.path}
-						className={styles.fileRow}
+						className={fileStyles.fileRow}
 						data-missing={!file.exists}
 						data-protected={file.protected}
 					>
-						<span className={styles.fileName}>{file.path}</span>
-						<span className={styles.fileMeta} data-empty={meta === emptyValue()}>
+						<span className={fileStyles.fileName}>{file.path}</span>
+						<span className={fileStyles.fileMeta} data-empty={meta === emptyValue()}>
 							{meta}
 						</span>
-						<span className={styles.fileActions}>
+						<span className={fileStyles.fileActions}>
 							{readable ? (
-								<button type="button" className={styles.linkButton} onClick={() => onRead?.(file)}>
+								<button type="button" className={fileStyles.linkButton} onClick={() => onRead?.(file)}>
 									查看
 								</button>
 							) : null}
-							<span className={styles.rowCopy}>
+							<span className={fileStyles.rowCopy}>
 								<CopyButton text={file.absolutePath} label="复制路径" />
 							</span>
 						</span>
@@ -240,17 +241,17 @@ export function ProjectTab() {
 					<p className={styles.emptyNote}>两处 mcp.json 都没有声明服务器。</p>
 				) : (
 					snapshot.mcp.map((server) => (
-						<div key={`${server.source}:${server.name}`} className={styles.serverRow}>
-							<span className={styles.fileName}>
+						<div key={`${server.source}:${server.name}`} className={fileStyles.serverRow}>
+							<span className={fileStyles.fileName}>
 								<span className={styles.badge} data-state={server.loaded ? "trusted" : "declined"}>
 									{server.loaded ? "加载" : "不加载"}
 								</span>
 								{server.name}
 							</span>
-							<span className={styles.fileMeta}>{server.source === "agent" ? "用户级" : "项目级"}</span>
-							<span className={styles.serverLine}>{server.command ?? server.url ?? server.transport}</span>
+							<span className={fileStyles.fileMeta}>{server.source === "agent" ? "用户级" : "项目级"}</span>
+							<span className={fileStyles.serverLine}>{server.command ?? server.url ?? server.transport}</span>
 							{server.problems.length > 0 ? (
-								<span className={styles.serverLine}>{server.problems.join("；")}</span>
+								<span className={fileStyles.serverLine}>{server.problems.join("；")}</span>
 							) : null}
 						</div>
 					))

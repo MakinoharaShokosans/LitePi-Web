@@ -10,7 +10,8 @@ import { useEffect, useState } from "react";
 
 import { useConsole } from "../../state/console-store.tsx";
 import { Badge, Group, PaneNote, Row } from "./controls.tsx";
-import styles from "./SettingsDialog.module.css";
+import styles from "./SettingsControls.module.css";
+import shellStyles from "./SettingsDialog.module.css";
 
 export function AccountSection() {
 	const { state, logout } = useConsole();
@@ -22,7 +23,7 @@ export function AccountSection() {
 	useEffect(() => setOrigin(window.location.origin), []);
 
 	return (
-		<div className={`${styles.tabBody} ${styles.paneFill}`}>
+		<div className={`${shellStyles.tabBody} ${shellStyles.paneFill}`}>
 			<Group title="访问口令">
 				<Row
 					label={required ? (authenticated ? "这个浏览器已登录" : "这个浏览器未登录") : "任何人都能打开这个地址"}

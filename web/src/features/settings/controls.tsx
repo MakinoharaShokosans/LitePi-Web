@@ -7,13 +7,15 @@
  * controls of the same weight looked like two different kinds of thing. One switch and one
  * segmented control, in one place, is the whole point of this file.
  *
- * The CSS stays in SettingsDialog.module.css: it is the dialog's spec-sheet grid (label and
- * hint on the left, control on the right), and every pane is a column of rows in it.
+ * The spec-sheet grid these shapes are drawn on (label and hint on the left, control on the
+ * right) is SettingsControls.module.css, and every pane is a column of rows in it. The note
+ * that closes a pane belongs to the pane's own frame, so it comes from the dialog shell.
  */
 
 import type { ReactNode } from "react";
 
-import styles from "./SettingsDialog.module.css";
+import styles from "./SettingsControls.module.css";
+import shellStyles from "./SettingsDialog.module.css";
 
 /** A titled block of rows. The title is quieter than the rows it covers, never louder. */
 export function Group({ title, children }: { title: string; children: ReactNode }) {
@@ -161,5 +163,5 @@ export function Badge({
  * three-row pane reads as a finished sheet instead of a page that ran out of content.
  */
 export function PaneNote({ children }: { children: ReactNode }) {
-	return <p className={styles.paneNote}>{children}</p>;
+	return <p className={shellStyles.paneNote}>{children}</p>;
 }

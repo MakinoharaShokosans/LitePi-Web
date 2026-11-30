@@ -1,0 +1,122 @@
+/* 外观's own surface: the two theme cards and the schematic swatches drawn inside them. The
+   rest of that pane is the shared row grid from SettingsControls. */
+
+/* Visual INS theme preview cards (AppearanceSection) */
+.themeGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding: 14px 0;
+}
+
+.themeCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line-hairline);
+  border-radius: 12px;
+  background: var(--bg-paper);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-mechanical),
+    box-shadow var(--duration-fast) var(--ease-mechanical),
+    transform var(--duration-fast) var(--ease-mechanical);
+}
+
+.themeCard:hover {
+  border-color: var(--line-mid);
+}
+
+.themeCard:active {
+  transform: scale(0.985);
+}
+
+.themeCard[data-active="true"] {
+  border-color: var(--ink-primary);
+  box-shadow: var(--shadow-hard-sm);
+}
+
+.themePreview {
+  height: 64px;
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 1px solid var(--swatch-frame);
+}
+
+/* A swatch shows the theme it names, not the theme that is on: neither tone follows the
+   active palette. */
+.themePreview[data-tone="light"] {
+  background: var(--swatch-light-surface);
+  color: var(--swatch-light-ink);
+}
+
+.themePreview[data-tone="dark"] {
+  background: var(--swatch-dark-surface);
+  color: var(--swatch-dark-ink);
+}
+
+.themePreviewBar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.themePreviewDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.25;
+}
+
+.themePreviewLine {
+  height: 5px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.14;
+}
+
+/* The lengths of the schematic lines are the drawing, so each has its own class instead of
+   a width in the markup: one in the bar, two stacked in the body. */
+.themePreviewBarLine {
+  width: 42%;
+}
+
+.themePreviewBody {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.themePreviewBodyLineWide {
+  width: 78%;
+}
+
+.themePreviewBodyLineNarrow {
+  width: 52%;
+}
+
+.themeCardMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.themeCardTitle {
+  font-size: var(--fs-body);
+  font-weight: 500;
+  color: var(--ink-primary);
+}
+
+.themeCardSub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-hint);
+  letter-spacing: 0.04em;
+}
