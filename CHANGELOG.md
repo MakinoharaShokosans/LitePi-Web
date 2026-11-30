@@ -6,30 +6,6 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
-### Fixed
-
-- **The spinner never spun, and neither did six other animations.** Every rule that named one
-  of the shared keyframes — `eng-rotate-slow`, `eng-pulse-ring`, `eng-micro-shake`,
-  `eng-two-stroke-in`, `eng-blueprint-open`, `eng-hinge-drop` — lived in a CSS module, and the
-  build rewrites such a name into a hashed, scoped one that matches no keyframe. The computed
-  style said "running", `getAnimations()` was empty, `transform` stayed `none`: no spinner, no
-  pulse, no entrance. Shared motion is now an `.anim-*` utility in `global.css`, next to its
-  keyframes, and `test/animations.test.ts` fails on any module that names a keyframe it does
-  not declare.
-- **The folded-steps bar reads as a summary, not as one more step.** No border: a filled pill
-  with the faintest card shadow, three quiet bars for the pile, the count kept while open, and
-  a chevron that turns instead of a label that moves.
-- **Switching away from a running conversation and back no longer looks like a restart.** The
-  bridge never stopped the process and never sent an abort; the console replayed the session
-  file, which has no half-written answer, and closed every turn — so a live turn read as
-  finished with "正在准备这一轮…" under it. A repaint now re-attaches the live turn
-  (`status: "streaming"`, `activeTurnId`, deltas land in the same block, no split), and the
-  "next turn is starting" row is decided by `pending || (running && activeTurnId === null)`
-  instead of by "no turn is streaming" — which also fired after every plain answer, between
-  the low-level runs of one turn, and around a compaction.
-- **A flaky reducer test.** Two `hydrated()` states 1ms apart were compared whole; the test now
-  clones one starting state.
-
 ### Added
 
 - **A static demo you can click, and no bridge behind it.** `pnpm run build:demo` compiles the
@@ -204,6 +180,28 @@ All notable changes are listed here. The format follows
   undecided.
 
 ### Fixed
+
+- **The spinner never spun, and neither did six other animations.** Every rule that named one
+  of the shared keyframes — `eng-rotate-slow`, `eng-pulse-ring`, `eng-micro-shake`,
+  `eng-two-stroke-in`, `eng-blueprint-open`, `eng-hinge-drop` — lived in a CSS module, and the
+  build rewrites such a name into a hashed, scoped one that matches no keyframe. The computed
+  style said "running", `getAnimations()` was empty, `transform` stayed `none`: no spinner, no
+  pulse, no entrance. Shared motion is now an `.anim-*` utility in `global.css`, next to its
+  keyframes, and `test/animations.test.ts` fails on any module that names a keyframe it does
+  not declare.
+- **The folded-steps bar reads as a summary, not as one more step.** No border: a filled pill
+  with the faintest card shadow, three quiet bars for the pile, the count kept while open, and
+  a chevron that turns instead of a label that moves.
+- **Switching away from a running conversation and back no longer looks like a restart.** The
+  bridge never stopped the process and never sent an abort; the console replayed the session
+  file, which has no half-written answer, and closed every turn — so a live turn read as
+  finished with "正在准备这一轮…" under it. A repaint now re-attaches the live turn
+  (`status: "streaming"`, `activeTurnId`, deltas land in the same block, no split), and the
+  "next turn is starting" row is decided by `pending || (running && activeTurnId === null)`
+  instead of by "no turn is streaming" — which also fired after every plain answer, between
+  the low-level runs of one turn, and around a compaction.
+- **A flaky reducer test.** Two `hydrated()` states 1ms apart were compared whole; the test now
+  clones one starting state.
 
 - **A session that was already running when the tab arrived keeps its spinner.** The
   sidebar's flags were written only by `agent_start` frames and by workspace-list refreshes,
