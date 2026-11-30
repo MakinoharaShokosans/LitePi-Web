@@ -36,12 +36,6 @@ const RENDER_FREE = ["reducer.ts", "turns.ts", "events.ts", "types.ts", "queue.t
 /** Files already past the fail budget, with their size when the budget was written. */
 const GRANDFATHERED = {
 	"web/src/api/client.ts": 665,
-	"web/src/api/mock-transport.ts": 1004,
-	"web/src/features/providers/ProvidersPanel.module.css": 709,
-	"web/src/features/settings/SettingsDialog.module.css": 737,
-	"web/src/features/sidebar/WorkspaceSidebar.module.css": 727,
-	"web/src/features/stream/InferenceStream.module.css": 625,
-	"web/src/primitives/SvgIcon.tsx": 509,
 };
 
 const violations = [];
