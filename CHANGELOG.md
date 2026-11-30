@@ -235,6 +235,12 @@ All notable changes are listed here. The format follows
 
 ### Changed
 
+- **The top bar is a row of pills, not a row of boxes.** Every readout there was a 1px frame
+  around small mono text: the context meter, the background total, the idle note and the abort
+  control. They are now borderless filled pills on a 56px bar — 6px of vertical padding inside
+  each, 12px between readings, rounded ticks in the meter. Context pressure tints the pill
+  instead of drawing a red border around it; the abort control is a soft red pill that fills
+  solid on hover. On a phone the run pill keeps its ring and gives its words back to the title.
 - **The README is short, and in two languages.** Six hundred lines of reference became
   about two hundred: the seven API tables (69 rows) are gone in favour of the endpoint list
   and a pointer at `server/routes.ts` and `shared/types.ts`, the per-chapter prose became one

@@ -329,7 +329,7 @@ export function TopTelemetryBar() {
 								/>
 								<span className={styles.calibCore} />
 							</span>
-							<span>
+							<span className={styles.statusLabel}>
 								{compacting
 									? "压缩中"
 									: state.running

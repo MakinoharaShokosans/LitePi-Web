@@ -51,9 +51,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  height: 52px;
-  padding: 0 20px;
+  gap: 16px;
+  height: 56px;
+  padding: 0 22px;
   background: var(--glass-bg);
   backdrop-filter: var(--blur-md);
   -webkit-backdrop-filter: var(--blur-md);
@@ -63,7 +63,7 @@
 .left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
   flex: 1;
 }
@@ -79,12 +79,13 @@
 .workspaceChip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 22px;
-  padding: 0 7px;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
   flex-shrink: 0;
-  border: 1px solid var(--line-hairline);
-  border-radius: 4px;
+  border: none;
+  border-radius: 999px;
+  background: var(--bg-recessed);
   font-family: var(--font-mono);
   font-size: var(--fs-label);
   color: var(--ink-secondary);
@@ -119,18 +120,21 @@
 .center {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-shrink: 0;
 }
 
+/* A reading, not a control: filled, borderless, and wider than its contents so the figures
+   sit in air instead of against a frame. */
 .meterGroup {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 10px;
-  border: 1px solid var(--line-hairline);
-  border-radius: 6px;
+  gap: 12px;
+  padding: 6px 14px;
+  border: none;
+  border-radius: 999px;
   background: var(--bg-recessed);
+  box-shadow: var(--shadow-card);
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
   color: var(--ink-secondary);
@@ -172,11 +176,12 @@
 .bgMeter {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 9px;
-  border: 1px solid var(--line-hairline);
-  border-radius: 6px;
+  gap: 8px;
+  padding: 6px 14px;
+  border: none;
+  border-radius: 999px;
   background: var(--bg-recessed);
+  box-shadow: var(--shadow-card);
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
   color: var(--ink-secondary);
@@ -186,7 +191,7 @@
 
 /* The readout is a door: the sessions behind it can be aborted and stopped from there. */
 .bgMeter:hover {
-  border-color: var(--line-strong);
+  background: var(--bg-panel);
   color: var(--ink-primary);
 }
 
@@ -196,14 +201,16 @@
 
 .segments {
   display: inline-flex;
-  gap: 2px;
+  align-items: center;
+  gap: 3px;
 }
 
 /* Unfilled ticks use the mid line, not the hairline: ten steps have to be countable. */
 /* Unfilled slots use the hairline-plus ink so the scale is countable at 0%. */
 .seg {
   width: 3px;
-  height: 9px;
+  height: 10px;
+  border-radius: 2px;
   background: var(--ink-faint);
 }
 
@@ -211,13 +218,14 @@
   background: var(--ink-primary);
 }
 
-/* Context pressure: a quiet bar until the window starts to fill, then colour. */
+/* Context pressure: a quiet readout until the window starts to fill, then a wash of colour
+   behind it. A tint says "look here" without the frame a border would draw. */
 .meterGroup[data-level="warn"] {
-  border-color: var(--state-warn);
+  background: color-mix(in srgb, var(--state-warn) 10%, var(--bg-recessed));
 }
 
 .meterGroup[data-level="high"] {
-  border-color: var(--state-danger);
+  background: color-mix(in srgb, var(--state-danger) 10%, var(--bg-recessed));
 }
 
 .ctxValue[data-level="warn"] {
@@ -272,12 +280,12 @@
 .stopButton {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  height: 22px;
-  padding: 0 8px;
-  border: 1px solid var(--state-danger);
-  border-radius: var(--radius-micro);
-  background: color-mix(in srgb, var(--state-danger) 12%, transparent);
+  gap: 5px;
+  height: 30px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--state-danger) 12%, var(--bg-recessed));
   color: var(--state-danger);
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
@@ -297,9 +305,10 @@
 
 /* No process behind the painted session: the state the console exists to make visible. */
 .idlePill {
-  padding: 3px 9px;
-  border: 1px solid var(--line-hairline);
-  border-radius: 6px;
+  padding: 5px 12px;
+  border: none;
+  border-radius: 999px;
+  background: var(--bg-recessed);
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
   color: var(--ink-muted);
@@ -312,10 +321,11 @@
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
-  padding: 0 6px;
-  height: 22px;
-  border: 1px solid var(--state-warn);
-  border-radius: 4px;
+  padding: 0 10px;
+  height: 24px;
+  border: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--state-warn) 10%, var(--bg-recessed));
   color: var(--state-warn);
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
@@ -329,9 +339,9 @@
 .statusPill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 9px;
-  border-radius: 6px;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
   background: var(--bg-recessed);
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
@@ -379,8 +389,8 @@
 @media (max-width: 700px) {
   .bar {
     gap: 8px;
-    height: 44px;
-    padding: 0 10px;
+    height: 48px;
+    padding: 0 12px;
   }
 
   .left {
@@ -401,9 +411,14 @@
     gap: 4px;
   }
 
-  /* The run pill says what the abort button already says. */
+  /* The run pill says what the abort button already says, so on a phone it keeps the ring
+     and gives its words back to the title. */
   .statusPill {
-    padding: 2px 7px;
+    padding: 3px 9px;
+  }
+
+  .statusLabel {
+    display: none;
   }
 }
 
@@ -422,7 +437,7 @@
 
   .stopButton {
     width: 30px;
-    height: 26px;
+    height: 28px;
     justify-content: center;
     padding: 0;
     border-color: transparent;
