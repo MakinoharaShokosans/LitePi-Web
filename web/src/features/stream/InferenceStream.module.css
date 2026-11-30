@@ -34,10 +34,10 @@
   width: 70%;
   max-width: 1100px;
   margin: 0 auto;
-  padding: 20px 0 28px;
+  padding: 28px 0 36px;
   display: flex;
   flex-direction: column;
-  gap: 26px;
+  gap: 30px;
 }
 
 @media (max-width: 1200px) {
@@ -144,25 +144,6 @@
   color: var(--ink-muted);
   white-space: pre-wrap;
   word-break: break-word;
-}
-
-.compactionRow {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 4px 0;
-  font-family: var(--font-mono);
-  font-size: var(--fs-label);
-  color: var(--ink-muted);
-}
-
-.compactionRow::before,
-.compactionRow::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--line-hairline);
-  margin: 0 10px;
 }
 
 .noticeRow {
@@ -488,12 +469,19 @@
   color: var(--ink-hint);
 }
 
-/* Compaction seam: a rule across the transcript with the summary behind it. */
+/* A seam block has nothing else in it, so it takes no internal rhythm: the stream's gap is
+   the space between the banner and the conversation it summarises. */
+.turnBlock[data-seam="true"] {
+  gap: 0;
+}
+
+/* Compaction seam: a rule across the transcript with the summary behind it.
+   No margins: the stream's own gap is the rhythm here, and a seam that carried its own
+   28px of margin drew a fold as a section rather than as a line. */
 .compactionRow {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: 14px 0;
 }
 
 .compactionToggle {
@@ -501,7 +489,7 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 0;
+  padding: 2px 0;
   border: none;
   background: transparent;
   color: var(--ink-hint);
@@ -533,6 +521,12 @@
   color: var(--ink-primary);
 }
 
+.compactionSummaries {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .compactionSummary {
   padding: 10px 12px;
   border: 1px dashed var(--line-mid);
@@ -540,6 +534,16 @@
   background: var(--bg-recessed);
   font-size: var(--fs-label);
   color: var(--ink-secondary);
+}
+
+/* Which fold this is, above its summary: the row above says ×6, these say which one. */
+.compactionIndex {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.02em;
+  color: var(--ink-hint);
 }
 
 .bashCancelled {

@@ -70,15 +70,22 @@ function ThinkingBlock({ text, streaming }: { text: string; streaming?: boolean 
 }
 
 /**
- * A compaction seam. pi replaces earlier turns with a summary; without this line the
- * conversation silently starts forgetting things it was told.
+ * A compaction seam, or a run of them. pi replaces earlier turns with a summary; without
+ * this line the conversation silently starts forgetting things it was told.
+ *
+ * Consecutive folds are one seam, not one per fold. A page painted from its newest messages
+ * carries every fold of the session, and six rows of "以上对话已压缩为摘要" with their own
+ * margins turned into half a screen of empty paper saying the same thing six times. One line
+ * with a count says it once; the summaries are all still one click away.
  */
-function CompactionDivider({ entry }: { entry: Extract<TimelineEntry, { kind: "compaction" }> }) {
+function CompactionSeam({ entries }: { entries: Extract<TimelineEntry, { kind: "compaction" }>[] }) {
 	const [open, setOpen] = useState(false);
+	const only = entries.length === 1 ? entries[0] : undefined;
 	const range =
-		entry.tokensBefore !== undefined && entry.tokensAfter !== undefined
-			? ` · ${entry.tokensBefore} → ${entry.tokensAfter} tokens`
+		only?.tokensBefore !== undefined && only.tokensAfter !== undefined
+			? ` · ${only.tokensBefore} → ${only.tokensAfter} tokens`
 			: "";
+	const summarised = entries.some((entry) => entry.summary !== undefined);
 
 	return (
 		<div className={styles.compactionRow}>
@@ -86,35 +93,60 @@ function CompactionDivider({ entry }: { entry: Extract<TimelineEntry, { kind: "c
 				type="button"
 				className={styles.compactionToggle}
 				onClick={() => setOpen((value) => !value)}
-				disabled={entry.summary === undefined}
+				disabled={!summarised}
 				aria-expanded={open}
 			>
 				<span className={styles.compactionRule} aria-hidden="true" />
 				<span className={styles.compactionText}>
-					以上对话已压缩为摘要{range}
-					{entry.summary === undefined ? "" : open ? "（点击收起）" : "（点击查看）"}
+					以上对话已压缩为摘要{entries.length > 1 ? ` ×${entries.length}` : range}
+					{summarised ? (open ? "（点击收起）" : "（点击查看）") : ""}
 				</span>
 				<span className={styles.compactionRule} aria-hidden="true" />
 			</button>
-			{open && entry.summary !== undefined ? (
-				<div className={styles.compactionSummary}>
-					<Markdown text={entry.summary} />
+			{open ? (
+				<div className={styles.compactionSummaries}>
+					{entries.map((entry, index) =>
+						entry.summary === undefined ? null : (
+							<div key={entry.id} className={styles.compactionSummary}>
+								{entries.length > 1 ? (
+									<span className={styles.compactionIndex}>
+										第 {index + 1} 次
+										{entry.tokensBefore !== undefined ? ` · ${entry.tokensBefore} tokens` : ""}
+									</span>
+								) : null}
+								<Markdown text={entry.summary} />
+							</div>
+						),
+					)}
 				</div>
 			) : null}
 		</div>
 	);
 }
 
-/** One row of the transcript: a folded run of reads, or a single timeline entry. */
-type Row = { key: string; kind: "reads"; tools: ToolCallView[] } | { key: string; kind: "entry"; entry: TimelineEntry };
+/** One row of the transcript: a folded run of reads, a run of compaction seams, or an entry. */
+type Row =
+	| { key: string; kind: "reads"; tools: ToolCallView[] }
+	| { key: string; kind: "seams"; entries: Extract<TimelineEntry, { kind: "compaction" }>[] }
+	| { key: string; kind: "entry"; entry: TimelineEntry };
+
+/** A compaction entry, narrowed: the seam renderer reads a summary and a token count. */
+type CompactionEntry = Extract<TimelineEntry, { kind: "compaction" }>;
 
 /**
  * Groups consecutive read-only calls so ten reads take one line. Any other entry
  * (text, thinking, edit, bash) breaks the run.
  */
-function toRows(entries: TimelineEntry[]): Row[] {
+export function toRows(entries: TimelineEntry[]): Row[] {
 	const rows: Row[] = [];
 	let reads: ToolCallView[] = [];
+	let seams: CompactionEntry[] = [];
+
+	const flushSeams = () => {
+		if (seams.length === 0) return;
+		rows.push({ key: `seams_${seams[0]?.id ?? rows.length}`, kind: "seams", entries: seams });
+		seams = [];
+	};
 
 	const flush = () => {
 		if (reads.length === 0) return;
@@ -132,13 +164,21 @@ function toRows(entries: TimelineEntry[]): Row[] {
 
 	for (const entry of entries) {
 		if (entry.kind === "tool" && isReadOnlyTool(entry.tool.name)) {
+			flushSeams();
 			reads.push(entry.tool);
 			continue;
 		}
+		if (entry.kind === "compaction") {
+			flush();
+			seams.push(entry);
+			continue;
+		}
+		flushSeams();
 		flush();
 		rows.push({ key: entry.id, kind: "entry", entry });
 	}
 	flush();
+	flushSeams();
 	return rows;
 }
 
@@ -156,6 +196,7 @@ function EntryRow({
 	onSwitchModel: () => void;
 }) {
 	if (row.kind === "reads") return <ToolGroup tools={row.tools} aborted={aborted} />;
+	if (row.kind === "seams") return <CompactionSeam entries={row.entries} />;
 
 	const entry = row.entry;
 	switch (entry.kind) {
@@ -183,7 +224,8 @@ function EntryRow({
 				</div>
 			);
 		case "compaction":
-			return <CompactionDivider entry={entry} />;
+			// Reached only if a seam arrives outside a run; the grouper owns the common path.
+			return <CompactionSeam entries={[entry]} />;
 		case "notice":
 			return (
 				<div className={styles.noticeRow} data-level={entry.level}>
@@ -201,6 +243,18 @@ function EntryRow({
 		default:
 			return null;
 	}
+}
+
+/**
+ * A turn that exists only to hold compaction seams.
+ *
+ * When every message the console has was written after the last fold, there is no turn to
+ * hang the seam on, so the reducer makes one with no prompt. Painting it as `#1 · 完成` with
+ * a copy-answer row claims a turn happened where the conversation only recorded that the
+ * earlier part was folded away.
+ */
+export function isSeamOnlyTurn(turn: Turn): boolean {
+	return turn.userPrompt.trim() === "" && turn.entries.every((entry) => entry.kind === "compaction");
 }
 
 /** Changes whenever the active turn grows, which is when the view should re-pin. */
@@ -276,23 +330,26 @@ const TurnBlock = memo(
 		const elapsedLabel = formatTurnElapsed(turn, now);
 		const statusLabel = streaming ? "推理中" : turn.status === "error" ? "异常" : "完成";
 		const retry = useCallback(() => onResend(turn.userPrompt), [onResend, turn.userPrompt]);
+		const seamOnly = isSeamOnlyTurn(turn);
 
 		return (
-			<section className={styles.turnBlock}>
+			<section className={styles.turnBlock} data-seam={seamOnly ? "true" : undefined}>
 				{turn.userPrompt.trim() ? (
 					<div className={styles.userPromptRow}>
 						<div className={styles.userPromptBox}>{turn.userPrompt}</div>
 					</div>
 				) : null}
 
-				<div className={styles.turnHeader}>
-					<span>
-						#{turn.index} · {statusLabel}
-						{turn.model ? ` · ${turn.model}` : ""}
-						{turn.aborted ? " · 已手动中止" : ""}
-					</span>
-					{elapsedLabel ? <span className="tabular">{elapsedLabel}</span> : null}
-				</div>
+				{seamOnly ? null : (
+					<div className={styles.turnHeader}>
+						<span>
+							#{turn.index} · {statusLabel}
+							{turn.model ? ` · ${turn.model}` : ""}
+							{turn.aborted ? " · 已手动中止" : ""}
+						</span>
+						{elapsedLabel ? <span className="tabular">{elapsedLabel}</span> : null}
+					</div>
+				)}
 
 				{rows.map((row) => (
 					<EntryRow
@@ -312,13 +369,15 @@ const TurnBlock = memo(
 					</div>
 				) : null}
 
-				<TurnActions
-					turn={turn}
-					onFork={() => onFork(turn)}
-					onResend={() => onResend(turn.userPrompt)}
-					onViewDiff={onShowDiff}
-					onRevert={onRevert}
-				/>
+				{seamOnly ? null : (
+					<TurnActions
+						turn={turn}
+						onFork={() => onFork(turn)}
+						onResend={() => onResend(turn.userPrompt)}
+						onViewDiff={onShowDiff}
+						onRevert={onRevert}
+					/>
+				)}
 			</section>
 		);
 	},

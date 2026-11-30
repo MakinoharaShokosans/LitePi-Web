@@ -151,6 +151,20 @@ All notable changes are listed here. The format follows
   bootstrap's process list, which carries every live session's run state, so the row says
   what the bridge says instead of forgetting a turn it never saw start.
 
+- **A compaction seam is one line, and it sits where the fold happened.** Two faults met in
+  the same place. `transcriptPage` admitted *every* seam in the file to the newest page
+  whenever that page reached the end of the transcript, so six folds from six different
+  moments arrived on a page that held almost none of their messages; `withCompactions` then
+  had nowhere to put them but the one turn it could see. And a page painted from its newest
+  messages carries several folds at once, each of which drew its own row — two margins, a gap
+  and a full-width rule — so the top of the transcript was half a screen of empty paper
+  saying the same thing six times. A seam now belongs to the page that holds the message
+  following it (plus the tail fold), consecutive folds collapse into one row that counts them
+  (`以上对话已压缩为摘要 ×6`) and lists each summary behind the click, and folds older than
+  everything on the page become a prompt-less banner above the conversation instead of a
+  turn block claiming `#1 · 完成`.
+
+
 ### Changed
 
 - **The README is short, and in two languages.** Six hundred lines of reference became

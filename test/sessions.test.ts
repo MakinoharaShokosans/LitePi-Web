@@ -342,6 +342,37 @@ describe("transcriptPage", () => {
 		expect(first.compactions).toEqual([]);
 	});
 
+	it("does not lend folds to a page that does not hold their messages", async () => {
+		// The shape of a long session: six folds near the start, a short tail painted last.
+		let file = header("s6", PROJECT);
+		for (let index = 0; index < 12; index += 1) {
+			file += messageEntry("user", `m${index}`, `2026-01-01T00:00:${String(index).padStart(2, "0")}.000Z`);
+			if (index % 2 === 1) file += entry({ type: "compaction", summary: `fold${index}` });
+		}
+		const transcript = (await readTranscript(agentDir, await writeSession("proj", "s6.jsonl", file)))!;
+
+		const newest = transcriptPage(transcript, transcript.messages.length, 2);
+		// fold9 sits between the two messages above this page and its first one, so it comes
+		// along and reads as the fold above the page; fold1 and fold3 folded what is not here.
+		expect(newest.messages).toHaveLength(2);
+		expect(newest.compactions.map((seam) => seam.summary)).toEqual(["fold9", "fold11"]);
+		expect(newest.compactions.map((seam) => seam.summary)).not.toContain("fold1");
+
+		const older = transcriptPage(transcript, newest.oldestOffset, 2);
+		expect(older.compactions.map((seam) => seam.summary)).toEqual(["fold7"]);
+
+		// Across the whole transcript every fold is handed out exactly once.
+		const seen: string[] = [];
+		let end = transcript.messages.length;
+		while (end > 0) {
+			const page = transcriptPage(transcript, end, 2);
+			seen.push(...page.compactions.map((seam) => seam.summary));
+			if (!page.hasMore) break;
+			end = page.oldestOffset;
+		}
+		expect(seen.sort()).toEqual(["fold1", "fold11", "fold3", "fold5", "fold7", "fold9"]);
+	});
+
 	it("clamps an offset past the end to the newest page", async () => {
 		const path = await writeSession("proj", "s1.jsonl", header("s1", PROJECT) + messageEntry("user", "one"));
 		const transcript = (await readTranscript(agentDir, path))!;

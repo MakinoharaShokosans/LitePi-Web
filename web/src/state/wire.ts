@@ -170,10 +170,19 @@ export function turnsFromMessages(messages: PiMessage[], compactions: Compaction
  * A compaction is a session entry, not a message: pi folds earlier turns away and writes a
  * summary. Replaying only the surviving messages would show a conversation that silently
  * lost its beginning, so each seam goes on the turn that was last written before it.
+ *
+ * A seam older than every turn in hand is *history this page does not contain* — the
+ * transcript was painted from its newest page, whose first message already comes after the
+ * fold. Those go above the first turn, in fold order. They used to be appended to the last
+ * turn instead, which drew six folds from six different moments as a ladder under the
+ * newest answer; `unshift` in a loop also reversed them, so the oldest read as the newest.
  */
 export function withCompactions(turns: Turn[], compactions: CompactionRecord[]): Turn[] {
 	if (compactions.length === 0) return turns;
 	const next = turns.map((turn) => ({ ...turn, entries: [...turn.entries] }));
+	/** Folds that happened before the first turn this page holds, oldest first. */
+	const leading: TimelineEntry[] = [];
+	const folded: CompactionRecord[] = [];
 	for (const compaction of [...compactions].sort((left, right) => left.at - right.at)) {
 		const entry: TimelineEntry = {
 			id: `compaction_${compaction.at}`,
@@ -182,28 +191,29 @@ export function withCompactions(turns: Turn[], compactions: CompactionRecord[]):
 			...(compaction.tokensBefore !== undefined ? { tokensBefore: compaction.tokensBefore } : {}),
 			summary: compaction.summary,
 		};
-		let target: Turn | undefined;
-		for (const turn of next) {
-			if (turn.startedAt <= compaction.at) target = turn;
-		}
+		const target = next.findLast((turn) => turn.startedAt <= compaction.at);
 		if (target !== undefined) {
 			target.entries.push(entry);
-		} else if (next.length > 0) {
-			// Older than every surviving message: the seam belongs before the first turn.
-			next[0]?.entries.unshift(entry);
-		} else {
-			next.push({
-				id: "turn_compaction",
-				index: 1,
-				userPrompt: "",
-				entries: [entry],
-				status: "done",
-				elapsedMs: 0,
-				startedAt: compaction.at,
-			});
+			continue;
 		}
+		leading.push(entry);
+		folded.push(compaction);
 	}
-	return next;
+
+	if (leading.length === 0) return next;
+	// The folds belong above the conversation, not inside its first turn: a turn block would
+	// print `#1 · 完成` over a prompt the fold came before. This block has no prompt and holds
+	// only seams, so the stream draws it as a banner and the numbering stays with real turns.
+	const seamTurn: Turn = {
+		id: "turn_compaction",
+		index: next[0]?.index ?? 1,
+		userPrompt: "",
+		entries: leading,
+		status: "done",
+		elapsedMs: 0,
+		startedAt: leading[0]?.kind === "compaction" ? (folded[0]?.at ?? 0) : 0,
+	};
+	return [seamTurn, ...next];
 }
 
 /** Tool results arrive after the assistant message that requested them. */

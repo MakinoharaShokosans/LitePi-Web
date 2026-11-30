@@ -347,16 +347,28 @@ function compactionRecordOf(seam: TranscriptCompaction): CompactionRecord {
  * One page of a transcript, ending just before `end` and `limit` messages long.
  *
  * Offsets are indices into the file's message entries, so a page fetched with
- * `before: oldestOffset` continues exactly where the painted one began. A compaction
- * belongs to the page that holds the message following it; the one that folded the
- * tail of the conversation therefore stays on the newest page.
+ * `before: oldestOffset` continues exactly where the painted one began.
+ *
+ * A compaction belongs to the page that holds the message following it, and to that page
+ * only: `boundary` is that message's index, so the seam rides along when
+ * `start <= boundary < end`, plus the tail fold at `boundary === total`. The rule used to
+ * admit *every* seam in the file to the newest page whenever that page reached the end of
+ * the transcript — six folds from six different moments, all handed to a page that held one
+ * of their messages, drawn together as one stack under its single turn.
  */
 export function transcriptPage(transcript: SessionTranscript, end: number, limit: number): MessagePage {
 	const total = transcript.messages.length;
 	const clampedEnd = Math.min(Math.max(Math.trunc(end), 0), total);
 	const start = Math.max(0, clampedEnd - Math.max(1, Math.trunc(limit)));
 	const compactions = transcript.compactions
-		.filter((seam) => seam.boundary >= start && (seam.boundary < clampedEnd || clampedEnd === total))
+		// `boundary === start` is the fold immediately above this page's first message, so it
+		// rides along; `boundary === total` is the fold that swallowed the tail, and it can
+		// only be drawn by the page that reaches the end.
+		.filter(
+			(seam) =>
+				seam.boundary >= start &&
+				(seam.boundary < clampedEnd || (clampedEnd === total && seam.boundary === total)),
+		)
 		.map(compactionRecordOf);
 	return {
 		messages: transcript.messages.slice(start, clampedEnd),
