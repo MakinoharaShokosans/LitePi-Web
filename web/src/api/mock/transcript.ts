@@ -16,7 +16,12 @@ import type {
 	ThinkingLevel,
 } from "../types.ts";
 
-/** The exchange the console opens on: enough rows for the stream to scroll. */
+/**
+ * The exchange the console opens on: six turns of an engineering arc — the RPC client, the
+ * SSE bridge, the folded tool cards, the settings rail, the compaction seam, and the fold of
+ * the conversation itself. Six rather than four because a conversation only folds past four
+ * turns: a shorter demo could not show the feature it is a demo of.
+ */
 export function history(): PiMessage[] {
 	return [
 		{
@@ -69,6 +74,231 @@ export function history(): PiMessage[] {
 			],
 			usage: USAGE,
 			timestamp: Date.now() - 1000 * 60 * 40,
+		},
+		{
+			role: "user",
+			content: "事件怎么到浏览器？prompt 不能等模型跑完再返回。",
+			timestamp: Date.now() - 1000 * 60 * 38,
+		},
+		{
+			role: "assistant",
+			content: [
+				{
+					type: "toolCall",
+					id: "call_demo_read_1",
+					name: "read",
+					arguments: { path: "server/main.ts" },
+				},
+			],
+			usage: USAGE,
+			timestamp: Date.now() - 1000 * 60 * 37,
+		},
+		{
+			role: "toolResult",
+			toolCallId: "call_demo_read_1",
+			toolName: "read",
+			content: [
+				{
+					type: "text",
+					text: [
+						"function streamEvents(request, response): void {",
+						"\tresponse.writeHead(200, {",
+						'\t\t"Content-Type": "text/event-stream; charset=utf-8",',
+						'\t\t"Cache-Control": "no-cache, no-transform",',
+						"\t});",
+						"\tresponse.flushHeaders();",
+						"\tconst heartbeat = setInterval(() => response.write(\": ping\\n\\n\"), 15_000);",
+						"}",
+					].join("\n"),
+				},
+			],
+			isError: false,
+			timestamp: Date.now() - 1000 * 60 * 36,
+		},
+		{
+			role: "assistant",
+			content: [
+				{
+					type: "text",
+					text: [
+						"`prompt` 立刻回 202，正文全部走 `text/event-stream`，一条流只服务一个标签页。",
+						"",
+						"- 帧按到达顺序写：`data: {…}` 加一个空行，前端按 `toolCallId` 归并工具卡。",
+						"- 每 15 秒一行 `: ping`，否则空闲连接会被代理掐掉。",
+						"- 帧里带 workspace 和 session，两个标签页各看各的会话，不会串。",
+						"",
+						"结束点看 `agent_settled`，不是 `agent_end`。",
+					].join("\n"),
+				},
+			],
+			usage: USAGE,
+			timestamp: Date.now() - 1000 * 60 * 35,
+		},
+		{
+			role: "user",
+			content: "工具一多，一屏全是卡片，回答被埋在下面。",
+			timestamp: Date.now() - 1000 * 60 * 32,
+		},
+		{
+			role: "assistant",
+			content: [
+				{
+					type: "toolCall",
+					id: "call_demo_bash_2",
+					name: "bash",
+					arguments: { command: "wc -l web/src/features/stream/*.tsx | sort -n | tail -4" },
+				},
+			],
+			usage: USAGE,
+			timestamp: Date.now() - 1000 * 60 * 31,
+		},
+		{
+			role: "toolResult",
+			toolCallId: "call_demo_bash_2",
+			toolName: "bash",
+			content: [
+				{
+					type: "text",
+					text: [
+						"  241 web/src/features/stream/EngineeringComposer.tsx",
+						"  247 web/src/features/stream/ToolCallCard.tsx",
+						"  248 web/src/features/stream/InferenceStream.tsx",
+						" 2501 total",
+					].join("\n"),
+				},
+			],
+			isError: false,
+			timestamp: Date.now() - 1000 * 60 * 30,
+		},
+		{
+			role: "assistant",
+			content: [
+				{
+					type: "text",
+					text: [
+						"连续的只读调用合成一行：读了几次、执行了几次，点开还原成一张张卡。",
+						"",
+						"- 只合只读：`read`、`grep`、`find`、`ls`，十次读文件不该占十张卡。",
+						"- 结果永远不折：文本、报错、压缩缝是这一步跑完的东西，折起来就是把结论藏了。",
+						"- 一串工作长了才折，最新的五步留着——那是正在跑的部分。",
+					].join("\n"),
+				},
+			],
+			usage: USAGE,
+			timestamp: Date.now() - 1000 * 60 * 29,
+		},
+		{
+			role: "user",
+			content: "设置那块别做成一个大表单：每组设置生效的时机不一样。",
+			timestamp: Date.now() - 1000 * 60 * 25,
+		},
+		{
+			role: "assistant",
+			content: [
+				{
+					type: "thinking",
+					thinking:
+						"会话改的是活着的进程，外观只在这个浏览器里，Skills 和 MCP 读的是 pi 启动时读的文件。三件事混在一张表单里，保存按钮就只能含糊。",
+				},
+				{
+					type: "text",
+					text: [
+						"设置按主题分栏，一栏只回答一个问题，代价写在栏上。",
+						"",
+						"| 栏 | 保存之后发生什么 |",
+						"| --- | --- |",
+						"| `会话` | 立刻作用在跑着的进程上 |",
+						"| `Skills` / `MCP` | 读 `SKILL.md`、`mcp.json`，下次启动才生效 |",
+						"| `外观` | 只改这个浏览器 |",
+						"",
+						"所以没有一个全局保存按钮：一个 Save 要对三类东西各撒一次谎。",
+					].join("\n"),
+				},
+			],
+			usage: USAGE,
+			timestamp: Date.now() - 1000 * 60 * 24,
+		},
+		{
+			role: "user",
+			content: "压缩把前面的轮次折掉以后，读的人怎么知道从哪断的？",
+			timestamp: Date.now() - 1000 * 60 * 19,
+		},
+		{
+			role: "assistant",
+			content: [
+				{
+					type: "toolCall",
+					id: "call_demo_read_2",
+					name: "read",
+					arguments: { path: "web/src/state/wire.ts" },
+				},
+			],
+			usage: USAGE,
+			timestamp: Date.now() - 1000 * 60 * 18,
+		},
+		{
+			role: "toolResult",
+			toolCallId: "call_demo_read_2",
+			toolName: "read",
+			content: [
+				{
+					type: "text",
+					text: [
+						"export function withCompactions(turns: Turn[], compactions: CompactionRecord[]): Turn[] {",
+						"\tif (compactions.length === 0) return turns;",
+						"\t/** Folds that happened before the first turn this page holds, oldest first. */",
+						"\tconst leading: TimelineEntry[] = [];",
+					].join("\n"),
+				},
+			],
+			isError: false,
+			timestamp: Date.now() - 1000 * 60 * 17,
+		},
+		{
+			role: "assistant",
+			content: [
+				{
+					type: "text",
+					text: [
+						"缝画在它之前最后写入的那一轮上：压缩是会话里的一条记录，不是一条消息。",
+						"",
+						"- 只回放活下来的消息，会话就会悄悄少了开头，所以每条缝都要回到原位。",
+						"- 比这一页第一轮还早的缝放最上面：那是这一页没有的历史。",
+						"- 连续几次压缩算一条缝，写明 tokens 前后，摘要点开才有。",
+					].join("\n"),
+				},
+			],
+			usage: USAGE,
+			timestamp: Date.now() - 1000 * 60 * 16,
+		},
+		{
+			role: "user",
+			content: "那这一段对话本身呢？翻到最上面还是从第一问开始。",
+			timestamp: Date.now() - 1000 * 60 * 5,
+		},
+		{
+			role: "assistant",
+			content: [
+				{
+					type: "thinking",
+					thinking:
+						"折叠的尺度是轮，不是消息：读的人在读最新的几轮，再往上是查证。折一轮省不了一屏，所以四轮以内不动手。",
+				},
+				{
+					type: "text",
+					text: [
+						"对话长了按轮收：最新的三轮原样留着——那是正在读的部分。",
+						"",
+						"- 更早的几轮收拢成一张卡，卡上写 `以上 3 轮已收拢`，后面是它占的范围，比如 `#1–#3`。",
+						"- 点开就在原地展开，卡不挪位置；收起也还在原处，读的人知道自己刚在哪。",
+						"- 折一轮省不了一屏、多一次点击，所以四轮以内不折。",
+						"",
+						"这一页是六个轮次：一张卡收着前三轮，下面三轮原样。",
+					].join("\n"),
+				},
+			],
+			usage: USAGE,
+			timestamp: Date.now() - 1000 * 60 * 2,
 		},
 	];
 }

@@ -35,6 +35,7 @@
 		"dev": "node scripts/dev.mjs",
 		"dev:server": "node server/main.ts",
 		"build": "vite build",
+		"build:demo": "node scripts/build-demo.mjs",
 		"start": "node server/main.ts",
 		"typecheck": "tsc --noEmit",
 		"test": "vitest --run",

@@ -23,6 +23,9 @@ function bridgePort(): number {
 export default defineConfig({
 	root: resolve(import.meta.dirname, "web"),
 	plugins: [react()],
+	// GitHub Pages serves a project site from /<repo>/, so the demo build has to be told.
+	// A bridge on loopback keeps the default and mounts at /.
+	base: process.env.LITEPI_PAGES_BASE ?? "/",
 	server: {
 		// Loopback on IPv4 explicitly: the default `localhost` may bind only `::1`, so a
 		// browser or a proxy that asks 127.0.0.1 gets "connection refused" from a server

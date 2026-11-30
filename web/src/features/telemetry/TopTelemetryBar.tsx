@@ -196,7 +196,7 @@ export function TopTelemetryBar() {
 			{state.connection === "demo" ? (
 				<div className={styles.demoBanner} role="status">
 					<span className={styles.demoTag}>DEMO TRANSPORT</span>
-					<span>未连接 bridge · 当前为界面演示，发送已禁用</span>
+					<span>未连接 bridge · 界面演示，回车重放一段内置脚本</span>
 					<button type="button" className={styles.demoAction} onClick={() => void retryBootstrap()}>
 						重试连接
 					</button>

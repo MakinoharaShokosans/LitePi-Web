@@ -31,7 +31,19 @@ export type DemoTransport = ConsoleApi | (() => Promise<ConsoleApi>);
  *
  * The transports are parameters so the forwarding can be tested without a server.
  */
-export function createAdaptiveClient(bridge: ConsoleApi, demo: DemoTransport): ConsoleTransport {
+export interface AdaptiveOptions {
+	/**
+	 * The demo site's build: there is no bridge to find, so probing one would only fill the
+	 * console with failed requests behind a transcript that was never going to connect.
+	 */
+	demoOnly?: boolean;
+}
+
+export function createAdaptiveClient(
+	bridge: ConsoleApi,
+	demo: DemoTransport,
+	options: AdaptiveOptions = {},
+): ConsoleTransport {
 	let active: ConsoleApi | null = null;
 	/** The demo, once loaded. Kept across `reset()` so its scripted state is not rebuilt. */
 	let demoTransport: ConsoleApi | null = null;
@@ -54,6 +66,10 @@ export function createAdaptiveClient(bridge: ConsoleApi, demo: DemoTransport): C
 	/** The bridge answers a cheap GET when it is up; otherwise the demo takes over. */
 	const resolve = async (): Promise<ConsoleApi> => {
 		if (active !== null) return active;
+		if (options.demoOnly === true) {
+			active = await loadDemo();
+			return active;
+		}
 		try {
 			await bridge.workspaces();
 			active = bridge;
@@ -99,6 +115,18 @@ export function createAdaptiveClient(bridge: ConsoleApi, demo: DemoTransport): C
 			bridge.setSession(sessionFile);
 		},
 		subscribe(onEvent, onLink) {
+			if (options.demoOnly === true) {
+				// Subscribed before the transport exists: hold the callbacks until it does.
+				let stop: (() => void) | null = null;
+				let closed = false;
+				void resolve().then((transport) => {
+					if (!closed) stop = transport.subscribe(onEvent, onLink);
+				});
+				return () => {
+					closed = true;
+					stop?.();
+				};
+			}
 			return (active ?? bridge).subscribe(onEvent, onLink);
 		},
 		bootstrap: forward("bootstrap"),
@@ -117,6 +145,11 @@ export function createAdaptiveClient(bridge: ConsoleApi, demo: DemoTransport): C
 		 * `/api/workspaces` into a 401 and leave the console rendering instead of the login page.
 		 */
 		async auth(): Promise<AuthState> {
+			// The demo build has nothing to ask: probing would leave a 404 behind the ribbon.
+			if (options.demoOnly === true) {
+				const transport = await resolve();
+				return transport.auth();
+			}
 			const state = await bridge.auth();
 			// A bridge that answered its auth status is the transport this tab talks to.
 			active = bridge;
@@ -124,11 +157,21 @@ export function createAdaptiveClient(bridge: ConsoleApi, demo: DemoTransport): C
 			return state;
 		},
 		async login(password: string): Promise<void> {
+			if (options.demoOnly === true) {
+				const transport = await resolve();
+				await transport.login(password);
+				return;
+			}
 			await bridge.login(password);
 			active = bridge;
 			everBridge = true;
 		},
 		async logout(): Promise<void> {
+			if (options.demoOnly === true) {
+				const transport = await resolve();
+				await transport.logout();
+				return;
+			}
 			await bridge.logout();
 		},
 		closeWorkspace: forward("closeWorkspace"),

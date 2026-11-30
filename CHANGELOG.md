@@ -8,6 +8,16 @@ All notable changes are listed here. The format follows
 
 ### Added
 
+- **A static demo you can click, and no bridge behind it.** `pnpm run build:demo` compiles the
+  same console with one fixture transport: `VITE_DEMO_ONLY` is baked in, so the bridge probe is
+  not merely unused but absent from the bundle, and the scripted session moved from one turn to
+  six so the conversation fold is visible on the first screen. The build is published by
+  `.github/workflows/pages.yml` to GitHub Pages, mounted under `/<repo>/` through
+  `LITEPI_PAGES_BASE`. A ribbon above the shell says what the page is and links the source,
+  because a fixture-driven console that looks alive is the one thing that must not be guessed
+  at. The composer stays usable there and replays one scripted turn, whose answer opens by
+  naming itself — a field that refuses every send teaches a reader nothing.
+
 - **The conversation folds, not just one turn.** A session with more than four turns now
   keeps its newest three and puts everything older behind one card: `以上 12 轮已收拢 #1–#12`,
   the question it starts with, and `展开全部`. The card is a card — surface, border, a stack

@@ -274,17 +274,19 @@ describe("what a send became (#9)", () => {
 		expect(state.turns[0]?.entries.at(-1)).toMatchObject({ kind: "error" });
 	});
 
-	it("refuses to send from the demo transport instead of painting a turn", async () => {
+	it("hands a demo-transport send to the scripted turn instead of refusing it", async () => {
+		// The public demo is a build of this console over a fixture transport: a field that
+		// refuses every send teaches nothing, so the send goes out and the answer says what
+		// it is. What must not happen is the console claiming a bridge it does not have.
 		bridge.mode = "demo";
 		bridge.payload = payload({ process: "stopped" });
 		const console = await mount();
 		expect(console.state().connection).toBe("demo");
 
 		await act(async () => {
-			await expect(console.console().sendPrompt("hello")).rejects.toThrow("未连接 bridge");
+			await console.console().sendPrompt("hello");
 		});
-		expect(bridge.prompt).not.toHaveBeenCalled();
-		expect(console.state().turns).toEqual([]);
+		expect(bridge.prompt).toHaveBeenCalledWith("hello", expect.anything());
 	});
 });
 

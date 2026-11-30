@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import styles from "./App.module.css";
 import { BootScreen, LoginPage } from "./features/auth/LoginPage.tsx";
+import { DemoRibbon } from "./features/demo/DemoRibbon.tsx";
 import { ExtensionPrompt } from "./features/extension/ExtensionPrompt.tsx";
 import { InspectorDrawer } from "./features/inspector/InspectorDrawer.tsx";
 import { SettingsDialog } from "./features/settings/SettingsDialog.tsx";
@@ -124,19 +125,25 @@ function ConsoleShell() {
 	if (!state.authKnown) return <BootScreen />;
 	if (state.auth.required && !state.auth.authenticated) return <LoginPage />;
 
+	// The demo build has no bridge to talk to, so it wears a strip that says so.
+	const demo = import.meta.env.VITE_DEMO_ONLY === "1";
+
 	return (
-		<div className={styles.shell}>
-			<WorkspaceSidebar searchInputRef={searchInputRef} />
-			<div className={styles.centerCol}>
-				<TopTelemetryBar />
-				{/* Above the transcript, so it spans the whole conversation area. */}
-				<PreflightBar />
-				<InferenceStream />
+		<div className={styles.page}>
+			{demo ? <DemoRibbon /> : null}
+			<div className={styles.shell}>
+				<WorkspaceSidebar searchInputRef={searchInputRef} />
+				<div className={styles.centerCol}>
+					<TopTelemetryBar />
+					{/* Above the transcript, so it spans the whole conversation area. */}
+					<PreflightBar />
+					<InferenceStream />
+				</div>
+				<InspectorDrawer />
+				<SettingsDialog />
+				<ExtensionPrompt />
+				<AbortHint open={escArmed} compacting={state.session?.isCompacting === true} />
 			</div>
-			<InspectorDrawer />
-			<SettingsDialog />
-			<ExtensionPrompt />
-			<AbortHint open={escArmed} compacting={state.session?.isCompacting === true} />
 		</div>
 	);
 }

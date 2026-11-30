@@ -51,9 +51,10 @@ export function EngineeringComposer() {
 	const fileCache = useRef<{ cwd: string | null; at: number } | null>(null);
 	const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
-	// The demo transport has no pi behind it: typing would suggest a message goes out.
+	// The demo transport has no pi behind it: a send replays one scripted turn, so the field
+	// stays usable and the hint says what the answer will be.
 	const demo = state.connection === "demo";
-	const inputHint = demo ? "演示模式不能发送：未连接 bridge" : "输入任务，/ 触发命令 · @ 引用文件";
+	const inputHint = demo ? "演示模式：回车重放一段内置脚本回答" : "输入任务，/ 触发命令 · @ 引用文件";
 
 	const query = useMemo(() => slashQuery(state.draft), [state.draft]);
 	const mention = useMemo(() => (query === undefined ? mentionQuery(state.draft) : undefined), [query, state.draft]);
@@ -210,7 +211,6 @@ export function EngineeringComposer() {
 				<ComposerInput
 					value={state.draft}
 					placeholder={inputHint}
-					disabled={demo}
 					completion={completion}
 					textareaRef={textareaRef}
 					onChange={(draft) => {

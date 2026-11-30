@@ -79,6 +79,8 @@ function scriptedPromptSteps(): Array<(sink: TurnSink) => void> {
 	});
 
 	const answer = [
+		"> 演示脚本的固定回答：这是一段内置示例，不来自任何模型，也不看你的提问。",
+		"",
 		"桥接层只需要三件事：",
 		"",
 		"1. `prompt` 立刻返回，别等模型跑完。",

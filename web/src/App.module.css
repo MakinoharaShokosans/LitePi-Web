@@ -1,10 +1,21 @@
+/* The page is a column only when something sits above the shell — the demo build's strip.
+   Otherwise the shell is the whole viewport, as the bridge's console has always been. */
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg-paper);
+}
+
 .shell {
   display: flex;
   width: 100%;
   /* dvh follows the visual viewport when the on-screen keyboard opens; vh is the
      fallback for browsers without it. */
-  height: 100vh;
-  height: 100dvh;
+  flex: 1;
+  min-height: 0;
   /* Only non-zero when the page runs standalone under a notch or gesture bar. */
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);

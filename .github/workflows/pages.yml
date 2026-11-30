@@ -1,0 +1,72 @@
+name: Pages
+
+# Only `main` publishes. A pull request must be able to fail without putting a
+# broken demo on the public site, so there is no `pull_request` trigger here.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# `pages: write` publishes and `id-token: write` is what the deploy job presents
+# as proof of which workflow run is deploying; `contents: read` is the checkout.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time, and a newer push wins: with `false` a stuck deploy
+# would hold the queue and leave the live site on an older build indefinitely.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # pnpm is the package manager this repo locks with: `pnpm-lock.yaml`
+      # is the only lockfile, and `corepack` reads `packageManager` from
+      # package.json for the version to use.
+      - run: corepack enable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.18"
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # The demo build, not `pnpm build`: only this script sets `VITE_DEMO_ONLY`
+      # (so the bridge probe is not in the bundle) and the base path. A project
+      # site is served from `/<repo>/`, so a build mounted at `/` would 404
+      # every asset on a URL that looks correct.
+      - run: node scripts/build-demo.mjs --base /LitePi-Web/
+
+      # After the build because the demo base is fixed at `/LitePi-Web/` rather
+      # than this action's `base_path` output; it still has to run, since it is
+      # what points the deployment at the Pages site as the repo configured it.
+      - uses: actions/configure-pages@v5
+
+      # `dist/web` is where `vite.config.ts` writes the build, and `.nojekyll`
+      # arrives there from `web/public` — which is what keeps Pages from running
+      # the output through Jekyll and dropping files it does not recognise.
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    # The `github-pages` environment is what records the live URL and applies
+    # whatever deployment protection rules the repo has set.
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # Consumes the artifact the build job uploaded; it publishes nothing new,
+      # so it needs no checkout, setup or install of its own.
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

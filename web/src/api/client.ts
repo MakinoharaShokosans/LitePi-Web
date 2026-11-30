@@ -184,4 +184,6 @@ export const apiClient: ConsoleTransport = createAdaptiveClient(
 	// Imported on demand: the scripted demo session is large, and a tab that reaches the
 	// bridge must not download it.
 	() => import("./mock-transport.ts").then((module) => new module.MockClient()),
+	// The Pages demo is built with this set: one transport, no bridge probe at all.
+	{ demoOnly: import.meta.env.VITE_DEMO_ONLY === "1" },
 );

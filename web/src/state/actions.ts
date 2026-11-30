@@ -129,9 +129,6 @@ export function createConsoleStore({ dispatch, cells, rebuildStream }: ConsoleSt
 		const files = options?.files ?? [];
 		if (trimmed.length === 0 && images.length === 0 && files.length === 0) return;
 
-		// #25: the demo transport is a layout, not a conversation.
-		if (apiClient.mode === "demo") throw new Error("未连接 bridge,演示模式不能发送");
-
 		// #8: a project with no session at all has no file to prompt into; the bridge names
 		// one only after pi starts, so the send creates the session it is about to use.
 		let busy = runningRef.current;

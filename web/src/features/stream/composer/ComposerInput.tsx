@@ -20,7 +20,7 @@ import { resolveComposerKey } from "./keyboard.ts";
 export interface ComposerInputProps {
 	value: string;
 	placeholder: string;
-	disabled: boolean;
+
 	completion: ComposerCompletion;
 	/** The context menu inserts `@` or `/` and moves focus back here. */
 	textareaRef: RefObject<HTMLTextAreaElement | null>;
@@ -32,7 +32,7 @@ export interface ComposerInputProps {
 export function ComposerInput({
 	value,
 	placeholder,
-	disabled,
+
 	completion,
 	textareaRef,
 	onChange,
@@ -92,7 +92,7 @@ export function ComposerInput({
 			rows={2}
 			placeholder={placeholder}
 			value={value}
-			disabled={disabled}
+
 			onChange={(event) => onChange(event.target.value)}
 			onKeyDown={onKeyDown}
 			onPaste={onPaste}
