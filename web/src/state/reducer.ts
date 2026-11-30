@@ -1,0 +1,221 @@
+/**
+ * The console reducer: a bootstrap payload becomes a painted session, and every other action
+ * is one field of ConsoleState moving at the console's request.
+ *
+ * Renderer-free on purpose (see scripts/check-boundaries.mjs): a test loads this module for
+ * the reducer alone.
+ */
+
+import { apiClient } from "../api/client.ts";
+import type { BootstrapPayload } from "../api/types.ts";
+import { applyEvent, applyEvents } from "./events.ts";
+import { readLocalQueue } from "./queue.ts";
+import { failSend, mergeLiveFlags, newTurn, nextTurnIndex } from "./turns.ts";
+import type { Action, ConsoleState } from "./types.ts";
+import { turnsFromMessages } from "./wire.ts";
+
+function hydrate(state: ConsoleState, payload: BootstrapPayload): ConsoleState {
+	const sameWorkspace = state.project?.cwd === payload.project.cwd;
+	const sessionFile = payload.state?.sessionFile ?? null;
+	// A repaint of the session already on screen keeps what the operator queued meanwhile.
+	const sameSession = sessionFile !== null && state.session?.sessionFile === sessionFile;
+	return {
+		...state,
+		project: payload.project,
+		workspaces: payload.workspaces,
+		projects: payload.projects,
+		session: payload.state,
+		models: payload.models,
+		thinkingLevels: payload.thinkingLevels,
+		commands: payload.commands,
+		// A workspace with no session has no run behind it: the empty state is null, not an invention.
+		stats: payload.state === null ? null : payload.stats,
+		turns: turnsFromMessages(payload.messages, payload.compactions, payload.turnOffset ?? 0),
+		activeTurnId: null,
+		pendingEchoTurnId: null,
+		running: payload.state?.isStreaming ?? false,
+		pending: false,
+		process: payload.process ?? "stopped",
+		hasMore: payload.hasMore ?? false,
+		oldestOffset: payload.oldestOffset ?? 0,
+		turnOffset: payload.turnOffset ?? 0,
+		loadingOlder: false,
+		localQueue: sameSession ? state.localQueue : readLocalQueue(sessionFile),
+		// A session that was already busy when this tab arrived — a reload, a second tab, a turn
+		// pi ran from the terminal — never sent its `agent_start` here, so its row would have
+		// nothing to show once you look away from it. The workspace list carries every live
+		// session's run state, so every paint reconciles the flags against it.
+		sessions: mergeLiveFlags(state.sessions, payload.workspaces),
+		queued: { steering: [], followUp: [] },
+		extensions: [],
+		// A half-typed message belongs to the workspace it was typed in.
+		draft: sameWorkspace ? state.draft : "",
+	};
+}
+
+export function consoleReducer(state: ConsoleState, action: Action): ConsoleState {
+	switch (action.type) {
+		case "hydrate": {
+			const next = hydrate(state, action.payload);
+			const path = next.session?.sessionFile;
+			return {
+				...next,
+				sessions: path === undefined ? next.sessions : Object.fromEntries(
+					Object.entries(next.sessions).filter(([candidate]) => candidate !== path),
+				),
+				connection: apiClient.mode === "bridge" ? "bridge" : "demo",
+			};
+		}
+		case "set_session":
+			return hydrate(state, action.payload);
+		case "set_theme":
+			return { ...state, theme: action.theme };
+		case "set_thinking_display":
+			return { ...state, thinkingDisplay: action.mode };
+		case "set_sidebar_collapsed":
+			return { ...state, sidebarCollapsed: action.collapsed };
+		case "set_inspector":
+			return { ...state, inspector: action.panel };
+		case "set_settings_open":
+			return { ...state, settingsOpen: action.open };
+		case "set_connection":
+			return { ...state, connection: action.connection };
+		case "set_queue":
+			return { ...state, queued: { steering: action.steering, followUp: action.followUp } };
+		case "mark_session_seen":
+			return { ...state, sessions: Object.fromEntries(Object.entries(state.sessions).filter(([path]) => path !== action.path)) };
+		case "flag_session":
+			return {
+				...state,
+				sessions: { ...state.sessions, [action.path]: { state: action.state, at: Date.now(), cwd: action.cwd } },
+			};
+		case "set_projects":
+			return { ...state, projects: action.projects };
+		case "set_workspaces":
+			return {
+				...state,
+				workspaces: action.workspaces,
+				sessions: mergeLiveFlags(state.sessions, action.workspaces),
+			};
+		case "begin_command_turn": {
+			const turn = newTurn(nextTurnIndex(state), action.prompt);
+			return {
+				...state,
+				turns: [...state.turns, turn],
+				activeTurnId: turn.id,
+				pendingEchoTurnId: turn.id,
+			};
+		}
+		case "command_failed": {
+			const pending = state.pendingEchoTurnId;
+			if (pending === null) return state;
+			return {
+				...state,
+				turns: state.turns.filter((turn) => turn.id !== pending),
+				activeTurnId: state.activeTurnId === pending ? null : state.activeTurnId,
+				pendingEchoTurnId: null,
+				running: false,
+			};
+		}
+		case "set_draft":
+			return { ...state, draft: action.draft };
+		case "set_running":
+			return { ...state, running: action.running };
+		case "set_stats":
+			return { ...state, stats: action.stats };
+		case "set_model":
+			return { ...state, session: state.session ? { ...state.session, model: action.model } : state.session };
+		case "set_thinking":
+			return {
+				...state,
+				session: state.session ? { ...state.session, thinkingLevel: action.level } : state.session,
+			};
+		case "set_auto_compaction":
+			return {
+				...state,
+				session: state.session ? { ...state.session, autoCompactionEnabled: action.enabled } : state.session,
+			};
+		case "set_auto_retry":
+			return {
+				...state,
+				session: state.session ? { ...state.session, autoRetryEnabled: action.enabled } : state.session,
+			};
+		case "set_queue_mode":
+			return {
+				...state,
+				session: state.session
+					? {
+							...state.session,
+							...(action.steering !== undefined ? { steeringMode: action.steering } : {}),
+							...(action.followUp !== undefined ? { followUpMode: action.followUp } : {}),
+						}
+					: state.session,
+			};
+		case "rename_session":
+			return {
+				...state,
+				session:
+					state.session?.sessionFile === action.path ? { ...state.session, sessionName: action.name } : state.session,
+				projects: state.projects.map((project) => ({
+					...project,
+					sessions: project.sessions.map((session) =>
+						session.path === action.path ? { ...session, name: action.name } : session,
+					),
+				})),
+			};
+		case "dismiss_extension":
+			return { ...state, extensions: state.extensions.filter((request) => request.id !== action.id) };
+		case "set_config_changed":
+			return { ...state, configChangedAt: action.at };
+		case "set_auth":
+			return { ...state, auth: action.auth, authKnown: true };
+		case "set_pending":
+			return { ...state, pending: action.pending };
+		case "set_process":
+			return { ...state, process: action.process };
+		case "set_config_stale":
+			return { ...state, configStale: action.stale };
+		case "set_loading_older":
+			return { ...state, loadingOlder: true };
+		case "set_stop_feedback":
+			return { ...state, stopFeedback: action.text };
+		case "set_preflight":
+			return { ...state, preflight: action.report };
+		case "toggle_preflight":
+			return { ...state, preflightOpen: !state.preflightOpen };
+		case "dismiss_preflight":
+			return { ...state, preflightDismissed: true };
+		case "send_failed":
+			return failSend(state, action.text, action.reason);
+		case "queue_add":
+			return { ...state, localQueue: [...state.localQueue, action.item] };
+		case "queue_remove":
+			return { ...state, localQueue: state.localQueue.filter((item) => item.id !== action.id) };
+		case "queue_update":
+			return {
+				...state,
+				localQueue: state.localQueue.map((item) => (item.id === action.id ? { ...item, text: action.text } : item)),
+			};
+		case "queue_clear":
+			return { ...state, localQueue: [] };
+		case "prepend_older": {
+			// Ids from the older page would collide with the painted ones, so they are rebased.
+			// Indices are not: each turn carries the number its own page gave it, which counts
+			// from the start of the conversation.
+			const older = turnsFromMessages(action.messages, action.compactions, action.turnOffset).map(
+				(turn, index) => ({ ...turn, id: `turn_${action.oldestOffset}_${index + 1}` }),
+			);
+			return {
+				...state,
+				turns: [...older, ...state.turns],
+				hasMore: action.hasMore,
+				oldestOffset: action.oldestOffset,
+				loadingOlder: false,
+			};
+		}
+		case "apply_event":
+			return applyEvent(state, action.event);
+		case "apply_events":
+			return applyEvents(state, action.events);
+	}
+}

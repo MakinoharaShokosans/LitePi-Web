@@ -1,0 +1,238 @@
+/**
+ * pi's event stream as reducer transitions: one delta at a time, one event at a time, and one
+ * frame's worth in arrival order.
+ *
+ * The three rules that hold the transcript together live here: a later frame closes what it
+ * supersedes, a tool card opens before its result arrives, and nothing invents a run state
+ * pi did not report.
+ */
+
+import type { AssistantEvent, ExtensionRequest, PiEvent, TimelineEntry } from "../api/types.ts";
+import type { ConsoleState } from "./types.ts";
+import {
+	appendError,
+	appendMarkdown,
+	appendNotice,
+	appendThinking,
+	closeAllTurns,
+	finalizeStreaming,
+	lastToolId,
+	newTurn,
+	nextTurnIndex,
+	setCompactionNotice,
+	upsertTool,
+	withActiveTurn,
+	withCompactionTarget,
+	withSessionFlag,
+} from "./turns.ts";
+import { textFromContent, toolEntry, toolOutputText } from "./wire.ts";
+
+/** One streaming frame from the model: its text, its thinking, or the tool call it is building. */
+function applyDelta(state: ConsoleState, delta: AssistantEvent): ConsoleState {
+	switch (delta.type) {
+		case "thinking_delta":
+			return withActiveTurn(state, (turn) => appendThinking(turn, delta.delta));
+		case "thinking_end":
+			return withActiveTurn(state, (turn) => finalizeStreaming(turn));
+		case "text_delta":
+			return withActiveTurn(state, (turn) => appendMarkdown(turn, delta.delta));
+		case "toolcall_start":
+			return withActiveTurn(state, (turn) =>
+				upsertTool(turn, delta.id, (tool) => ({ ...tool, name: delta.toolName, summary: delta.toolName })),
+			);
+		case "toolcall_delta":
+			return withActiveTurn(state, (turn) =>
+				upsertTool(turn, lastToolId(turn) ?? "unknown", (tool) => ({
+					...tool,
+					argumentBytes: (tool.argumentBytes ?? 0) + delta.delta.length,
+				})),
+			);
+		case "error":
+			return withActiveTurn(state, (turn) => appendError(turn, "模型调用失败，没有更多信息"));
+		default:
+			return state;
+	}
+}
+
+export function applyEvent(state: ConsoleState, event: PiEvent): ConsoleState {
+	switch (event.type) {
+		case "agent_start":
+			return {
+				...withSessionFlag(state, "running"),
+				// pi owns the run state: the send stops being pending here, not when the button was pressed.
+				pending: false,
+				running: true,
+			};
+
+		case "message_start": {
+			const message = event.message;
+			if (message.role === "user") {
+				if (state.pendingEchoTurnId !== null) {
+					return { ...state, pendingEchoTurnId: null, running: true };
+				}
+				const text = textFromContent(message.content);
+				const turn = newTurn(nextTurnIndex(state), text);
+				return { ...state, turns: [...state.turns, turn], activeTurnId: turn.id, running: true };
+			}
+			if (message.role === "assistant") {
+				if (state.activeTurnId === null) {
+					const turn = newTurn(nextTurnIndex(state), "");
+					return { ...state, turns: [...state.turns, turn], activeTurnId: turn.id };
+				}
+				return withActiveTurn(state, (turn) => finalizeStreaming(turn));
+			}
+			return state;
+		}
+
+		case "message_update":
+			// The stream is wire input: a pi binary older than this console sends a
+			// message_update without the delta, and a missing field must not blank the page.
+			return event.assistantMessageEvent === undefined
+				? state
+				: applyDelta(state, event.assistantMessageEvent);
+
+		case "message_end": {
+			const message = event.message;
+			if (message.role !== "assistant") return state;
+			return withActiveTurn(state, (turn) => {
+				const closed = finalizeStreaming(turn);
+				const withModel = message.model ? { ...closed, model: message.model } : closed;
+				if (message.stopReason === "error" && message.errorMessage) {
+					return { ...appendError(withModel, message.errorMessage), status: "error" };
+				}
+				return withModel;
+			});
+		}
+
+		case "tool_execution_start":
+			return withActiveTurn(state, (turn) =>
+				upsertTool(turn, event.toolCallId, () => toolEntry(event.toolCallId, event.toolName, event.args, "running")),
+			);
+
+		case "tool_execution_update":
+			return withActiveTurn(state, (turn) =>
+				upsertTool(turn, event.toolCallId, (tool) => ({
+					...tool,
+					status: "running",
+					output: toolOutputText(event.partialResult) || tool.output,
+				})),
+			);
+
+		case "tool_execution_end":
+			return withActiveTurn(state, (turn) =>
+				upsertTool(turn, event.toolCallId, (tool) => ({
+					...tool,
+					status: event.isError ? "error" : "ok",
+					output: toolOutputText(event.result) || tool.output,
+					...(event.durationMs !== undefined ? { durationMs: event.durationMs } : {}),
+				})),
+			);
+
+		case "turn_end":
+			return withActiveTurn(state, (turn) => finalizeStreaming(turn));
+
+		case "agent_end": {
+			if (!event.willRetry) return state;
+			return withActiveTurn(state, (turn) => appendNotice(turn, "warn", "请求失败，正在自动重试..."));
+		}
+
+		case "agent_settled": {
+			const failed = state.turns.some((turn) => turn.status === "error");
+			return {
+				...withSessionFlag(state, failed ? "error" : "done"),
+				running: false,
+				pending: false,
+				pendingEchoTurnId: null,
+				turns: closeAllTurns(state.turns, event.aborted),
+				...(event.aborted ? { queued: { steering: [], followUp: [] } } : {}),
+			};
+		}
+
+		case "compaction_start":
+			return {
+				...withCompactionTarget(state, (turn) => setCompactionNotice(turn, "上下文压缩中…")),
+				session: state.session ? { ...state.session, isCompacting: true } : state.session,
+			};
+
+		case "compaction_end": {
+			const next = {
+				...state,
+				session: state.session ? { ...state.session, isCompacting: false } : state.session,
+			};
+			if (event.aborted) {
+				return withCompactionTarget(next, (turn) => setCompactionNotice(turn, "压缩已中止"));
+			}
+			if (event.errorMessage) {
+				return withCompactionTarget(next, (turn) => appendError(turn, `压缩失败：${event.errorMessage}`));
+			}
+			const entry: TimelineEntry = {
+				id: `compaction_${Date.now()}`,
+				kind: "compaction",
+				reason: event.reason,
+				...(event.result?.tokensBefore !== undefined ? { tokensBefore: event.result.tokensBefore } : {}),
+				...((event.result?.estimatedTokensAfter ?? event.result?.tokensAfter) !== undefined
+					? { tokensAfter: event.result?.estimatedTokensAfter ?? event.result?.tokensAfter }
+					: {}),
+				...(event.result?.summary !== undefined ? { summary: event.result.summary } : {}),
+			};
+			return withCompactionTarget(next, (turn) => {
+				const cleared = setCompactionNotice(finalizeStreaming(turn), null);
+				return { ...cleared, entries: [...cleared.entries, entry] };
+			});
+		}
+
+		case "auto_retry_start":
+			return withActiveTurn(state, (turn) =>
+				appendNotice(turn, "warn", `第 ${event.attempt}/${event.maxAttempts} 次重试 · ${event.errorMessage}`),
+			);
+
+		case "auto_retry_end":
+			return withActiveTurn(state, (turn) =>
+				event.success
+					? appendNotice(turn, "info", "重试成功")
+					: appendError(turn, event.finalError ?? "重试失败"),
+			);
+
+		case "queue_update":
+			return {
+				...state,
+				// A prompt pi reports in its queue has arrived, even when it starts no turn of its own.
+				pending: false,
+				queued: { steering: [...event.steering], followUp: [...event.followUp] },
+			};
+
+		case "session_info_changed":
+			return {
+				...state,
+				session: state.session ? { ...state.session, sessionName: event.name } : state.session,
+			};
+
+		case "thinking_level_changed":
+			return {
+				...state,
+				session: state.session ? { ...state.session, thinkingLevel: event.level } : state.session,
+			};
+
+		case "extension_ui_request": {
+			if (
+				event.method !== "select" &&
+				event.method !== "confirm" &&
+				event.method !== "input" &&
+				event.method !== "editor" &&
+				event.method !== "notify"
+			) {
+				return state;
+			}
+			const request = event as ExtensionRequest;
+			return { ...state, extensions: [...state.extensions, request] };
+		}
+
+		default:
+			return state;
+	}
+}
+
+/** One frame worth of events, folded in order; the transport queues them. */
+export function applyEvents(state: ConsoleState, events: PiEvent[]): ConsoleState {
+	return events.reduce(applyEvent, state);
+}
