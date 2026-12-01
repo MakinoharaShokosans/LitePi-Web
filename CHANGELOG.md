@@ -13,6 +13,21 @@ All notable changes are listed here. The format follows
   prompt opened as `#2` in a session whose page starts at `#26`. The marker now carries the
   page's offset and the following turn keeps counting up. Reported by the subagent that
   audited turn numbering; it could not fix it because the file was outside its scope.
+- **The paging button could weld itself on 载入中….** `loadingOlder` was cleared only by a page
+  that arrived; a failed fetch left the control disabled until the conversation was reopened,
+  and said nothing about why. It is cleared in a `finally` now, and the failure lands in the
+  strip with the bridge's reason.
+- **A page that landed after a switch was pasted into the next conversation.** The load carried
+  no idea of which session it belonged to, so clicking another session while a 34 MB page was
+  parsing put the old turns in front of the new ones. The page now carries the session it was
+  asked for and is dropped if the reader has moved on.
+- **A duplicate page would have been prepended twice.** Two requests for one offset (a second
+  click before the re-render, a retry) could both arrive; a page now has to start strictly
+  earlier than the painted one to be accepted.
+- **`没有更早的回合了` could never appear.** Its condition was `hasMore === false &&
+  oldestOffset > 0`, and `hasMore === false` only holds when `oldestOffset === 0` — so the line
+  was dead while the button simply vanished at the top. State now remembers that the reader
+  went back, and the line shows then; a conversation that fits on one page still gets nothing.
 - **`/api/messages` without a `before` answered with an empty page.** The contract says an
   omitted `before` is the newest page; the code passed `0`, which asks for the page ending at
   the first message — a page with nothing in it. The client always sends `before`, so nobody

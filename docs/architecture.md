@@ -264,7 +264,13 @@ write-only, and an empty box means "keep what is stored".
     200–450 MB, so the pool stops the least recently used *idle* one past six. A busy process
     is left alone even when that means exceeding the limit: a stopped process costs a restart,
     a killed turn costs work.
-14. **A finished turn is read for what it delivered.** Question, one line of work, answer: the
+14. **A page is for one conversation, and it must reach further back.** A load in flight
+    carries the session it was asked for: if the reader switched, the answer is dropped rather
+    than pasted in front of another conversation's turns. A page that starts no earlier than
+    the one already painted adds nothing, so it is ignored. And a failed load releases the
+    button — the flag that says 载入中… is the button's whole state, so it is cleared in a
+    `finally`, not on the success path.
+15. **A finished turn is read for what it delivered.** Question, one line of work, answer: the
     newest turn keeps its work in the open because it is the one being watched, and every older
     one folds its road. A turn with no answer yet is not a delivered turn, so it keeps its last
     two rows instead of folding to nothing.
@@ -278,6 +284,7 @@ test go". Which file holds which invariant:
 
 | test | holds |
 | --- | --- |
+| `test/paint-actions.test.ts` | what a click that leaves a conversation does with it, and what a load in flight does when the reader has already left |
 | `test/messages-page.test.ts` | the route in front of the paging arithmetic: what an omitted `before` means, what is clamped, what is a 400 |
 | `test/auth.test.ts` | the password gate: constant-time compare, the cookie and its rotation, the wildcard refusal, and the five-failure throttle |
 | `test/static.test.ts` | where a static request lands, including the malformed escape that used to reach the handler's catch |
