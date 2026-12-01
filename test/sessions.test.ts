@@ -78,6 +78,20 @@ describe("listProjects", () => {
 		});
 	});
 
+	it("cuts the preview at 160 characters and flattens the whitespace", async () => {
+		// The sidebar has one line for the question, and a pasted log is one line with newlines
+		// in it. The cut is a literal because the row's width is what it is cut for.
+		const long = `line one\n\nline two   ${"x".repeat(200)}`;
+		await writeSession("proj", "long.jsonl", header("long", PROJECT) + message("m1", "user", long));
+
+		const [project] = await listProjects(agentDir);
+		const preview = project?.sessions[0]?.preview ?? "";
+		expect(preview).toHaveLength(161);
+		expect(preview.endsWith("…")).toBe(true);
+		expect(preview).not.toContain("\n");
+		expect(preview.startsWith("line one line two xxx")).toBe(true);
+	});
+
 	it("skips a jsonl file that does not start with a session header", async () => {
 		await writeSession("proj", "foreign.jsonl", message("m1", "user", "hi"));
 		expect(await listProjects(agentDir)).toEqual([]);
