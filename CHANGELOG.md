@@ -13,6 +13,21 @@ All notable changes are listed here. The format follows
   prompt opened as `#2` in a session whose page starts at `#26`. The marker now carries the
   page's offset and the following turn keeps counting up. Reported by the subagent that
   audited turn numbering; it could not fix it because the file was outside its scope.
+- **Paging a long conversation no longer re-reads the file it pages.** Every `/api/messages`
+  call parsed the whole session file: 34 MB measured at 146 ms per page, plus a full copy of
+  its 5 136 messages, which a 14-page conversation repeated 14 times. Both readers now share
+  one memo keyed on the file's `mtime` and `size` — the stamp changes whenever pi appends, so
+  a cached parse cannot be stale. First page 159 ms, every page after it 0–1 ms. The sidebar's
+  summary keeps the same memo, now bounded at 512 files instead of growing forever.
+- **A pool keeps six processes.** Each live session is a full pi, measured at 195–456 MB, and
+  only an hour of idleness reclaimed one, so a dozen sessions opened in an hour stayed resident.
+  Past six, the least recently used idle process is stopped; a busy one never is, even when that
+  means exceeding the limit. Reopening is free: the file is the archive.
+- **A request to a bridge that stopped answering no longer never settles.** The JSON wrapper
+  had no deadline — the server stops waiting on pi after 120 s, so 130 s is the honest ceiling —
+  and a hung call left its panel spinning with nothing to report.
+- **A malformed escape in a static path is a 404, not a 500.** `/%zz` threw inside
+  `decodeURIComponent`; the request handler answered 500 for a URL that names no file.
 - **`pnpm test` timed out on one runner and passed on the other.** Six waits assert on a spawned
   pi process with a 15-second budget of their own, but vitest's default timeout is 5 seconds per
   test — so on the 2-vCPU runner the inner wait was killed by the harness before it could use

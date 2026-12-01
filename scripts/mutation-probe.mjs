@@ -106,6 +106,20 @@ const PROBES = [
 		tests: ["test/turn-numbering.test.ts"],
 	},
 	{
+		name: "the read memo serves a file it has not noticed changing",
+		file: "server/sessions/read-cache.ts",
+		find: "if (hit !== undefined && hit.stamp === stamp) {",
+		replace: "if (hit !== undefined) {",
+		tests: ["test/read-cache.test.ts"],
+	},
+	{
+		name: "the pool stops a process that is mid-turn",
+		file: "server/session-pool.ts",
+		find: "entry.sessionFile !== keep && !entry.busy",
+		replace: "entry.sessionFile !== keep",
+		tests: ["test/session-pool.test.ts"],
+	},
+	{
 		name: "a past turn folds its answer away with the work",
 		file: "web/src/features/stream/rows.ts",
 		find: "const cut = answer > 0 ? answer : Math.max(rows.length - 2, 0);",

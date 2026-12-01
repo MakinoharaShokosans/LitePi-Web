@@ -6,11 +6,12 @@
  */
 
 import { createReadStream } from "node:fs";
-import { access, readdir, stat } from "node:fs/promises";
+import { access, readdir } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { createInterface } from "node:readline";
 import type { ProjectSessions, SessionSummary } from "../../shared/types.ts";
 import type { SessionEntryLine, SessionHeader } from "./format.ts";
+import { createFileMemo, SUMMARY_MEMO_CAPACITY } from "./read-cache.ts";
 
 const PREVIEW_LIMIT = 160;
 
@@ -26,19 +27,14 @@ interface SessionScan {
 	updatedAt: string;
 }
 
-interface CachedScan {
-	size: number;
-	mtimeMs: number;
-	scan: SessionScan;
-}
-
 /**
  * Scans keyed by file, reused while the file's size and mtime are unchanged.
  *
  * Without this, every bootstrap and every finished turn re-reads every session file
- * on disk, which turns a long session list into tens of megabytes per event.
+ * on disk, which turns a long session list into tens of megabytes per event. The memo
+ * bounds how many it holds: a machine with hundreds of sessions should not keep them all.
  */
-const scans = new Map<string, CachedScan>();
+const scans = createFileMemo<SessionScan>(SUMMARY_MEMO_CAPACITY);
 
 function textFromContent(content: unknown): string {
 	if (typeof content === "string") return content;
@@ -59,24 +55,12 @@ function previewOf(text: string): string {
 /**
  * Reads one session file, keeping only the fields the sidebar needs.
  *
- * A file that has not changed since the last listing is not read again: the cache is
- * keyed on size and mtime, which is what an append-only session file changes.
+ * A file that has not changed since the last listing is not read again: the memo is keyed
+ * on the size and mtime that an append-only session file changes.
  */
 async function scanSession(path: string): Promise<SessionScan | null> {
-	const info = await stat(path).catch(() => null);
-	if (info === null) {
-		scans.delete(path);
-		return null;
-	}
-
-	const cached = scans.get(path);
-	if (cached !== undefined && cached.size === info.size && cached.mtimeMs === info.mtimeMs) {
-		return cached.scan.session ? cached.scan : null;
-	}
-
-	const scan = await parseSession(path, info.mtime.toISOString());
-	scans.set(path, { size: info.size, mtimeMs: info.mtimeMs, scan });
-	return scan.session ? scan : null;
+	const scan = await scans.read(path, (file, info) => parseSession(file, info.mtime.toISOString())).catch(() => null);
+	return scan !== null && scan.session ? scan : null;
 }
 
 /** Reads a session file from the first line; a file that does not start with a header is not one. */
@@ -144,10 +128,6 @@ export async function listProjects(agentDir: string): Promise<ProjectSessions[]>
 	const root = join(agentDir, "sessions");
 	const dirents = await readdir(root, { withFileTypes: true }).catch(() => []);
 	const projects: ProjectSessions[] = [];
-	// Every file this pass looked at; scans for files that are gone are dropped afterwards
-	// so a deleted session does not stay in memory for the bridge's lifetime.
-	const seen = new Set<string>();
-
 	for (const dirent of dirents) {
 		if (!dirent.isDirectory()) continue;
 		const dir = join(root, dirent.name);
@@ -155,7 +135,6 @@ export async function listProjects(agentDir: string): Promise<ProjectSessions[]>
 		const summaries: SessionSummary[] = [];
 		for (const file of files) {
 			const path = join(dir, file);
-			seen.add(path);
 			const scan = await scanSession(path);
 			if (scan === null || scan.cwd.length === 0) continue;
 			summaries.push({
@@ -177,10 +156,6 @@ export async function listProjects(agentDir: string): Promise<ProjectSessions[]>
 			() => false,
 		);
 		projects.push({ cwd, name: projectName(cwd), exists, sessions: summaries });
-	}
-
-	for (const cachedPath of [...scans.keys()]) {
-		if (!seen.has(cachedPath)) scans.delete(cachedPath);
 	}
 
 	projects.sort((left, right) =>

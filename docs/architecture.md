@@ -255,7 +255,16 @@ write-only, and an empty box means "keep what is stored".
 11. **One fold per scale, and it is the turn.** There is no card that hides the turns behind
     the newest three: each past turn already draws as three rows, so hiding it hides three
     rows and costs a click. The whole-turn fold went when this one arrived.
-12. **A finished turn is read for what it delivered.** Question, one line of work, answer: the
+12. **A session file is read once per stamp.** Its `mtime` and `size` are the whole key: pi
+    appends while a turn runs, so the stamp changes on every write and a cached parse cannot
+    be stale. Paging a 34 MB conversation used to cost a full parse and a full copy of its
+    messages per page; it now costs one parse and 0 ms per page after it. Three transcripts
+    are held, because each is the size of the file behind it.
+13. **Six processes, and a turn is never a candidate.** Every live session is a full pi at
+    200–450 MB, so the pool stops the least recently used *idle* one past six. A busy process
+    is left alone even when that means exceeding the limit: a stopped process costs a restart,
+    a killed turn costs work.
+14. **A finished turn is read for what it delivered.** Question, one line of work, answer: the
     newest turn keeps its work in the open because it is the one being watched, and every older
     one folds its road. A turn with no answer yet is not a delivered turn, so it keeps its last
     two rows instead of folding to nothing.
@@ -269,6 +278,7 @@ test go". Which file holds which invariant:
 
 | test | holds |
 | --- | --- |
+| `test/read-cache.test.ts` | the memo both readers of a session file go through: the stamp that makes reuse safe while pi is writing, the failed read that is not remembered, and which entry leaves first |
 | `test/reducer.test.ts` | the transitions a user cannot redo: a streaming turn, a tool card that opens and closes, a run that ends the way it ended, per-session flags |
 | `test/wire.test.ts` | rebuilding a transcript from stored messages — the path every bootstrap and every session switch takes |
 | `test/sessions.test.ts` | discovery and paging off disk: the summary cache, page boundaries, and the fence that keeps a rename, fork or delete inside the session tree |

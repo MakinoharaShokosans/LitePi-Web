@@ -9,6 +9,7 @@ import { createInterface } from "node:readline";
 import type { CompactionRecord, PiMessage, ThinkingLevel } from "../../shared/types.ts";
 import { sessionFileIn } from "./files.ts";
 import { messageOf, type SessionHeader, type TranscriptEntryLine } from "./format.ts";
+import { createFileMemo, TRANSCRIPT_MEMO_CAPACITY } from "./read-cache.ts";
 
 /** A compaction seam plus where it sits: the number of message entries before it. */
 export interface TranscriptCompaction extends CompactionRecord {
@@ -147,6 +148,15 @@ async function parseTranscript(path: string): Promise<SessionTranscript | null> 
 }
 
 /**
+ * Transcripts keyed by file and its stamp.
+ *
+ * Paging was the cost this fixes: every page re-parsed the whole file, so a 34 MB
+ * conversation paid 146 ms and a full copy of its messages per click, and opening a session
+ * paid it again in the bootstrap.
+ */
+const transcripts = createFileMemo<SessionTranscript | null>(TRANSCRIPT_MEMO_CAPACITY);
+
+/**
  * The transcript of one session file, or null when there is nothing this bridge may read:
  * a path outside `<agentDir>/sessions`, a missing file (a session before its first
  * message), or a file that does not start with a session header.
@@ -154,5 +164,5 @@ async function parseTranscript(path: string): Promise<SessionTranscript | null> 
 export async function readTranscript(agentDir: string, path: string): Promise<SessionTranscript | null> {
 	const file = await sessionFileIn(agentDir, path).catch(() => null);
 	if (file === null) return null;
-	return parseTranscript(file);
+	return transcripts.read(file, (target) => parseTranscript(target));
 }

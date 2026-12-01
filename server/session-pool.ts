@@ -23,6 +23,15 @@ import { readState, writeState, type BridgeState } from "./store.ts";
 
 const DEFAULT_IDLE_TTL_MS = 60 * 60 * 1000;
 const SWEEP_INTERVAL_MS = 5 * 60 * 1000;
+/**
+ * How many pi processes may be alive at once.
+ *
+ * Each one is a full pi with its extensions, measured at 195–456 MB on this machine, and the
+ * idle budget alone would let a person open a dozen sessions in an hour and keep them all.
+ * Six is more than a working set and far less than a memory leak. A busy process is never a
+ * candidate: stopping one would kill a turn, and a turn is the one thing no fold may drop.
+ */
+export const DEFAULT_MAX_LIVE = 6;
 
 export interface SessionPoolOptions {
 	piBin: string;
@@ -33,6 +42,8 @@ export interface SessionPoolOptions {
 	agentDir: string;
 	/** Idle milliseconds before a session's process is stopped; 0 never reclaims. */
 	idleTimeoutMs?: number;
+	/** Live processes allowed at once; the idle ones beyond it are stopped, oldest first. */
+	maxLive?: number;
 }
 
 /** One running pi process and the session it has loaded. */
@@ -364,9 +375,30 @@ export class SessionPool {
 		});
 
 		this.entries.set(sessionFile, entry);
+		void this.evictBeyondLimit(sessionFile);
 		// Other tabs must see the new process; the caller already gets it in its payload.
 		void this.refreshUsage(entry).finally(() => this.notify({ type: "workspaces_changed" }));
 		return entry;
+	}
+
+	/**
+	 * Stops the least recently used idle processes until the count fits.
+	 *
+	 * `keep` is the one just started, and a process in use is never a candidate: the point is
+	 * to bound idle memory, not to interrupt work. If everything alive is busy, the limit is
+	 * exceeded rather than obeyed — a stopped process costs a restart, a killed turn costs work.
+	 */
+	private async evictBeyondLimit(keep: string): Promise<void> {
+		const limit = this.options.maxLive ?? DEFAULT_MAX_LIVE;
+		while (this.entries.size > limit) {
+			const candidates = [...this.entries.values()]
+				.filter((entry) => entry.sessionFile !== keep && !entry.busy)
+				.sort((left, right) => left.lastUsed - right.lastUsed);
+			const victim = candidates[0];
+			if (victim === undefined) return;
+			process.stderr.write(`[bridge] stopping idle ${basename(victim.cwd)} to stay under ${limit} processes\n`);
+			await this.close(victim.sessionFile).catch(() => undefined);
+		}
 	}
 
 	/** Reads one process's spend; a failure leaves the previous numbers in place. */

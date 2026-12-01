@@ -276,7 +276,14 @@ function streamEvents(request: IncomingMessage, response: ServerResponse): void 
 }
 
 async function serveStatic(pathname: string, response: ServerResponse): Promise<boolean> {
-	const relative = normalize(decodeURIComponent(pathname).replace(/^([/\\])+/, ""));
+	/** A path a browser could not have meant is not a file: `%zz` is not a name, it is a typo. */
+	let decoded: string;
+	try {
+		decoded = decodeURIComponent(pathname);
+	} catch {
+		return false;
+	}
+	const relative = normalize(decoded.replace(/^([/\\])+/, ""));
 	if (relative.startsWith("..")) return false;
 	const target = join(config.webRoot, relative);
 	if (!target.startsWith(config.webRoot)) return false;

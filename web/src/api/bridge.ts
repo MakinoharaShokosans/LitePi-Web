@@ -9,9 +9,27 @@
 import { UnauthorizedError } from "./errors.ts";
 import type { BridgeEvent, PiEvent } from "./types.ts";
 
+/**
+ * How long one JSON request may take.
+ *
+ * The bridge stops waiting on pi after 120 seconds, so nothing it answers can honestly take
+ * longer; 130 is that budget with room for the answer to travel. Without it a request to a
+ * bridge that stopped answering never settled at all, and the panel that sent it stayed in
+ * its spinner with nothing to report.
+ */
+const REQUEST_TIMEOUT_MS = 130_000;
+
 /** A helper for the bridge's JSON responses. */
 export async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
-	const response = await fetch(path, init);
+	let response: Response;
+	try {
+		response = await fetch(path, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+	} catch (error) {
+		if (error instanceof DOMException && error.name === "TimeoutError") {
+			throw new Error(`the bridge did not answer ${path} within ${REQUEST_TIMEOUT_MS / 1000}s`);
+		}
+		throw error;
+	}
 	if (response.status === 401) throw new UnauthorizedError();
 	if (!response.ok) {
 		let message = `HTTP ${response.status} on ${path}`;

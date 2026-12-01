@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../server/routes.ts";
-import { SessionPool } from "../server/session-pool.ts";
+import { DEFAULT_MAX_LIVE, SessionPool } from "../server/session-pool.ts";
 import { readState, writeState } from "../server/store.ts";
 import { awaitingNextTurn } from "../web/src/features/stream/turnFacts.ts";
 import { consoleReducer, initialState } from "../web/src/state/console-store.tsx";
@@ -128,6 +128,58 @@ describe("opening sessions", () => {
 		expect(b.sessionFile).not.toBe(a.sessionFile);
 		// A's turn was not aborted: only B's process exists besides A, nothing aborted A.
 		expect(commands(bench!.log)).not.toContain("abort");
+	});
+});
+
+describe("the live process limit", () => {
+	it("is six processes, the number a working set needs and memory tolerates", () => {
+		expect(DEFAULT_MAX_LIVE).toBe(6);
+	});
+
+	/** A pool of its own, so the cap can be two without disturbing the bench's pool. */
+	function capped(maxLive: number): SessionPool {
+		return new SessionPool({
+			piBin: process.execPath,
+			piArgs: [FAKE_PI],
+			stateFile: join(bench!.root, `state-capped-${maxLive}.json`),
+			agentDir: bench!.agentDir,
+			maxLive,
+		});
+	}
+
+	it("stops the least recently used idle process instead of growing without bound", async () => {
+		const pool = capped(2);
+		const first = await pool.fresh(bench!.project);
+		const second = await pool.fresh(bench!.project);
+		const third = await pool.fresh(bench!.project);
+
+		await vi.waitFor(() => expect(pool.get(first.sessionFile)).toBeUndefined(), { timeout: 15_000 });
+		expect(pool.get(second.sessionFile)).toBe(second);
+		expect(pool.get(third.sessionFile)).toBe(third);
+
+		// Nothing is lost: the file is the archive, so the evicted session opens again.
+		const again = await pool.open(bench!.project, first.sessionFile);
+		expect(again.sessionFile).toBe(first.sessionFile);
+		await pool.closeAll();
+	});
+
+	it("never stops a process that is mid-turn, even when the limit is reached", async () => {
+		process.env.FAKE_PI_TICK_MS = "600";
+		const pool = capped(1);
+		try {
+			const first = await pool.fresh(bench!.project);
+			await first.pi.send({ type: "prompt", message: "hold the turn open" });
+			// `busy` is pi's word, arriving as an event, so the test waits for it rather than assuming it.
+			await vi.waitFor(() => expect(pool.list()[0]?.busy).toBe(true), { timeout: 15_000 });
+
+			const second = await pool.fresh(bench!.project);
+			// Over the limit, but the only candidate is the one running: it is left running.
+			expect(pool.get(first.sessionFile)).toBe(first);
+			expect(pool.get(second.sessionFile)).toBe(second);
+		} finally {
+			delete process.env.FAKE_PI_TICK_MS;
+			await pool.closeAll();
+		}
 	});
 });
 
