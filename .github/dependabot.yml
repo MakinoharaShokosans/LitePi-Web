@@ -1,0 +1,39 @@
+# Dependency and action updates, so "the tag will drift" stops being
+# a maintenance chore.
+#
+# The workflows reference actions by tag (`actions/checkout@v5`) rather
+# than by commit SHA: readable, and updatable by this bot. A pinned SHA is
+# the stronger position, but it is only worth the unreadability when a
+# *third-party* action is involved — the ones here are GitHub's own. If
+# one ever appears, pin it then.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    # A release that was published hours ago is the one nobody has looked
+    # at yet; a week's delay costs little and lets a bad one surface.
+    cooldown:
+      default-days: 7
+    groups:
+      # React, Vite, Vitest and the type packages move together or not at
+      # all; five pull requests would be five reviews of one decision.
+      toolchain:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    ignore:
+      # Majors are a migration, not an update: they arrive as their own
+      # pull request to read.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      actions:
+        patterns: ["*"]
