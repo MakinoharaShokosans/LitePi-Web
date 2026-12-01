@@ -25,44 +25,6 @@
   pointer-events: none;
 }
 
-/* The conversation fold, as one node: the turns it holds are countable, not deleted.
-   Drawn as a stack rather than a dot, because it stands for many turns at once. */
-.foldedNode {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 0;
-  border: none;
-  background: transparent;
-  color: var(--ink-muted);
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  pointer-events: auto;
-  cursor: pointer;
-}
-
-.foldedNode:hover,
-.foldedNode:focus-visible {
-  color: var(--ink-primary);
-}
-
-.foldedStack {
-  width: 12px;
-  height: 5px;
-  border-top: 1px solid currentColor;
-  border-bottom: 1px solid currentColor;
-  background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat;
-}
-
-.foldedRange {
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-}
-
-.foldedNode[data-open="true"] .foldedStack {
-  opacity: 0.45;
-}
-
 .nodeItem {
   position: relative;
   display: flex;

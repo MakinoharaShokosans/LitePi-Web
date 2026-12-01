@@ -252,7 +252,10 @@ write-only, and an empty box means "keep what is stored".
     that continues the turn the older page ended is *joined* to it rather than drawn again — the
     two halves share a number by construction, and the head keeps its id because a live run may
     still be writing into it.
-11. **A finished turn is read for what it delivered.** Question, one line of work, answer: the
+11. **One fold per scale, and it is the turn.** There is no card that hides the turns behind
+    the newest three: each past turn already draws as three rows, so hiding it hides three
+    rows and costs a click. The whole-turn fold went when this one arrived.
+12. **A finished turn is read for what it delivered.** Question, one line of work, answer: the
     newest turn keeps its work in the open because it is the one being watched, and every older
     one folds its road. A turn with no answer yet is not a delivered turn, so it keeps its last
     two rows instead of folding to nothing.
@@ -272,7 +275,7 @@ test go". Which file holds which invariant:
 | `test/compaction-seams.test.ts` | where a seam is drawn and how many lines it takes (ADR 0001, ADR 0002) |
 | `test/step-cluster.test.ts` | the middle of a long run folding, and what may never fold (ADR 0003) |
 | `test/turn-rail.test.ts` | which turns get a node, and that a fold marker gets none |
-| `test/turn-fold.test.ts` | the conversation fold: the newest three turns stay whole, `keep + 1` never folds, an open fold keeps its way back, and when the list must say a turn is starting |
+| `test/turn-facts.test.ts` | what number the next turn wears, and when the list must say a turn is starting |
 | `test/tokens-contrast.test.ts` | AA for every text tier, 3:1 for the focus ring, and `--ink-faint` staying below AA |
 | `test/request-status.test.ts` | 4xx for what the bridge cannot use, 502 for what pi failed at; which validation happens before the pool is touched |
 | `test/shared-types-barrel.test.ts` | the barrel carries every contract type as its own module's declaration, and the six domain modules stay free of values |

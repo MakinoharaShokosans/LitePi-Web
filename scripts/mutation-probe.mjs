@@ -113,13 +113,6 @@ const PROBES = [
 		tests: ["test/turn-delivery.test.ts"],
 	},
 	{
-		name: "the turn fold keeps four turns instead of three",
-		file: "web/src/features/stream/turnFacts.ts",
-		find: "export const TURN_KEEP = 3;",
-		replace: "export const TURN_KEEP = 4;",
-		tests: ["test/turn-fold.test.ts"],
-	},
-	{
 		name: "the step cluster keeps four steps instead of five",
 		file: "web/src/features/stream/rows.ts",
 		find: "export const CLUSTER_KEEP = 5;",
@@ -145,7 +138,7 @@ const PROBES = [
 		file: "web/src/features/stream/turnFacts.ts",
 		find: "return input.pending || (input.running && input.activeTurnId === null);",
 		replace: "return input.pending;",
-		tests: ["test/turn-fold.test.ts", "test/reducer.test.ts"],
+		tests: ["test/turn-facts.test.ts", "test/reducer.test.ts"],
 	},
 	{
 		name: "a repaint leaves the live turn closed",

@@ -56,12 +56,21 @@
   }
 }
 
-/* Centred over the column: the pane's edges are margin, not reading area. */
+/*
+ * The way back to the tail sits under the column, not over it.
+ *
+ * It used to float over the last line, which meant the offer to leave the place you were
+ * reading was drawn on top of the place you were reading. It now takes a strip below the
+ * viewport: the column loses 40px while it shows, and nothing is ever covered.
+ */
+.jumpBar {
+  display: flex;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 6px 0 10px;
+}
+
 .jumpBottomBtn {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: 12px;
   padding: 5px 11px;
   border: 1px solid var(--line-hairline);
   border-radius: 99px;
@@ -70,7 +79,6 @@
   font-family: var(--font-mono);
   font-size: var(--fs-label);
   box-shadow: var(--shadow-hard-sm);
-  z-index: var(--z-sticky);
   transition: background-color var(--duration-fast) var(--ease-mechanical);
 }
 
@@ -177,23 +185,6 @@
 
 .loadOlder:disabled {
   opacity: 0.5;
-}
-
-/* Two bordered "there is more above" controls on one screen is one too many: with the
-   fold card present this becomes a quiet line under it. */
-.loadOlderQuiet {
-  align-self: flex-start;
-  height: auto;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--ink-muted);
-}
-
-.loadOlderQuiet:hover:not(:disabled) {
-  color: var(--ink-primary);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 .loadOlderDone {

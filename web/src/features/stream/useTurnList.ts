@@ -40,7 +40,6 @@ export function useTurnList(
 	turns: Turn[],
 	running: boolean,
 	sessionFile: string | null,
-	hold = false,
 	waiting = false,
 ): TurnListState {
 	const scrollVpRef = useRef<HTMLDivElement | null>(null);
@@ -129,18 +128,12 @@ export function useTurnList(
 
 	useLayoutEffect(() => {
 		const element = scrollVpRef.current;
-		// While the fold is open the list must not chase the tail: the turns just unfolded
-		// appear above the reader, not under a view that jumped to the newest row.
-		if (hold) {
-			pinnedToBottomRef.current = false;
-			return;
-		}
 		if (element && pinnedToBottomRef.current) {
 			element.scrollTop = element.scrollHeight;
 			const latest = turns.at(-1);
 			if (latest) setActiveTurnId(latest.id);
 		}
-	}, [tailSignature, turns, hold, waiting]);
+	}, [tailSignature, turns, waiting]);
 
 	const windowed = useMemo(() => nodeWindow(turns, activeTurnId), [activeTurnId, turns]);
 

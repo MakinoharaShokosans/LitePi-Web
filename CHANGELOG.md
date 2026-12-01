@@ -13,6 +13,14 @@ All notable changes are listed here. The format follows
   prompt opened as `#2` in a session whose page starts at `#26`. The marker now carries the
   page's offset and the following turn keeps counting up. Reported by the subagent that
   audited turn numbering; it could not fix it because the file was outside its scope.
+- **The way back to the tail no longer covers the line it offers to leave.** `↓ 跟随最新输出`
+  was an absolutely positioned pill over the bottom of the transcript, so the offer to leave
+  the place you were reading was drawn on top of the place you were reading. It takes a strip
+  below the viewport now: the column loses 40px while it shows, and nothing is covered.
+- **The whole-turn fold is gone.** With every past turn drawn as question, one line of work and
+  answer, a card that hid the turns behind the newest three hid three rows each and cost a
+  click to get back. Its card, its range node on the rail, and the quiet variant of
+  "载入更早的回合" that existed only to avoid two competing controls went with it.
 - **A turn cut by a page boundary was drawn twice, with a wrong number on both halves.**
   `turnsFromMessages` numbered a page's turns by their position in that page plus the offset,
   which assumes the page starts on a user message. A page that starts mid-turn opens a

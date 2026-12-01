@@ -7,7 +7,7 @@
  * `TurnBlock.tsx`.
  */
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import type { Turn } from "../../api/types.ts";
 import {
 	BlueprintConfirmModal,
@@ -21,10 +21,9 @@ import { useConsole } from "../../state/console-store.tsx";
 import { DiffModal } from "./DiffModal.tsx";
 import { EmptyTranscript } from "./EmptyTranscript.tsx";
 import { EngineeringComposer } from "./EngineeringComposer.tsx";
-import { FoldedTurns } from "./FoldedTurns.tsx";
 import styles from "./InferenceStream.module.css";
 import { PendingTurn } from "./PendingTurn.tsx";
-import { awaitingNextTurn, foldsDelivery, foldTurns, nextTurnNumber, TURN_KEEP } from "./turnFacts.ts";
+import { awaitingNextTurn, foldsDelivery, nextTurnNumber } from "./turnFacts.ts";
 import { TurnBlock } from "./TurnBlock.tsx";
 import { TurnRail } from "./TurnRail.tsx";
 import { useTurnList } from "./useTurnList.ts";
@@ -33,7 +32,7 @@ import { useTurnList } from "./useTurnList.ts";
 // compaction-seam tests read them from here, not from where they moved to.
 export { CLUSTER_KEEP, CLUSTER_MIN, clusterRows, clusterSummary, toRows } from "./rows.ts";
 export type { CompactionEntry, Row, StepCounts } from "./rows.ts";
-export { isSeamOnlyTurn, TURN_KEEP } from "./turnFacts.ts";
+export { isSeamOnlyTurn } from "./turnFacts.ts";
 
 const THINKING_MODES: HingeOption<ThinkingDisplayMode>[] = [
 	{ value: "collapsed", label: "折叠" },
@@ -47,9 +46,6 @@ export function InferenceStream() {
 	// An empty session paints the canvas instead of a turn list, so the painted session's
 	// turns are only shown when there is at least one.
 	const turns = state.turns;
-	/** The older turns are behind a card until someone opens it; the newest few stay as they are. */
-	const [foldOpen, setFoldOpen] = useState(false);
-	const fold = useMemo(() => foldTurns(turns, TURN_KEEP, foldOpen), [turns, foldOpen]);
 	/** No turn block exists yet, so the list itself has to say that a turn is starting. */
 	const waiting = awaitingNextTurn({
 		pending: state.pending,
@@ -68,25 +64,11 @@ export function InferenceStream() {
 		scrollToTurn,
 		hoverTurn,
 		endHoverTurn,
-	} = useTurnList(fold.shown, state.running, state.session?.sessionFile ?? null, foldOpen, waiting);
+	} = useTurnList(turns, state.running, state.session?.sessionFile ?? null, waiting);
 
 	/** The turn being read or watched: the only one drawn with its work in the open. */
 	const newestTurnId = turns.at(-1)?.id ?? null;
 
-	/** The folded turns, as the rail's one range node: a fold must not make them uncountable. */
-	const foldedRange = useMemo(() => {
-		const first = fold.folded[0];
-		const last = fold.folded.at(-1);
-		if (first === undefined || last === undefined) return null;
-		return { from: first.index, to: last.index, count: fold.folded.length, open: foldOpen };
-	}, [fold.folded, foldOpen]);
-
-	/** Opening holds the view where the card is; closing goes back to the newest turn. */
-	const toggleFold = useCallback(() => {
-		const next = !foldOpen;
-		setFoldOpen(next);
-		if (!next) scrollToBottom();
-	}, [foldOpen, scrollToBottom]);
 	/** 再问一次 appends the same question to the same conversation, so it asks first. */
 	const [resendTarget, setResendTarget] = useState<string | null>(null);
 	/** 编辑重发 forks the conversation, so it names the turn it cuts at before doing it. */
@@ -153,7 +135,7 @@ export function InferenceStream() {
 								{state.hasMore ? (
 									<button
 										type="button"
-										className={`${styles.loadOlder} ${fold.folded.length > 0 ? styles.loadOlderQuiet : ""}`}
+										className={styles.loadOlder}
 										disabled={state.loadingOlder}
 										onClick={() => void loadOlder()}
 									>
@@ -162,14 +144,7 @@ export function InferenceStream() {
 								) : state.oldestOffset > 0 ? (
 									<span className={styles.loadOlderDone}>没有更早的回合了</span>
 								) : null}
-								{fold.folded.length === 0 ? null : (
-									<FoldedTurns
-										turns={fold.folded}
-										open={foldOpen}
-										onToggle={toggleFold}
-									/>
-								)}
-								{fold.shown.map((turn) => (
+								{turns.map((turn) => (
 									<div
 										key={turn.id}
 										ref={(element) => {
@@ -196,8 +171,6 @@ export function InferenceStream() {
 
 						<TurnRail
 							windowed={windowed}
-							folded={foldedRange}
-							onFold={toggleFold}
 							activeId={effectiveActiveId}
 							hoveredId={hoveredTurnId}
 							now={now}
@@ -207,9 +180,11 @@ export function InferenceStream() {
 						/>
 
 						{showJumpBottom ? (
-							<button type="button" className={styles.jumpBottomBtn} onClick={scrollToBottom}>
-								↓ 跟随最新输出
-							</button>
+							<div className={styles.jumpBar}>
+								<button type="button" className={styles.jumpBottomBtn} onClick={scrollToBottom}>
+									↓ 跟随最新输出
+								</button>
+							</div>
 						) : null}
 					</div>
 				)}
