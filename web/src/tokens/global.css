@@ -293,6 +293,26 @@ button:disabled {
   animation: eng-two-stroke-in var(--duration-fast) var(--ease-mechanical) both;
 }
 
+/*
+ * Icons are one hairline that swells on hover rather than moving. A glyph sits in a fixed-height
+ * row, so a lift would shove the text beside it; the thickening is the part that reads as
+ * breathing. The width lives in a custom property because the drawing is scaled down by the inset
+ * in `primitives/icons/svg-base.ts`, and one number has to survive that scale.
+ */
+svg.icon {
+  stroke-width: var(--icon-stroke, 1.55);
+  transition: stroke-width var(--duration-fast) var(--ease-mechanical);
+}
+
+:is(button, a, summary, label, [role="button"], [role="tab"]):not(:disabled):hover > .icon,
+:is(button, a, summary, label, [role="button"], [role="tab"]):not(:disabled):focus-visible > .icon {
+  --icon-stroke: 2;
+}
+
+:is(button, a, summary, label, [role="button"], [role="tab"]):not(:disabled):active > .icon {
+  --icon-stroke: 2.5;
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* A 1ms duration would strobe, which is worse than motion for the people who asked for less. */
   .anim-spin,

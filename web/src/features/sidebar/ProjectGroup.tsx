@@ -111,7 +111,7 @@ export const ProjectGroup = memo(function ProjectGroup({
 					aria-label={`${entry.name} 展开或收起`}
 				>
 					<span className={styles.wsChevron} data-expanded={expanded ? "true" : "false"}>
-						<SvgIcon name="chevronRight" size={11} />
+						<SvgIcon name="chevronRight" size={12} />
 					</span>
 				</button>
 				<button
@@ -121,7 +121,7 @@ export const ProjectGroup = memo(function ProjectGroup({
 					disabled={!entry.exists}
 					onClick={() => onActivate(entry.cwd)}
 				>
-					<SvgIcon name={expanded ? "folderOpen" : "folder"} size={13} />
+					<SvgIcon name={expanded ? "folderOpen" : "folder"} size={14} />
 					<span className={styles.wsName}>{entry.name}</span>
 					{/* Run state belongs to a session row: one workspace can hold many sessions, so
 					    a spinner here would not say which one is running. Only a finished run
@@ -167,7 +167,7 @@ export const ProjectGroup = memo(function ProjectGroup({
 						}}
 						aria-label={`${entry.name} 更多操作`}
 					>
-						<SvgIcon name="more" size={13} />
+						<SvgIcon name="more" size={14} />
 					</button>
 				</div>
 			</div>
@@ -239,7 +239,7 @@ export const ProjectGroup = memo(function ProjectGroup({
 											}}
 											aria-label={`${sessionLabel(session)} 更多操作`}
 										>
-											<SvgIcon name="more" size={13} />
+											<SvgIcon name="more" size={14} />
 										</button>
 									</div>
 								</div>

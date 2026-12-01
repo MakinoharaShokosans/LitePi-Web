@@ -232,7 +232,7 @@ export function TopTelemetryBar() {
 										}}
 										{...editTip}
 									>
-										<SvgIcon name="edit" size={13} />
+										<SvgIcon name="edit" size={14} />
 									</button>
 								) : null}
 							</>
@@ -241,7 +241,7 @@ export function TopTelemetryBar() {
 
 					{state.project ? (
 						<span className={styles.workspaceChip} title={state.project.cwd}>
-							<SvgIcon name="folder" size={11} />
+							<SvgIcon name="folder" size={12} />
 							{state.project.name}
 						</span>
 					) : null}

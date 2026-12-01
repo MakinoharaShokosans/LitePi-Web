@@ -10,7 +10,7 @@
 
 import { type ReactElement, useCallback, useEffect, useState } from "react";
 import type { SkillSource, SkillView } from "../../api/types.ts";
-import { BlueprintModal, EmptyHint } from "../../primitives/index.ts";
+import { BlueprintModal, EmptyHint, SvgIcon } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
 import { CopyButton } from "../../primitives/CopyButton.tsx";
 import styles from "./SkillsSection.module.css";
@@ -191,20 +191,7 @@ export function SkillsSection(): ReactElement {
 								</span>
 								<span className={styles.rowDescription}>{describeSkill(skill)}</span>
 							</span>
-							<svg
-								className={styles.rowChevron}
-								width={14}
-								height={14}
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								strokeWidth={1.75}
-								strokeLinecap="round"
-								strokeLinejoin="round"
-								aria-hidden="true"
-							>
-								<polyline points="9 18 15 12 9 6" />
-							</svg>
+							<SvgIcon name="chevronRight" size={14} className={styles.rowChevron} />
 						</button>
 					</li>
 				))}

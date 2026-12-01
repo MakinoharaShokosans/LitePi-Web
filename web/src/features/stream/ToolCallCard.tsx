@@ -230,7 +230,7 @@ export const ToolCallCard = memo(function ToolCallCard({ tool, aborted }: ToolCa
 
 				{expanded ? (
 					<button type="button" className={styles.copyButton} onClick={() => void handleCopy()} {...copyTip}>
-						<SvgIcon name={copied ? "check" : "copy"} size={11} />
+						<SvgIcon name={copied ? "check" : "copy"} size={12} />
 					</button>
 				) : null}
 			</div>

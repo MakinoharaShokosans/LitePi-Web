@@ -60,7 +60,7 @@ export function LoginPage() {
 				<label className={styles.field}>
 					<span className={styles.fieldLabel}>口令</span>
 					<div className={styles.inputRow} data-invalid={error === null ? "false" : "true"}>
-						<SvgIcon name="shield" size={13} />
+						<SvgIcon name="shield" size={14} />
 						<input
 							ref={inputRef}
 							className={styles.input}

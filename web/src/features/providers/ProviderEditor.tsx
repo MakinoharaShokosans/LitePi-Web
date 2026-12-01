@@ -230,7 +230,7 @@ export function ProviderEditor({
 							aria-label="删除这个请求头"
 							onClick={() => onPatch({ headers: draft.headers.filter((_, at) => at !== index) })}
 						>
-							<SvgIcon name="close" size={10} />
+							<SvgIcon name="close" size={12} />
 						</button>
 					</div>
 				))}

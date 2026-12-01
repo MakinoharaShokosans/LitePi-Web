@@ -180,7 +180,7 @@ export function DirectoryPicker({ initialPath, onPick, onCancel }: DirectoryPick
 								data-hidden={entry.hidden ? "true" : "false"}
 								onClick={() => navigate(entry.path)}
 							>
-								<SvgIcon name="folder" size={13} className={styles.rowIcon} />
+								<SvgIcon name="folder" size={14} className={styles.rowIcon} />
 								<span className={styles.rowName}>{entry.name}</span>
 								{entry.hidden ? <span className={styles.hiddenTag}>隐藏</span> : null}
 							</button>

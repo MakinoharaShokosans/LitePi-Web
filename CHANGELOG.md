@@ -13,6 +13,14 @@ All notable changes are listed here. The format follows
   prompt opened as `#2` in a session whose page starts at `#26`. The marker now carries the
   page's offset and the following turn keeps counting up. Reported by the subagent that
   audited turn numbering; it could not fix it because the file was outside its scope.
+- **Icons were drawn with square ends, at five sizes, and never answered the pointer.** 39
+  glyphs shared a 1.5 stroke with `strokeLinecap="square"` and `miter` joins, filled the 24 grid
+  out to `3..21`, and rendered at 10/11/12/13/14px — so at the small sizes a 0.75px line landed
+  between pixels and read as grey grit. They now draw through a 0.85 inset with round ends and
+  round joins, at one weight (`--icon-stroke`, 1.55 in the grid, 1.3 on screen), in three size
+  tiers (12 / 14 / 26) instead of five, and the stroke swells to 2 on hover and 2.5 on press
+  rather than the icon moving in a fixed-height row. The two hand-rolled chevrons in the Skills
+  and MCP panes became the shared glyph.
 - **The `+` button stopped working after the first message of a session.** A new conversation
   was created empty, and its `messageCount` is the number bootstrap handed over — a turn does
   not rewrite it. The guard that decides "reuse the empty session on screen" therefore still

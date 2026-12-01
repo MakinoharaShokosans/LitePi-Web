@@ -63,7 +63,7 @@ export function ErrorCard({ error, onRetry, onSwitchModel }: ErrorCardProps) {
 				) : null}
 				<button type="button" className={styles.action} onClick={() => setShowRaw((value) => !value)}>
 					{showRaw ? "收起原始错误" : "查看原始错误"}
-					<SvgIcon name="chevron" size={10} rotated={showRaw} />
+					<SvgIcon name="chevron" size={12} rotated={showRaw} />
 				</button>
 			</div>
 

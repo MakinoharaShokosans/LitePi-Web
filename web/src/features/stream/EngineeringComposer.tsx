@@ -193,7 +193,7 @@ export function EngineeringComposer() {
 				<div className={styles.noticeBar}>
 					<span>· {notice}</span>
 					<button type="button" className={styles.noticeDismiss} onClick={() => setNotice(null)} aria-label="关闭提示">
-						<SvgIcon name="close" size={10} />
+						<SvgIcon name="close" size={12} />
 					</button>
 				</div>
 			) : null}

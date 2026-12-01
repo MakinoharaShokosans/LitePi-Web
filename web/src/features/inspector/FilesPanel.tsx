@@ -152,7 +152,7 @@ export function FilesPanel() {
 							onClick={() => toggle(node.path)}
 							aria-expanded={open}
 						>
-							<SvgIcon name={open ? "chevron" : "chevronRight"} size={10} />
+							<SvgIcon name={open ? "chevron" : "chevronRight"} size={12} />
 							<SvgIcon name={open ? "folderOpen" : "folder"} size={12} />
 							<span className={styles.treeName}>{node.name}</span>
 						</button>

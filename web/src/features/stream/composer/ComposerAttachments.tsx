@@ -27,7 +27,7 @@ export function ComposerAttachments({ files, images, onRemoveFile, onRemoveImage
 				<div className={styles.attachmentStrip}>
 					{files.map((path) => (
 						<div key={path} className={styles.fileChip}>
-							<SvgIcon name="note" size={11} />
+							<SvgIcon name="note" size={12} />
 							<span className={styles.attachmentName}>{path}</span>
 							<button
 								type="button"
@@ -35,7 +35,7 @@ export function ComposerAttachments({ files, images, onRemoveFile, onRemoveImage
 								onClick={() => onRemoveFile(path)}
 								aria-label={`移除 ${path}`}
 							>
-								<SvgIcon name="close" size={10} />
+								<SvgIcon name="close" size={12} />
 							</button>
 						</div>
 					))}
@@ -59,7 +59,7 @@ export function ComposerAttachments({ files, images, onRemoveFile, onRemoveImage
 								onClick={() => onRemoveImage(index)}
 								aria-label={`移除 ${attachment.name}`}
 							>
-								<SvgIcon name="close" size={10} />
+								<SvgIcon name="close" size={12} />
 							</button>
 						</div>
 					))}

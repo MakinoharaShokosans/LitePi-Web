@@ -39,7 +39,7 @@ export function ThinkingBlock({ text, streaming }: { text: string; streaming?: b
 					<span>{streaming ? "正在思考..." : "思考过程"}</span>
 					<span className={styles.thinkingMeta}>· {text.length} 字</span>
 				</span>
-				<SvgIcon name="chevron" size={11} rotated={expanded} />
+				<SvgIcon name="chevron" size={12} rotated={expanded} />
 			</button>
 			{expanded ? (
 				<div ref={tailRef} className={styles.thinkingBody}>

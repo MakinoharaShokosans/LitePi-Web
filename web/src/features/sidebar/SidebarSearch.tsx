@@ -34,10 +34,10 @@ export function SidebarSearch({ searchInputRef, searchOpen, value, onToggle, onQ
 						onClick={onToggle}
 						{...searchTip}
 					>
-						<SvgIcon name="search" size={13} />
+						<SvgIcon name="search" size={14} />
 					</button>
 					<button type="button" className="eng-icon-btn" onClick={onAdd} {...addWorkspaceTip}>
-						<SvgIcon name="plus" size={13} />
+						<SvgIcon name="plus" size={14} />
 					</button>
 				</div>
 			</div>

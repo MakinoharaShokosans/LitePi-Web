@@ -121,7 +121,7 @@ export function ProviderList({
 				</span>
 				<span className={panelStyles.sectionHint}>内置的和自定义的都在这里</span>
 				<button type="button" className={panelStyles.actionButton} onClick={onAdd} {...addTip}>
-					<SvgIcon name="plus" size={11} />
+					<SvgIcon name="plus" size={12} />
 					添加供应商
 				</button>
 			</div>
@@ -203,7 +203,7 @@ export function ProviderList({
 											aria-label={`移除 ${provider.id}`}
 											onClick={() => onRemove(provider)}
 										>
-											<SvgIcon name="trash" size={11} />
+											<SvgIcon name="trash" size={12} />
 										</button>
 									) : null}
 								</div>

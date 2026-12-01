@@ -110,7 +110,7 @@ export function ModelRows({ models, problems, onAdd, onRemove, onPatch }: ModelR
 							disabled={models.length === 1}
 							onClick={() => onRemove(index)}
 						>
-							<SvgIcon name="close" size={10} />
+							<SvgIcon name="close" size={12} />
 						</button>
 					</div>
 					<div className={editorStyles.modelMeta}>{costFields(model.cost, (cost) => onPatch(index, { cost }))}</div>
@@ -204,7 +204,7 @@ export function OverrideRows({ overrides, problems, onAdd, onRemove, onPatch }: 
 							aria-label="移除这条模型覆盖"
 							onClick={() => onRemove(index)}
 						>
-							<SvgIcon name="close" size={10} />
+							<SvgIcon name="close" size={12} />
 						</button>
 					</div>
 					<div className={editorStyles.overrideMeta}>

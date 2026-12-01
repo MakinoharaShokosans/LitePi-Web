@@ -277,7 +277,7 @@ export function ProvidersPanel({
 				<div className={styles.error}>
 					<span>{error}</span>
 					<button type="button" onClick={() => setError(null)} aria-label="关闭错误">
-						<SvgIcon name="close" size={10} />
+						<SvgIcon name="close" size={12} />
 					</button>
 				</div>
 			) : null}
@@ -286,7 +286,7 @@ export function ProvidersPanel({
 				<div className={styles.notice}>
 					<span>{notice}</span>
 					<button type="button" onClick={() => setNotice(null)} aria-label="关闭提示">
-						<SvgIcon name="close" size={10} />
+						<SvgIcon name="close" size={12} />
 					</button>
 				</div>
 			) : null}

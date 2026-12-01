@@ -119,7 +119,7 @@ export function QueueStrip({ items, running, mode, onModeChange, onRemove, onUpd
 									aria-label={`删除第 ${index + 1} 条排队消息`}
 									onClick={() => onRemove(item.id)}
 								>
-									<SvgIcon name="close" size={10} />
+									<SvgIcon name="close" size={12} />
 								</button>
 							</div>
 						),
@@ -133,7 +133,7 @@ export function QueueStrip({ items, running, mode, onModeChange, onRemove, onUpd
 						全部发送
 					</button>
 					<button type="button" className={styles.clear} onClick={onClear} {...clearTip}>
-						<SvgIcon name="close" size={10} />
+						<SvgIcon name="close" size={12} />
 						清空 {items.length}
 					</button>
 				</div>

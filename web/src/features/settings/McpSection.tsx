@@ -162,7 +162,7 @@ function ServerDialog({
 						<ul className={styles.reasonList}>
 							{problemsOf(server, trust).map((problem, index) => (
 								<li key={`${index}:${problem}`}>
-									<SvgIcon name="warning" size={11} />
+									<SvgIcon name="warning" size={12} />
 									<span>{problem}</span>
 								</li>
 							))}
@@ -241,7 +241,7 @@ export function McpSection(): ReactElement {
 		<div className={styles.section}>
 			<header className={styles.header}>
 				<div className={styles.headerLine}>
-					<SvgIcon name="plug" size={13} className={styles.headerIcon} />
+					<SvgIcon name="plug" size={14} className={styles.headerIcon} />
 					<span className={styles.count}>
 						已加载 {counts.loaded} / {counts.declared}
 					</span>
@@ -272,20 +272,7 @@ export function McpSection(): ReactElement {
 								<span className={styles.badge} data-state={state.tone}>
 									{state.label}
 								</span>
-								<svg
-									className={styles.rowChevron}
-									width={14}
-									height={14}
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									strokeWidth={1.75}
-									strokeLinecap="round"
-									strokeLinejoin="round"
-									aria-hidden="true"
-								>
-									<polyline points="9 18 15 12 9 6" />
-								</svg>
+								<SvgIcon name="chevronRight" size={14} className={styles.rowChevron} />
 							</button>
 						</li>
 					);
