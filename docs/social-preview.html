@@ -1,0 +1,135 @@
+<!doctype html>
+<!--
+  The repository's social preview, 1280×630 (GitHub's exact crop).
+
+  Regenerate with a local Chrome — no tooling, no fonts to install:
+
+    google-chrome --headless=new --disable-gpu --hide-scrollbars \
+      --force-device-scale-factor=1 --window-size=1280,630 \
+      --screenshot=docs/social-preview.png docs/social-preview.html
+
+  It quotes the real numbers of the suite at the time it was drawn, so it is a drawing of the
+  product, not of the current state: refresh it when sharing rather than trusting it.
+-->
+<meta charset="utf-8" />
+<style>
+  :root {
+    --bg-paper: #fbfbfb;
+    --bg-panel: #ffffff;
+    --bg-recessed: #f2f2f3;
+    --ink-primary: #141416;
+    --ink-secondary: #52525b;
+    --ink-muted: #68686f;
+    --ink-faint: #b4b4bc;
+    --rule: #e4e4e7;
+    --font-sans: "Inter", "Noto Sans CJK SC", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", "DejaVu Sans Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    width: 1280px; height: 630px; overflow: hidden;
+    background: var(--bg-paper); color: var(--ink-primary);
+    font-family: var(--font-sans);
+    display: grid; grid-template-columns: 1fr 452px;
+    /* A hairline frame: the sheet is nearly white, and GitHub renders the image on white. */
+    box-shadow: inset 0 0 0 1px var(--rule);
+  }
+  /* Left: a real transcript fragment, drawn with the console's own rhythm. */
+  .console { border-right: 1px solid var(--rule); display: flex; flex-direction: column; }
+  .bar {
+    height: 56px; display: flex; align-items: center; gap: 16px;
+    padding: 0 22px; border-bottom: 1px solid var(--rule);
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+  .mark { color: var(--ink-primary); letter-spacing: .14em; }
+  .mark b { font-weight: 700; }
+  .mark span { color: var(--ink-faint); margin-left: 6px; }
+  .pill {
+    margin-left: auto; border-radius: 999px; background: var(--bg-recessed);
+    padding: 5px 12px; letter-spacing: .06em;
+  }
+  .stream { padding: 30px 40px 0; display: flex; flex-direction: column; gap: 24px; }
+  .ask {
+    align-self: flex-end; max-width: 420px;
+    background: var(--bg-recessed); border-radius: 10px; padding: 11px 14px;
+    font-size: 14px; line-height: 1.6;
+  }
+  .meta {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em;
+    color: var(--ink-hint, var(--ink-muted)); text-transform: uppercase; margin-bottom: 6px;
+  }
+  .answer { font-size: 14px; line-height: 1.7; color: var(--ink-primary); }
+  .tool {
+    margin-top: 12px; border: 1px solid var(--rule); border-radius: 8px;
+    background: var(--bg-panel); padding: 10px 12px;
+    font-family: var(--font-mono); font-size: 12px; color: var(--ink-secondary);
+    display: flex; gap: 10px; align-items: center;
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #1a7f37; }
+  .seam {
+    display: flex; align-items: center; gap: 12px;
+    font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted);
+    letter-spacing: .06em;
+  }
+  .seam::before, .seam::after { content: ""; height: 1px; background: var(--rule); flex: 1; }
+  .composer {
+    margin: 26px 40px 30px; border: 1px solid var(--rule); border-radius: 12px;
+    background: var(--bg-panel); padding: 14px 16px; display: flex; align-items: center;
+    font-size: 13px; color: var(--ink-muted); gap: 10px;
+  }
+  .caret { width: 1px; height: 16px; background: var(--ink-primary); animation: none; }
+  .hint {
+    margin-left: auto; font-family: var(--font-mono); font-size: 11px;
+    color: var(--ink-faint); letter-spacing: .04em;
+  }
+  /* Right: the name, and what it is. */
+  .card { padding: 56px 44px 44px; display: flex; flex-direction: column; }
+  .wordmark { font-size: 46px; letter-spacing: -.02em; font-weight: 650; }
+  .wordmark span { font-family: var(--font-mono); font-size: 12px; font-weight: 400;
+    letter-spacing: .22em; color: var(--ink-faint); display: block; margin-top: 8px; }
+  .tagline { margin-top: 22px; font-size: 19px; line-height: 1.55; color: var(--ink-primary); }
+  .lede { margin-top: 10px; font-size: 13px; line-height: 1.65; color: var(--ink-secondary); }
+  .specs { margin-top: 34px; border-top: 1px solid var(--rule); padding-top: 16px;
+    font-family: var(--font-mono); font-size: 11px; line-height: 2; color: var(--ink-muted);
+    letter-spacing: .04em; }
+  .specs b { color: var(--ink-primary); font-weight: 500; }
+  .foot { margin-top: auto; font-family: var(--font-mono); font-size: 11px;
+    letter-spacing: .06em; color: var(--ink-faint); }
+</style>
+<div class="console">
+  <div class="bar">
+    <div class="mark"><b>LitePi</b><span>ENGINEERING</span></div>
+    <div class="pill">CTX 18%</div>
+  </div>
+  <div class="stream">
+    <div class="ask">把旁边那个抽屉改成两个按钮，进出各有动画。</div>
+    <div>
+      <div class="meta">#128 · 完成 · claude‑sonnet‑4.5</div>
+      <div class="answer">抽屉开关拆成两枚按钮，滑入 220ms、滑出 180ms，都走同一条机械曲线。</div>
+      <div class="tool"><span class="dot"></span>edit web/src/features/inspector/InspectorDrawer.tsx</div>
+    </div>
+    <div class="seam">以上对话已压缩为摘要</div>
+    <div class="ask">再跑一遍测试。</div>
+    <div>
+      <div class="meta">#129 · 推理中</div>
+      <div class="answer">707 个用例，51 个文件，全部通过。</div>
+      <div class="tool"><span class="dot"></span>pnpm test · pnpm run check · vite build</div>
+      <div class="tool" style="border-style: dashed"><span class="dot" style="background:#a15c00"></span>mutation probe 16/16 caught</div>
+    </div>
+  </div>
+  <div class="composer">输入任务，/ 触发命令<span class="caret"></span>
+    <span class="hint">ENTER 发送</span>
+  </div>
+</div>
+<div class="card">
+  <div class="wordmark">LitePi<span>BROWSER CONSOLE</span></div>
+  <div class="tagline">在浏览器里驾驶 pi 代理。</div>
+  <div class="lede">会话、回合、工具调用、压缩缝与文件检视，都画成一张可读的工程图纸。</div>
+  <div class="specs">
+    <div>STACK &nbsp;<b>React 19 · Vite · Node</b></div>
+    <div>LOCAL &nbsp;<b>一个 4319 端口的桥</b></div>
+    <div>DEMO &nbsp;<b>makinoharashokosans.github.io/LitePi-Web</b></div>
+  </div>
+  <div class="foot">自托管 · 无遥测 · 一个 bridge 进程</div>
+</div>
