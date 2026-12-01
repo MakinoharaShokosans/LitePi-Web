@@ -238,6 +238,12 @@ write-only, and an empty box means "keep what is stored".
    pointing at it. Reading the file instead drew a finished turn plus "正在准备这一轮…" over a
    run that had never stopped.
 
+9. **A fold marker is not a turn.** A compaction that runs with no turn on screen adds a seam
+   row to hold the boundary, and that row carries the page's offset instead of a number of its
+   own: a resumed conversation whose page starts at turn 26 must open its next turn as `#27`
+   even when a `/compact` got there first. The probably-wrong `#1` relabelled the session from
+   the top, and two rows then claimed the same number.
+
 ## Testing map
 
 The suite is the reason a change this size is safe to make: `pnpm test` (vitest, Node for the

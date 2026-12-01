@@ -8,6 +8,16 @@ All notable changes are listed here. The format follows
 
 ### Fixed
 
+- **A `/compact` on a paged conversation relabelled the session from the top.** The seam row a
+  compaction leaves behind when no turn is on screen was created as turn `#1`, so the next
+  prompt opened as `#2` in a session whose page starts at `#26`. The marker now carries the
+  page's offset and the following turn keeps counting up. Reported by the subagent that
+  audited turn numbering; it could not fix it because the file was outside its scope.
+- **"Load older messages" built a malformed URL when no workspace was selected.** The call
+  appended `&before=…&limit=…` to whatever `scoped()` returned, so without a workspace the
+  path was `/api/messages&before=30&limit=30` — a single nonsense segment. The query belongs
+  to the path and `scoped()` now appends the workspace with `?` or `&` as the path needs.
+
 - **The spinner never spun, and neither did six other animations.** Every rule that named one
   of the shared keyframes — `eng-rotate-slow`, `eng-pulse-ring`, `eng-micro-shake`,
   `eng-two-stroke-in`, `eng-blueprint-open`, `eng-hinge-drop` — lived in a CSS module, and the
