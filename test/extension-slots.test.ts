@@ -96,11 +96,15 @@ describe("a keyed slot", () => {
 		expect(second.extensionStatus).toEqual({ a: "1", b: "2" });
 	});
 
-	it("is removed when the extension writes an empty text", () => {
-		// pi's `setStatus(key, undefined)` is the extension saying the line is done.
+	it("is removed when the extension writes nothing", () => {
+		// Both spellings mean the line is done: pi sends `undefined` for `setStatus(key)`, and an
+		// extension that writes "" means the same thing.
 		const once = fold([{ type: "extension_ui_request", id: "s1", method: "setStatus", statusKey: "a", statusText: "1" }]);
-		const cleared = fold([{ type: "extension_ui_request", id: "s2", method: "setStatus", statusKey: "a" }], once);
-		expect(cleared.extensionStatus).toEqual({});
+		expect(fold([{ type: "extension_ui_request", id: "s2", method: "setStatus", statusKey: "a" }], once).extensionStatus).toEqual({});
+		expect(
+			fold([{ type: "extension_ui_request", id: "s3", method: "setStatus", statusKey: "a", statusText: "  " }], once)
+				.extensionStatus,
+		).toEqual({});
 	});
 
 	it("keeps a widget's lines under its own key", () => {
