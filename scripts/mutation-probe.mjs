@@ -85,6 +85,13 @@ const PROBES = [
 		tests: ["test/bridge-headers.test.ts"],
 	},
 	{
+		name: "the new-session button trusts a stale message count",
+		file: "web/src/state/paint-actions.ts",
+		find: "if (session === null || session.messageCount > 0 || state.turns.length > 0) return null;",
+		replace: "if (session === null || session.messageCount > 0) return null;",
+		tests: ["test/paint-actions.test.ts"],
+	},
+	{
 		name: "the turn fold keeps four turns instead of three",
 		file: "web/src/features/stream/turnFacts.ts",
 		find: "export const TURN_KEEP = 3;",

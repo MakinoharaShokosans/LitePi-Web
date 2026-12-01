@@ -8,7 +8,7 @@
  */
 
 import type { ConsoleTransport } from "../api/client.ts";
-import type { BootstrapPayload, ProjectSessions } from "../api/types.ts";
+import type { BootstrapPayload, ProjectSessions, SessionState } from "../api/types.ts";
 import type { StateCell } from "./actions.ts";
 import type { ConsoleActions } from "./console-store.tsx";
 import { lastSessionOf } from "./queue.ts";
@@ -57,6 +57,20 @@ export interface PaintActionWiring {
 	readonly state: StateCell<ConsoleState>;
 	/** Rebuilds the event stream: `reconnect` may be talking to a different transport now. */
 	readonly rebuildStream: () => void;
+}
+
+/**
+ * The session on screen while it still holds nothing said in it, or null.
+ *
+ * `session.messageCount` is the count bootstrap handed over: a turn does not rewrite it, so the
+ * number alone calls a conversation that has been spoken into empty. The turns on screen are the
+ * local truth, and the disagreement was a `+` button that stopped doing anything the moment the
+ * first message went out — the guard read "still empty", the process was running, and it returned.
+ */
+function unsulliedSession(state: ConsoleState): SessionState | null {
+	const session = state.session;
+	if (session === null || session.messageCount > 0 || state.turns.length > 0) return null;
+	return session;
 }
 
 /** The paint commands, plus the helpers the store and the effects ask for. */
@@ -200,7 +214,7 @@ export function createPaintActions({
 		const cwd = current.project?.cwd;
 		const path = session?.sessionFile;
 		if (session === null || path === undefined || cwd === undefined) return;
-		if (session.messageCount > 0 || current.turns.length > 0) return;
+		if (unsulliedSession(current) === null) return;
 		if (current.running || current.pending || session.isStreaming || session.isCompacting) return;
 		// The demo transport has one conversation and no session tree to keep tidy.
 		if (client.mode === "demo") return;
@@ -273,8 +287,9 @@ export function createPaintActions({
 			return;
 		}
 
-		if (current.project?.cwd === target && current.session !== null && current.session.messageCount === 0) {
-			const file = current.session.sessionFile;
+		const empty = current.project?.cwd === target ? unsulliedSession(current) : null;
+		if (empty !== null) {
+			const file = empty.sessionFile;
 			// Nothing was said in it yet: reuse the session on screen, starting it if a stop took
 			// its process away, rather than leaving a second empty conversation behind.
 			if (current.process === "running") return;

@@ -13,6 +13,12 @@ All notable changes are listed here. The format follows
   prompt opened as `#2` in a session whose page starts at `#26`. The marker now carries the
   page's offset and the following turn keeps counting up. Reported by the subagent that
   audited turn numbering; it could not fix it because the file was outside its scope.
+- **The `+` button stopped working after the first message of a session.** A new conversation
+  was created empty, and its `messageCount` is the number bootstrap handed over — a turn does
+  not rewrite it. The guard that decides "reuse the empty session on screen" therefore still
+  read *empty*, saw a running process, and returned without doing anything: every `+` after
+  the first was silently dead. It now asks the turns on screen as well, and a probe keeps the
+  two in step.
 - **A fold marker drew a rail node it had no number for.** The compaction seam that sits on a
   page with no turn is a row in the transcript, not a turn: the rail now leaves it out instead
   of labelling a jump target with the previous turn's number and spending window budget on it.

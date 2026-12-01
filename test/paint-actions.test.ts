@@ -24,6 +24,7 @@ interface FakeTransport {
 	bootstrap: Mock<() => Promise<BootstrapPayload>>;
 	openSession: Mock<(cwd: string, path: string) => Promise<BootstrapPayload>>;
 	deleteSession: Mock<(path: string) => Promise<ProjectSessions[]>>;
+	newSession: Mock<() => Promise<BootstrapPayload>>;
 	setWorkspace: Mock<(cwd: string | null) => void>;
 	setSession: Mock<(file: string | null) => void>;
 }
@@ -85,6 +86,7 @@ function harness(stateOverrides: Partial<ConsoleState> = {}, clientOverrides: Pa
 		bootstrap: vi.fn(() => Promise.resolve(payload())),
 		openSession: vi.fn(() => Promise.resolve(payload())),
 		deleteSession: vi.fn(() => Promise.resolve([])),
+		newSession: vi.fn(() => Promise.resolve(payload())),
 		setWorkspace: vi.fn(),
 		setSession: vi.fn(),
 		...clientOverrides,
@@ -210,5 +212,30 @@ describe("createPaintActions", () => {
 		open.resolve(payload({ state: sessionState({ sessionFile: NEXT }) }));
 		await switching;
 		expect(types(actions)).toContain("end_open");
+	});
+});
+
+describe("starting a new conversation", () => {
+	const spoken: Turn = { id: "t1", index: 1, userPrompt: "先说一句", entries: [], status: "done", elapsedMs: 0, startedAt: 1 };
+
+	it("reuses the empty conversation on screen instead of leaving a second one behind", async () => {
+		const { client, paint } = harness({ session: sessionState({ messageCount: 0 }) });
+		await paint.commands.newSession();
+		expect(client.newSession).not.toHaveBeenCalled();
+	});
+
+	it("starts one after the empty conversation was spoken into", async () => {
+		// `messageCount` is the number bootstrap handed over; a turn does not rewrite it. A guard
+		// that trusted the count alone still believed the conversation was empty and returned
+		// while the process was running, so the + button did nothing at all.
+		const { actions, client, paint } = harness({
+			session: sessionState({ messageCount: 0, isStreaming: false }),
+			turns: [spoken],
+			process: "running",
+		});
+		await paint.commands.newSession();
+		expect(client.newSession).toHaveBeenCalledTimes(1);
+		expect(client.setWorkspace).toHaveBeenCalledWith(CWD);
+		expect(types(actions)).toContain("set_session");
 	});
 });
