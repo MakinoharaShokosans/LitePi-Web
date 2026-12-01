@@ -226,6 +226,24 @@
 
 /* --- 项目目录: one bounded listing, drawn as a tree -------------------------- */
 
+/* An extension's own lines: mono, pre-wrapped, and scrollable, because the extension decided
+   where the columns are. */
+.widgetLines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-hairline);
+  border-radius: 4px;
+  background: var(--bg-recessed);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  line-height: 1.55;
+  color: var(--ink-secondary);
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+
 .files {
   display: flex;
   flex-direction: column;

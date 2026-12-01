@@ -70,7 +70,13 @@ export type ToolStatus = "preparing" | "running" | "ok" | "error" | "cancelled";
 export type ToolArgumentView =
 	| { kind: "edit"; path: string; hunks: { old: string; new: string }[] }
 	| { kind: "write"; path: string; content: string }
-	| { kind: "command"; command: string };
+	| { kind: "command"; command: string }
+	/** A subagent: which agent, and the task it was given. */
+	| { kind: "subagent"; agent: string; label?: string; task: string; background: boolean }
+	/** Web queries, and how many results each was asked for. */
+	| { kind: "search"; queries: string[]; limit?: number }
+	/** A diagnostics sweep: which server, over what, in which mode. */
+	| { kind: "diagnostics"; source: string; scope?: string; mode?: string; paths: string[] };
 
 export interface ToolCallView {
 	id: string;

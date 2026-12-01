@@ -30,7 +30,7 @@ export type ThinkingDisplayMode = "collapsed" | "expanded" | "hidden";
 export type ConnectionStatus = "bridge" | "demo" | "reconnecting";
 
 /** Which read-only panel the right drawer shows; `null` keeps the drawer closed. */
-export type InspectorPanel = "session" | "files";
+export type InspectorPanel = "session" | "files" | "extension";
 
 /** A notification an extension pushed; `count` folds repeats of the same words. */
 export interface ExtensionNotice {

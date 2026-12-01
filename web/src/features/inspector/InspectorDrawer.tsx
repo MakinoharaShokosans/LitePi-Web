@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { SvgIcon, useLeadTip } from "../../primitives/index.ts";
 import { type InspectorPanel, useConsole } from "../../state/console-store.tsx";
 import { CopyButton } from "../../primitives/CopyButton.tsx";
+import { ExtensionPanel } from "./ExtensionPanel.tsx";
 import { FilesPanel } from "./FilesPanel.tsx";
 import styles from "./InspectorDrawer.module.css";
 
@@ -24,6 +25,7 @@ const EXIT_MS = 260;
 const PANEL_TITLES: Record<InspectorPanel, { badge: string; title: string }> = {
 	session: { badge: "INSPECT", title: "会话检视" },
 	files: { badge: "TREE", title: "项目目录" },
+	extension: { badge: "EXT", title: "扩展面板" },
 };
 
 function MetricRow({ label, value }: { label: string; value: string }) {
@@ -165,7 +167,9 @@ export function InspectorDrawer() {
 					    snapping one panel's numbers into another's frame. */}
 					{content ? (
 						<div className={styles.body} key={shown}>
-							{shown === "session" ? <SessionPanel /> : <FilesPanel />}
+							{shown === "session" ? <SessionPanel /> : null}
+							{shown === "files" ? <FilesPanel /> : null}
+							{shown === "extension" ? <ExtensionPanel /> : null}
 						</div>
 					) : null}
 				</div>

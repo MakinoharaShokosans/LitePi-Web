@@ -94,4 +94,47 @@ describe("isReadOnlyTool", () => {
 	it("keeps a call that changes something out of a folded run", () => {
 		for (const name of ["edit", "write", "bash", "unknown"]) expect(isReadOnlyTool(name)).toBe(false);
 	});
+
+	it("reads a subagent's task out of its arguments", () => {
+		expect(toolArgumentView("subagent", { agent: "reviewer", label: "审查侧栏", task: "只读审查" })).toEqual({
+			kind: "subagent",
+			agent: "reviewer",
+			label: "审查侧栏",
+			task: "只读审查",
+			background: false,
+		});
+	});
+
+	it("marks a subagent that was started in the background", () => {
+		const view = toolArgumentView("subagent", { agent: "a", task: "t", async: true });
+		expect(view).toMatchObject({ kind: "subagent", background: true });
+	});
+
+	it("keeps a subagent without a task as JSON", () => {
+		// A workflow call carries `args`/`workflow` instead of one task; the JSON says more.
+		expect(toolArgumentView("subagent", { workflow: "parallel" })).toBeUndefined();
+	});
+
+	it("reads web search queries, and how many results were asked for", () => {
+		expect(toolArgumentView("web_search", { queries: ["godot gdextension", "rust"], numResults: 5 })).toEqual({
+			kind: "search",
+			queries: ["godot gdextension", "rust"],
+			limit: 5,
+		});
+	});
+
+	it("takes a single query string as one query", () => {
+		expect(toolArgumentView("web_search", { queries: "一个查询" })).toMatchObject({ kind: "search", queries: ["一个查询"] });
+	});
+
+	it("reads a diagnostics sweep's range", () => {
+		expect(
+			toolArgumentView("lens_diagnostics", { source: "lsp", scope: "paths", mode: "full", paths: ["a.ts", "b.ts"] }),
+		).toEqual({ kind: "diagnostics", source: "lsp", scope: "paths", mode: "full", paths: ["a.ts", "b.ts"] });
+	});
+
+	it("takes one path, or none, for a sweep", () => {
+		expect(toolArgumentView("lens_diagnostics", { source: "session", path: "a.ts" })).toMatchObject({ paths: ["a.ts"] });
+		expect(toolArgumentView("lens_diagnostics", { source: "session" })).toMatchObject({ paths: [] });
+	});
 });

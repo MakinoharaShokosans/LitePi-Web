@@ -266,6 +266,55 @@
  * Output is unbounded: a build log or a test run can print tens of thousands of lines.
  * The box keeps its own scrollbar so the transcript keeps its shape.
  */
+/* A structured argument list: the three tools the installed extensions add, whose JSON would
+   bury the one line the call is actually about. */
+.argRow {
+  display: flex;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  line-height: 1.7;
+}
+
+.argLabel {
+  flex-shrink: 0;
+  width: 48px;
+  color: var(--ink-faint);
+}
+
+.argValue {
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+}
+
+.argChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.argChip {
+  padding: 2px 8px;
+  border: 1px solid var(--line-hairline);
+  border-radius: 999px;
+  background: var(--bg-recessed);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  color: var(--ink-secondary);
+}
+
+.argTag {
+  align-self: flex-start;
+  margin-bottom: 6px;
+  padding: 1px 8px;
+  border-radius: 4px;
+  background: var(--bg-recessed);
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.08em;
+  color: var(--ink-faint);
+}
+
 .outputBox {
   margin: 0;
   /* 18px per line at --fs-code: the cap keeps the ~20 rows it showed at 11px. */

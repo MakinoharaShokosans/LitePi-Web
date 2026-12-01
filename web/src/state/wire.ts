@@ -12,6 +12,7 @@ import type {
 	PiMessage,
 	PiToolResultMessage,
 	TimelineEntry,
+	ToolArgumentView,
 	ToolCallBlock,
 	ToolCallView,
 	Turn,
@@ -28,18 +29,42 @@ export function textFromContent(content: string | ContentBlock[] | undefined): s
 }
 
 /** One line that tells the operator what the tool call is doing. */
+/** Longest summary the row shows before it ellipses; the card's body has the rest. */
+const SUMMARY_LIMIT = 120;
+
+/**
+ * The words for a call whose arguments have a structured view.
+ *
+ * Without this the row is JSON: a `subagent` call would read `{"agent": "reviewer", "task":
+ * "只读审查…"}` where `reviewer · 审查侧栏` is the whole story, and a folded card shows nothing
+ * but its summary line.
+ */
+export function summaryOfView(view: ToolArgumentView): string | undefined {
+	if (view.kind === "subagent") return view.label === undefined ? view.agent : `${view.agent} · ${view.label}`;
+	if (view.kind === "search") return view.queries.join(" · ");
+	if (view.kind === "diagnostics") {
+		const parts = [view.source, view.scope, view.mode];
+		if (view.paths.length > 0) parts.push(`${view.paths.length} 个目标`);
+		return parts.filter((part): part is string => part !== undefined).join(" · ");
+	}
+	return undefined;
+}
+
 export function toolSummary(args: unknown): string {
 	if (typeof args === "object" && args !== null) {
 		const record = args as Record<string, unknown>;
 		for (const key of ["command", "filePath", "path", "pattern", "query", "url"]) {
 			const value = record[key];
 			if (typeof value === "string" && value.length > 0) {
-				return value.length > 120 ? `${value.slice(0, 120)}...` : value;
+				return clip(value);
 			}
 		}
 	}
-	const json = safeJson(args);
-	return json.length > 120 ? `${json.slice(0, 120)}...` : json;
+	return clip(safeJson(args));
+}
+
+function clip(value: string): string {
+	return value.length > SUMMARY_LIMIT ? `${value.slice(0, SUMMARY_LIMIT)}...` : value;
 }
 
 export function safeJson(value: unknown): string {
@@ -72,7 +97,7 @@ export function toolEntry(
 	return {
 		id,
 		name,
-		summary: toolSummary(args),
+		summary: view === undefined ? toolSummary(args) : (summaryOfView(view) ?? toolSummary(args)),
 		argumentsText: safeJson(args),
 		output: "",
 		status,

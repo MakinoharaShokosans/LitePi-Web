@@ -31,6 +31,12 @@ function pathOf(args: Record<string, unknown>): string | undefined {
 	return undefined;
 }
 
+function stringsOf(value: unknown): string[] {
+	if (typeof value === "string") return value.length === 0 ? [] : [value];
+	if (!Array.isArray(value)) return [];
+	return value.filter((item): item is string => typeof item === "string");
+}
+
 function hunksOf(args: Record<string, unknown>): { old: string; new: string }[] {
 	const hunks: { old: string; new: string }[] = [];
 	if (Array.isArray(args.edits)) {
@@ -72,6 +78,37 @@ export function toolArgumentView(name: string, args: unknown): ToolArgumentView 
 		const command = record.command;
 		if (typeof command !== "string") return undefined;
 		return { kind: "command", command };
+	}
+
+	// The three tools the installed extensions add: their arguments name what the call is
+	// about, and their JSON would bury it.
+	if (name === "subagent") {
+		const task = record.task;
+		if (typeof task !== "string") return undefined;
+		const agent = typeof record.agent === "string" ? record.agent : "?";
+		const label = typeof record.label === "string" ? record.label : undefined;
+		// The subagent tool runs in the background with `async`, and a workflow call has no
+		// single task — both are still the same tool with an agent and something to do.
+		return { kind: "subagent", agent, label, task, background: record.async === true };
+	}
+
+	if (name === "web_search") {
+		const queries = stringsOf(record.queries);
+		if (queries.length === 0) return undefined;
+		const limit = typeof record.numResults === "number" ? record.numResults : undefined;
+		return { kind: "search", queries, limit };
+	}
+
+	if (name === "lens_diagnostics") {
+		const source = typeof record.source === "string" ? record.source : undefined;
+		if (source === undefined) return undefined;
+		return {
+			kind: "diagnostics",
+			source,
+			scope: typeof record.scope === "string" ? record.scope : undefined,
+			mode: typeof record.mode === "string" ? record.mode : undefined,
+			paths: stringsOf(record.paths ?? record.path ?? record.file),
+		};
 	}
 
 	return undefined;

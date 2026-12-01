@@ -10,6 +10,7 @@ import {
 	textFromContent,
 	toolEntry,
 	toolOutputText,
+	summaryOfView,
 	toolSummary,
 	turnsFromMessages,
 } from "../web/src/state/wire.ts";
@@ -43,6 +44,33 @@ describe("textFromContent", () => {
 		expect(textFromContent("plain")).toBe("plain");
 		expect(textFromContent([])).toBe("");
 		expect(textFromContent(undefined)).toBe("");
+	});
+});
+
+describe("the summary of a call with a structured view", () => {
+	it("names the agent and the label instead of the arguments JSON", () => {
+		expect(summaryOfView({ kind: "subagent", agent: "reviewer", label: "审查侧栏", task: "t", background: false })).toBe(
+			"reviewer · 审查侧栏",
+		);
+	});
+
+	it("falls back to the agent alone when the call was not labelled", () => {
+		expect(summaryOfView({ kind: "subagent", agent: "reviewer", task: "t", background: false })).toBe("reviewer");
+	});
+
+	it("lists web queries on one line", () => {
+		expect(summaryOfView({ kind: "search", queries: ["甲", "乙"] })).toBe("甲 · 乙");
+	});
+
+	it("counts a diagnostics sweep's targets instead of printing them all", () => {
+		expect(
+			summaryOfView({ kind: "diagnostics", source: "lsp", scope: "paths", mode: "full", paths: ["a.ts", "b.ts"] }),
+		).toBe("lsp · paths · full · 2 个目标");
+	});
+
+	it("has nothing to say about a diff or a command, because the fallback already does", () => {
+		expect(summaryOfView({ kind: "command", command: "ls" })).toBeUndefined();
+		expect(summaryOfView({ kind: "write", path: "a.ts", content: "" })).toBeUndefined();
 	});
 });
 

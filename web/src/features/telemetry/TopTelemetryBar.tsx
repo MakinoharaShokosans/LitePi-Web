@@ -132,6 +132,7 @@ export function TopTelemetryBar() {
 	const refreshTip = useLeadTip("刷新会话统计与上下文占用");
 	const sessionPanelTip = useLeadTip("会话信息：身份、上下文占用、用量与队列", "Ctrl+I");
 	const filesPanelTip = useLeadTip("项目目录：查看并引用工作区文件");
+	const extensionPanelTip = useLeadTip("扩展面板：扩展写进来的状态与进度");
 
 	const session = state.session;
 	const stats = state.stats;
@@ -384,6 +385,20 @@ export function TopTelemetryBar() {
 					>
 						<SvgIcon name="folder" size={14} />
 					</button>
+
+					{/* Only while an extension is actually showing something: a panel button that
+					    opens an empty page is a promise the console cannot keep. */}
+					{Object.keys(state.extensionWidgets).length > 0 ? (
+						<button
+							type="button"
+							className="eng-icon-btn"
+							data-active={state.inspector === "extension" ? "true" : "false"}
+							onClick={() => setInspector(state.inspector === "extension" ? null : "extension")}
+							{...extensionPanelTip}
+						>
+							<SvgIcon name="plug" size={14} />
+						</button>
+					) : null}
 				</div>
 			</div>
 

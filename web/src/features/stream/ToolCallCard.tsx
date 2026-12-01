@@ -81,6 +81,69 @@ function scrollRegion(expanded: boolean, label: string): React.HTMLAttributes<HT
 	return expanded ? { tabIndex: 0, role: "region", "aria-label": label } : {};
 }
 
+/** The call's output: the same block for the generic fallback and for a structured view. */
+function OutputSection({ tool, expanded }: { tool: ToolCallView; expanded: boolean }) {
+	return (
+		<DetailSection title={tool.status === "error" ? "输出 · 失败" : "输出"}>
+			{tool.output.length > 0 ? (
+				<pre className={styles.outputBox} {...scrollRegion(expanded, `${tool.name} 输出`)}>
+					<AnsiText text={tool.output} />
+				</pre>
+			) : (
+				<div className={styles.emptyOutput}>
+					{tool.status === "running" ? "等待工具输出..." : "(无输出)"}
+				</div>
+			)}
+		</DetailSection>
+	);
+}
+
+function ArgumentRow({ label, value }: { label: string; value: string }) {
+	return (
+		<div className={styles.argRow}>
+			<span className={styles.argLabel}>{label}</span>
+			<span className={styles.argValue}>{value}</span>
+		</div>
+	);
+}
+
+/** A subagent's task, a search's queries, a sweep's range — the three the extensions add. */
+function StructuredArguments({ view }: { view: NonNullable<ToolCallView["view"]> }) {
+	if (view.kind === "subagent") {
+		// The summary row already names the agent and its label; the body is the task itself.
+		return (
+			<DetailSection title="任务">
+				{view.background ? <div className={styles.argTag}>后台运行</div> : null}
+				<pre className={styles.commandBox}>{view.task}</pre>
+			</DetailSection>
+		);
+	}
+	if (view.kind === "search") {
+		return (
+			<DetailSection title={view.limit === undefined ? "查询" : `查询 · 每次 ${view.limit} 条`}>
+				<div className={styles.argChips}>
+					{view.queries.map((query) => (
+						<span className={styles.argChip} key={query}>
+							{query}
+						</span>
+					))}
+				</div>
+			</DetailSection>
+		);
+	}
+	if (view.kind === "diagnostics") {
+		return (
+			<DetailSection title="诊断范围">
+				<ArgumentRow label="来源" value={view.source} />
+				{view.scope === undefined ? null : <ArgumentRow label="范围" value={view.scope} />}
+				{view.mode === undefined ? null : <ArgumentRow label="模式" value={view.mode} />}
+				{view.paths.length === 0 ? null : <ArgumentRow label="目标" value={view.paths.join("  ")} />}
+			</DetailSection>
+		);
+	}
+	return null;
+}
+
 function ToolBody({ tool, cancelled, expanded }: { tool: ToolCallView; cancelled: boolean; expanded: boolean }) {
 	const view = tool.view;
 
@@ -106,6 +169,15 @@ function ToolBody({ tool, cancelled, expanded }: { tool: ToolCallView; cancelled
 					<AnsiText text={view.content} />
 				</pre>
 			</DetailSection>
+		);
+	}
+
+	if (view?.kind === "subagent" || view?.kind === "search" || view?.kind === "diagnostics") {
+		return (
+			<>
+				<StructuredArguments view={view} />
+				<OutputSection tool={tool} expanded={expanded} />
+			</>
 		);
 	}
 
@@ -136,17 +208,7 @@ function ToolBody({ tool, cancelled, expanded }: { tool: ToolCallView; cancelled
 					{tool.argumentsText || "(无参数)"}
 				</pre>
 			</DetailSection>
-			<DetailSection title={tool.status === "error" ? "输出 · 失败" : "输出"}>
-				{tool.output.length > 0 ? (
-					<pre className={styles.outputBox} {...scrollRegion(expanded, `${tool.name} 输出`)}>
-						<AnsiText text={tool.output} />
-					</pre>
-				) : (
-					<div className={styles.emptyOutput}>
-						{tool.status === "running" ? "等待工具输出..." : "(无输出)"}
-					</div>
-				)}
-			</DetailSection>
+			<OutputSection tool={tool} expanded={expanded} />
 		</>
 	);
 }
