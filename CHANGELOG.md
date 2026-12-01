@@ -13,6 +13,10 @@ All notable changes are listed here. The format follows
   prompt opened as `#2` in a session whose page starts at `#26`. The marker now carries the
   page's offset and the following turn keeps counting up. Reported by the subagent that
   audited turn numbering; it could not fix it because the file was outside its scope.
+- **`/api/messages` without a `before` answered with an empty page.** The contract says an
+  omitted `before` is the newest page; the code passed `0`, which asks for the page ending at
+  the first message — a page with nothing in it. The client always sends `before`, so nobody
+  saw it; the test that pins the contract is what found it.
 - **The password gate has tests.** `server/auth.ts` decides whether the bridge starts and who
   may reach the operator's shell; it had eight exports and not one assertion. Twenty cases now
   cover the constant-time compare, the cookie's shape and its rotation, the wildcard refusal,

@@ -278,6 +278,7 @@ test go". Which file holds which invariant:
 
 | test | holds |
 | --- | --- |
+| `test/messages-page.test.ts` | the route in front of the paging arithmetic: what an omitted `before` means, what is clamped, what is a 400 |
 | `test/auth.test.ts` | the password gate: constant-time compare, the cookie and its rotation, the wildcard refusal, and the five-failure throttle |
 | `test/static.test.ts` | where a static request lands, including the malformed escape that used to reach the handler's catch |
 | `test/read-cache.test.ts` | the memo both readers of a session file go through: the stamp that makes reuse safe while pi is writing, the failed read that is not remembered, and which entry leaves first |
