@@ -58,5 +58,7 @@ export async function messagePage(
 	}
 	if (limit !== undefined && limit < 1) throw HttpError.badRequest("limit must be at least 1");
 
-	return transcriptPage(transcript, before ?? 0, Math.min(limit ?? PAGE_SIZE, MAX_PAGE_SIZE));
+	// No `before` means the newest page, which is what the contract above promises. Passing 0
+	// asked for the page ending at the first message, which is a page with nothing in it.
+	return transcriptPage(transcript, before ?? total, Math.min(limit ?? PAGE_SIZE, MAX_PAGE_SIZE));
 }
