@@ -44,6 +44,16 @@ describe("foldTurns", () => {
 		expect(folded).toEqual(turns.slice(0, turns.length - TURN_KEEP));
 	});
 
+	// The number is the product decision, so one case writes it as a number. Every other case
+	// is expressed with `TURN_KEEP`, which proves the rule agrees with the constant and says
+	// nothing about it: 3 → 4 would leave this suite green.
+	it("keeps the newest 3 turns of a 7-turn conversation and folds the other 4", () => {
+		const { folded, shown } = foldTurns(conversation(7));
+		expect(shown).toHaveLength(3);
+		expect(folded).toHaveLength(4);
+		expect(shown[0]?.index).toBe(5);
+	});
+
 	it("splits the conversation in one place, with no turn in both halves", () => {
 		const turns = conversation(12);
 		const { folded, shown } = foldTurns(turns);

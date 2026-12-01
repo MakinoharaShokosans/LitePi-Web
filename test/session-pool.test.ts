@@ -283,6 +283,34 @@ async function failure(run: () => Promise<unknown>): Promise<{ status?: number }
 	return caught as { status?: number };
 }
 
+describe("the idle budget a pool starts with", () => {
+	it("reclaims a process after an hour with no work, when no budget was given", async () => {
+		// The sweeper is an interval, so it has to be created *under* the fake clock to be
+		// driven by it. Nothing else is faked: the child process and the request timeouts are
+		// real, which is the only way this stays a test of the budget rather than of a timer.
+		vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+		const pool = new SessionPool({
+			piBin: process.execPath,
+			piArgs: [FAKE_PI],
+			stateFile: join(bench!.root, "idle-state.json"),
+			agentDir: bench!.agentDir,
+		});
+		try {
+			const opened = await pool.open(bench!.project);
+			expect(pool.get(opened.sessionFile)).toBe(opened);
+
+			await vi.advanceTimersByTimeAsync(59 * 60 * 1000);
+			expect(pool.get(opened.sessionFile)).toBe(opened);
+
+			await vi.advanceTimersByTimeAsync(2 * 60 * 1000);
+			expect(pool.get(opened.sessionFile)).toBeUndefined();
+		} finally {
+			await pool.closeAll();
+			vi.useRealTimers();
+		}
+	});
+});
+
 describe("read-only bootstrap", () => {
 	it("paints a stored session from its file and starts no pi process", async () => {
 		const path = writeSessionFile(bench!, "s1.jsonl", bench!.project, [
@@ -300,6 +328,19 @@ describe("read-only bootstrap", () => {
 		expect(identitySessions(bench!.agentDir)).toEqual([]);
 		expect(commands(bench!.log)).toEqual([]);
 		expect(bench!.pool.get(path)).toBeUndefined();
+	});
+
+	// 30 is the number the console pages a long conversation by, so it is asserted as a
+	// number: a suite that paged by `PAGE_SIZE` would follow the constant wherever it went.
+	it("paints the newest 30 messages of a 45-message session and says there is more", async () => {
+		const entries = Array.from({ length: 45 }, (_, index) => messageLine("user", `m${index}`, index + 1));
+		const path = writeSessionFile(bench!, "long.jsonl", bench!.project, entries);
+
+		const payload = await api.bootstrap(contextOf(bench!), bench!.project, path);
+
+		expect(payload.messages).toHaveLength(30);
+		expect(payload.hasMore).toBe(true);
+		expect(payload.oldestOffset).toBe(15);
 	});
 
 	it("paints the session that has a process when the request names none", async () => {

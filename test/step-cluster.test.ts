@@ -70,6 +70,13 @@ describe("clusterRows", () => {
 		expect(cluster.hidden).toBe(12 - CLUSTER_KEEP);
 	});
 
+	// Written as numbers, not as `CLUSTER_KEEP`: the suite has to fail when the setting moves.
+	it("keeps the newest 5 steps of a run of 12 and folds the other 7", () => {
+		const cluster = clusterOf(clusterRows(toRows(Array.from({ length: 12 }, (_, index) => step(index)))));
+		expect(cluster.hidden).toBe(7);
+		expect(cluster.rows).toHaveLength(12);
+	});
+
 	it("counts by verb, not as a total", () => {
 		const rows = toRows([...Array.from({ length: 10 }, () => thinking("t")), ...Array.from({ length: 10 }, () => bash("b"))]);
 		const cluster = clusterOf(clusterRows(rows));
