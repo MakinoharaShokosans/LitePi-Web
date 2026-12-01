@@ -12,18 +12,22 @@
 
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { CLUSTER_KEEP, clusterSummary, type Row } from "./rows.ts";
+import { CLUSTER_KEEP, clusterSummary, stepTotal, type Row } from "./rows.ts";
 import styles from "./ClusterRow.module.css";
 
 export interface ClusterRowProps {
-	row: Extract<Row, { kind: "cluster" }>;
+	/** A cluster folds the middle of one turn; a work row folds a whole finished turn. */
+	row: Extract<Row, { kind: "cluster" | "work" }>;
 	renderStep: (row: Row) => ReactNode;
 }
 
 export function ClusterRow({ row, renderStep }: ClusterRowProps) {
 	const [open, setOpen] = useState(false);
-	const visible = open ? row.rows : row.rows.slice(-CLUSTER_KEEP);
+	/** A whole turn folds to nothing above its delivery; a cluster keeps the newest steps. */
+	const whole = row.kind === "work";
+	const visible = open ? row.rows : whole ? [] : row.rows.slice(-CLUSTER_KEEP);
 	const summary = clusterSummary(row.counts);
+	const lead = whole ? `本轮 ${stepTotal(row.counts)} 步` : `共 ${row.rows.length} 步`;
 
 	return (
 		<div className={styles.cluster}>
@@ -35,7 +39,7 @@ export function ClusterRow({ row, renderStep }: ClusterRowProps) {
 			>
 				<span className={styles.clusterMark} aria-hidden="true" />
 				<span className={styles.clusterText}>
-					<span className={styles.clusterLead}>共 {row.rows.length} 步</span>
+					<span className={styles.clusterLead}>{lead}</span>
 					{summary}
 					{row.counts.failed > 0 ? (
 						<span className={styles.clusterFailed}>{row.counts.failed} 次失败</span>

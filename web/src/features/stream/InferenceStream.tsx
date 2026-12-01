@@ -24,7 +24,7 @@ import { EngineeringComposer } from "./EngineeringComposer.tsx";
 import { FoldedTurns } from "./FoldedTurns.tsx";
 import styles from "./InferenceStream.module.css";
 import { PendingTurn } from "./PendingTurn.tsx";
-import { awaitingNextTurn, foldTurns, nextTurnNumber, TURN_KEEP } from "./turnFacts.ts";
+import { awaitingNextTurn, foldsDelivery, foldTurns, nextTurnNumber, TURN_KEEP } from "./turnFacts.ts";
 import { TurnBlock } from "./TurnBlock.tsx";
 import { TurnRail } from "./TurnRail.tsx";
 import { useTurnList } from "./useTurnList.ts";
@@ -69,6 +69,9 @@ export function InferenceStream() {
 		hoverTurn,
 		endHoverTurn,
 	} = useTurnList(fold.shown, state.running, state.session?.sessionFile ?? null, foldOpen, waiting);
+
+	/** The turn being read or watched: the only one drawn with its work in the open. */
+	const newestTurnId = turns.at(-1)?.id ?? null;
 
 	/** The folded turns, as the rail's one range node: a fold must not make them uncountable. */
 	const foldedRange = useMemo(() => {
@@ -176,6 +179,7 @@ export function InferenceStream() {
 									>
 										<TurnBlock
 											turn={turn}
+											deliveryOnly={foldsDelivery(turn, newestTurnId)}
 											now={now}
 											running={state.running}
 											onFork={askFork}

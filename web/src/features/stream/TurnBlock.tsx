@@ -12,10 +12,13 @@ import { EntryRow } from "./EntryRow.tsx";
 import { toRows } from "./rows.ts";
 import { TurnActions } from "./TurnActions.tsx";
 import { formatTurnElapsed, isSeamOnlyTurn } from "./turnFacts.ts";
+import { foldDelivery } from "./rows.ts";
 import styles from "./TurnBlock.module.css";
 
 export interface TurnBlockProps {
 	turn: Turn;
+	/** Draws question, one line of work and the answer: every turn but the newest. */
+	deliveryOnly: boolean;
 	now: number;
 	running: boolean;
 	onFork: (turn: Turn) => void;
@@ -32,6 +35,7 @@ export interface TurnBlockProps {
 export const TurnBlock = memo(
 	function TurnBlock({
 		turn,
+		deliveryOnly,
 		now,
 		running,
 		onFork,
@@ -41,7 +45,11 @@ export const TurnBlock = memo(
 		onRevert,
 	}: TurnBlockProps) {
 		const streaming = turn.status === "streaming";
-		const rows = useMemo(() => toRows(turn.entries), [turn.entries]);
+		const rows = useMemo(() => {
+			const built = toRows(turn.entries);
+			// A past turn is read for what it delivered; only the newest one is watched.
+			return deliveryOnly ? foldDelivery(built) : built;
+		}, [turn.entries, deliveryOnly]);
 		const elapsedLabel = formatTurnElapsed(turn, now);
 		const statusLabel = streaming ? "推理中" : turn.status === "error" ? "异常" : "完成";
 		const retry = useCallback(() => onResend(turn.userPrompt), [onResend, turn.userPrompt]);
@@ -98,6 +106,7 @@ export const TurnBlock = memo(
 	},
 	(previous, next) =>
 		previous.turn === next.turn &&
+		previous.deliveryOnly === next.deliveryOnly &&
 		previous.running === next.running &&
 		(previous.turn.status !== "streaming" || previous.now === next.now),
 );

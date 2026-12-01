@@ -28,7 +28,7 @@ export function EntryRow({ row, ...props }: RowProps & { row: Row }) {
 	const { streaming, aborted, onRetry, onSwitchModel } = props;
 	if (row.kind === "reads") return <ToolGroup tools={row.tools} aborted={aborted} />;
 	if (row.kind === "seams") return <CompactionSeam entries={row.entries} />;
-	if (row.kind === "cluster") {
+	if (row.kind === "cluster" || row.kind === "work") {
 		return <ClusterRow row={row} renderStep={(step) => <EntryRow key={step.key} row={step} {...props} />} />;
 	}
 

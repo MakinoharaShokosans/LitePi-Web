@@ -92,6 +92,27 @@ const PROBES = [
 		tests: ["test/paint-actions.test.ts"],
 	},
 	{
+		name: "a page numbers its turns by position instead of by question",
+		file: "web/src/state/wire.ts",
+		find: "const index = Math.max(turnOffset + usersSeen, 1);",
+		replace: "const index = Math.max(turnOffset + turns.length + 1, 1);",
+		tests: ["test/turn-numbering.test.ts"],
+	},
+	{
+		name: "a turn cut by a page boundary is drawn twice",
+		file: "web/src/state/reducer.ts",
+		find: 'tail !== undefined && head !== undefined && head.userPrompt === "" && head.index === tail.index',
+		replace: "false",
+		tests: ["test/turn-numbering.test.ts"],
+	},
+	{
+		name: "a past turn folds its answer away with the work",
+		file: "web/src/features/stream/rows.ts",
+		find: "const cut = answer > 0 ? answer : Math.max(rows.length - 2, 0);",
+		replace: "const cut = rows.length;",
+		tests: ["test/turn-delivery.test.ts"],
+	},
+	{
 		name: "the turn fold keeps four turns instead of three",
 		file: "web/src/features/stream/turnFacts.ts",
 		find: "export const TURN_KEEP = 3;",

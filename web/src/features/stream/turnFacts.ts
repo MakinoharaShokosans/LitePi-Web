@@ -78,6 +78,18 @@ export function isSeamOnlyTurn(turn: Turn): boolean {
 	return turn.userPrompt.trim() === "" && turn.entries.every((entry) => entry.kind === "compaction");
 }
 
+/**
+ * Whether a turn draws as its delivery only: question, one line of work, answer.
+ *
+ * Every turn but the newest one, and never a turn still being written — the newest is the one
+ * being read or watched, and a fold it cannot open itself would hide the work in progress. The
+ * newest turn is named by id rather than by position, because a page cut in two halves can put
+ * a continuation after the turn that owns the question.
+ */
+export function foldsDelivery(turn: Turn, newestTurnId: string | null): boolean {
+	return turn.status !== "streaming" && turn.id !== newestTurnId && !isSeamOnlyTurn(turn);
+}
+
 /** Changes whenever the active turn grows, which is when the view should re-pin. */
 export function tailStreamSignature(turn: Turn | undefined): string {
 	if (!turn) return "";

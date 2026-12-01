@@ -13,6 +13,19 @@ All notable changes are listed here. The format follows
   prompt opened as `#2` in a session whose page starts at `#26`. The marker now carries the
   page's offset and the following turn keeps counting up. Reported by the subagent that
   audited turn numbering; it could not fix it because the file was outside its scope.
+- **A turn cut by a page boundary was drawn twice, with a wrong number on both halves.**
+  `turnsFromMessages` numbered a page's turns by their position in that page plus the offset,
+  which assumes the page starts on a user message. A page that starts mid-turn opens a
+  synthetic continuation first, so every number in the page came out one too high — measured
+  on the 77-turn session in this repo, the six pages numbered `73..78` where the truth is
+  `72..77`. The same turn then appeared at two numbers, the boundary join never matched, and
+  the six steps above each seam read as a different turn. The number is now the offset plus the
+  questions the page holds, and the head that continues the turn the older page ended joins it.
+- **A finished turn is now drawn as question, one line of work, and answer.** Folding only the
+  newest three turns left every older one as a wall of tool cards and thinking: the delivery —
+  the part worth reading — sat under twenty rows of road. Every turn but the newest now folds
+  its middle into one line that says what the work consisted of and opens on a click; a turn
+  with no answer yet keeps its last two rows, and the streaming turn is never folded.
 - **Icons were drawn with square ends, at five sizes, and never answered the pointer.** 39
   glyphs shared a 1.5 stroke with `strokeLinecap="square"` and `miter` joins, filled the 24 grid
   out to `3..21`, and rendered at 10/11/12/13/14px — so at the small sizes a 0.75px line landed

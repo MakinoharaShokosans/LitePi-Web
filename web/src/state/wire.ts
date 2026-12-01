@@ -99,9 +99,19 @@ export function turnsFromMessages(
 	const turns: Turn[] = [];
 	const tools = new Map<string, ToolCallView>();
 	let current: Turn | null = null;
+	/**
+	 * How many user messages of *this page* have opened a turn.
+	 *
+	 * A turn number counts user messages, so it cannot be read off `turns.length`: a page that
+	 * begins in the middle of a turn opens one synthetic turn before reaching any user message,
+	 * and counting that one made the page start at `#78` when the turn it continues is `#77` —
+	 * the same `#3` twice in a row once the older page was prepended, and one turn drawn as two.
+	 */
+	let usersSeen = 0;
 
-	const openTurn = (userPrompt: string, startedAt?: number): Turn => {
-		const index = turnOffset + turns.length + 1;
+	const openTurn = (userPrompt: string, startedAt?: number, fromUser = false): Turn => {
+		if (fromUser) usersSeen += 1;
+		const index = Math.max(turnOffset + usersSeen, 1);
 		const turn: Turn = {
 			id: `turn_${index}`,
 			index,
@@ -118,7 +128,7 @@ export function turnsFromMessages(
 
 	for (const message of messages) {
 		if (message.role === "user") {
-			openTurn(textFromContent(message.content), message.timestamp);
+			openTurn(textFromContent(message.content), message.timestamp, true);
 			continue;
 		}
 

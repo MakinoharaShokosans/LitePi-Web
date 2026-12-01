@@ -245,6 +245,18 @@ write-only, and an empty box means "keep what is stored".
    the top, and two rows then claimed the same number. It gets no node on the rail either: a
    node is a labelled jump target, and this row has no label to give it.
 
+10. **A page boundary is not a turn.** A turn number counts questions, so it cannot be read
+    off how many turns a page happened to open: a page that starts mid-turn opens one synthetic
+    continuation before it reaches a user message, and counting that shifted every number in the
+    page by one. The offset plus the questions the page actually holds is the number; a head
+    that continues the turn the older page ended is *joined* to it rather than drawn again — the
+    two halves share a number by construction, and the head keeps its id because a live run may
+    still be writing into it.
+11. **A finished turn is read for what it delivered.** Question, one line of work, answer: the
+    newest turn keeps its work in the open because it is the one being watched, and every older
+    one folds its road. A turn with no answer yet is not a delivered turn, so it keeps its last
+    two rows instead of folding to nothing.
+
 ## Testing map
 
 The suite is the reason a change this size is safe to make: `pnpm test` (vitest, Node for the

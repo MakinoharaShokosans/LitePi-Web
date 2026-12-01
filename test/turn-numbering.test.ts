@@ -13,6 +13,12 @@ import { initialState, type ConsoleState } from "../web/src/state/types.ts";
 import { turnsFromMessages } from "../web/src/state/wire.ts";
 
 const prompt = (text: string, timestamp: number): PiMessage => ({ role: "user", content: text, timestamp });
+/** What a turn produced, so a page can be cut through the middle of one. */
+const answer = (text: string, timestamp: number): PiMessage => ({
+	role: "assistant",
+	content: [{ type: "text", text }],
+	timestamp,
+});
 
 /** A page of `count` prompts, one turn each, as the bridge hands a transcript over. */
 const page = (count: number, firstTimestamp = 1000): PiMessage[] =>
@@ -108,5 +114,45 @@ describe("prepending an older page", () => {
 		// The turns that were already on screen keep the numbers the reader saw.
 		expect(after.turns.slice(-2).map((turn) => turn.index)).toEqual(before.turns.map((turn) => turn.index));
 		expect(after.turns.map((turn) => turn.userPrompt)).toEqual(["第 1 问", "第 2 问", "第 1 问", "第 2 问"]);
+	});
+});
+
+describe("a page cut through the middle of a turn", () => {
+	it("numbers the continuation with the turn it continues, not one past it", () => {
+		// 76 questions came before this page, and the page opens on the work of the 76th: no
+		// user message is in it yet, so `turns.length` must not be what numbers the turn.
+		const continuation = turnsFromMessages([answer("接着做", 9000)], [], 76);
+		expect(continuation.map((turn) => turn.index)).toEqual([76]);
+		expect(continuation[0]?.userPrompt).toBe("");
+	});
+
+	it("counts the rest of the page from the questions it actually holds", () => {
+		const mixed = turnsFromMessages([answer("旧一轮的尾巴", 9000), prompt("新问题", 9001), answer("答", 9002)], [], 76);
+		expect(mixed.map((turn) => turn.index)).toEqual([76, 77]);
+	});
+
+	it("joins the two halves into one turn when the older page arrives", () => {
+		// The bridge pages by message, so one turn can straddle two pages: the question ends the
+		// older page, the work it produced opens the newer one. Both halves number 76, and the
+		// transcript drew `#76` twice until they were joined.
+		const newest = painted([answer("做完了", 9000)], 76);
+		expect(newest.turns.map((turn) => turn.index)).toEqual([76]);
+
+		const joined = consoleReducer(newest, {
+			type: "prepend_older",
+			messages: [prompt("第四问", 8000), answer("开工", 8001)],
+			compactions: [],
+			hasMore: false,
+			oldestOffset: 0,
+			turnOffset: 75,
+		});
+
+		expect(joined.turns.map((turn) => turn.index)).toEqual([76]);
+		expect(joined.turns[0]?.userPrompt).toBe("第四问");
+		// The work of both halves is in that one turn, oldest first.
+		expect(joined.turns[0]?.entries.map((entry) => (entry.kind === "markdown" ? entry.text : entry.kind))).toEqual([
+			"开工",
+			"做完了",
+		]);
 	});
 });

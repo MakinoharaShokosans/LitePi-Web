@@ -217,9 +217,30 @@ export function consoleReducer(state: ConsoleState, action: Action): ConsoleStat
 			const older = turnsFromMessages(action.messages, action.compactions, action.turnOffset).map(
 				(turn, index) => ({ ...turn, id: `turn_${action.oldestOffset}_${index + 1}` }),
 			);
+			/**
+			 * Paging cuts turns at message boundaries, and a cut through the middle of a turn
+			 * leaves the user's question at the end of the older page and the work it produced at
+			 * the head of the newer one. The two halves carry the same number by construction, so
+			 * they are one turn: the head keeps its id — the live run may still be writing into it
+			 * — and inherits the question the older page brought.
+			 */
+			const tail = older.at(-1);
+			const head = state.turns[0];
+			const cutTurn =
+				tail !== undefined && head !== undefined && head.userPrompt === "" && head.index === tail.index
+					? {
+							...head,
+							userPrompt: tail.userPrompt,
+							startedAt: tail.startedAt,
+							entries: [...tail.entries, ...head.entries],
+						}
+					: null;
 			return {
 				...state,
-				turns: [...older, ...state.turns],
+				turns:
+					cutTurn === null
+						? [...older, ...state.turns]
+						: [...older.slice(0, -1), cutTurn, ...state.turns.slice(1)],
 				hasMore: action.hasMore,
 				oldestOffset: action.oldestOffset,
 				loadingOlder: false,

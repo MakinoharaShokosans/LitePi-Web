@@ -15,6 +15,7 @@ export type Row =
 	| { key: string; kind: "reads"; tools: ToolCallView[] }
 	| { key: string; kind: "seams"; entries: Extract<TimelineEntry, { kind: "compaction" }>[] }
 	| { key: string; kind: "cluster"; rows: Row[]; counts: StepCounts; hidden: number }
+	| { key: string; kind: "work"; rows: Row[]; counts: StepCounts }
 	| { key: string; kind: "entry"; entry: TimelineEntry };
 
 /** What a run of work is made of, counted for the one line that stands in for it. */
@@ -96,6 +97,32 @@ export function clusterSummary(counts: StepCounts): string {
 	if (counts.read > 0) parts.push(`读取 ${counts.read}`);
 	if (counts.other > 0) parts.push(`工具 ${counts.other}`);
 	return parts.join(" · ");
+}
+
+/** How many steps a set of counts adds up to, for the line that stands in for them. */
+export function stepTotal(counts: StepCounts): number {
+	return counts.thinking + counts.run + counts.edit + counts.read + counts.other;
+}
+
+/**
+ * Folds a finished turn down to its question, one line about the work, and its delivery.
+ *
+ * What a turn is *for* is the answer: everything above it is the road, and a conversation of
+ * twenty past turns is twenty roads. The question stays (the block already draws it), the last
+ * answer stays, and the middle becomes one line that says how much work it took and opens on a
+ * click. A turn with no answer yet keeps its last two rows instead of folding to nothing —
+ * a turn whose delivery is still being written is not a turn that delivered.
+ */
+export function foldDelivery(rows: Row[]): Row[] {
+	const answer = rows.findLastIndex((row) => row.kind === "entry" && row.entry.kind === "markdown");
+	const cut = answer > 0 ? answer : Math.max(rows.length - 2, 0);
+	const work = rows.slice(0, cut);
+	if (work.length === 0) return rows;
+	const first = work[0];
+	return [
+		{ key: `work_${first?.key ?? "0"}`, kind: "work", rows: work, counts: countSteps(work) },
+		...rows.slice(cut),
+	];
 }
 
 /**
