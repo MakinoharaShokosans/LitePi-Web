@@ -68,7 +68,7 @@ export interface ConsoleStore {
 export function createConsoleStore({ dispatch, cells, rebuildStream }: ConsoleStoreWiring): ConsoleStore {
 	const { state: stateRef, running: runningRef, flushing: flushingRef, reloading: reloadingRef, sendTimers } =
 		cells;
-	const paint = createPaintActions({ dispatch, state: stateRef, rebuildStream });
+	const paint = createPaintActions({ client: apiClient, dispatch, state: stateRef, rebuildStream });
 
 	// ---------------------------------------------------------------------------
 	// Sending a prompt

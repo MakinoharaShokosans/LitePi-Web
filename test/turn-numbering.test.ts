@@ -1,0 +1,73 @@
+/**
+ * Turn numbers are absolute, not per-page: a session painted from a page cut at message 30
+ * still opens its next turn as `#26`. Reading the offset as 0 in `nextTurnIndex`, or
+ * dropping it in `turnsFromMessages`, relabels a resumed session from `#1` — two rows then
+ * claim the same number and the transcript contradicts its own history.
+ */
+
+import { describe, expect, it } from "vitest";
+import type { PiMessage } from "../web/src/api/types.ts";
+import { consoleReducer } from "../web/src/state/reducer.ts";
+import { newTurn, nextTurnIndex } from "../web/src/state/turns.ts";
+import { initialState, type ConsoleState } from "../web/src/state/types.ts";
+import { turnsFromMessages } from "../web/src/state/wire.ts";
+
+const prompt = (text: string, timestamp: number): PiMessage => ({ role: "user", content: text, timestamp });
+
+/** A page of `count` prompts, one turn each, as the bridge hands a transcript over. */
+const page = (count: number, firstTimestamp = 1000): PiMessage[] =>
+	Array.from({ length: count }, (_, index) => prompt(`第 ${index + 1} 问`, firstTimestamp + index));
+
+/** A painted session: the page on screen and how many turns the session holds before it. */
+const painted = (messages: PiMessage[], turnOffset: number): ConsoleState => ({
+	...initialState,
+	turns: turnsFromMessages(messages, [], turnOffset),
+	turnOffset,
+});
+
+describe("nextTurnIndex", () => {
+	it("numbers the first turn of a page from the offset it was cut at, not from 1", () => {
+		const state = painted([], 25);
+		expect(nextTurnIndex(state)).toBe(26);
+		expect(newTurn(nextTurnIndex(state), "下一问").id).toBe("turn_26");
+	});
+
+	it("counts from the newest painted turn, which already carries the offset", () => {
+		const state = painted(page(2), 25);
+		expect(state.turns.map((turn) => turn.index)).toEqual([26, 27]);
+		expect(nextTurnIndex(state)).toBe(28);
+	});
+
+	it("numbers a session painted from its beginning from 1", () => {
+		expect(nextTurnIndex(painted([], 0))).toBe(1);
+	});
+});
+
+describe("turnsFromMessages", () => {
+	it("starts a paged conversation at turnOffset + 1 and keeps climbing", () => {
+		const turns = turnsFromMessages(page(3), [], 25);
+		expect(turns.map((turn) => turn.index)).toEqual([26, 27, 28]);
+		expect(turns.map((turn) => turn.id)).toEqual(["turn_26", "turn_27", "turn_28"]);
+	});
+});
+
+describe("prepending an older page", () => {
+	it("numbers the older turns below the painted ones and renumbers nothing above them", () => {
+		const before = painted(page(2, 5000), 25);
+		expect(before.turns.map((turn) => turn.index)).toEqual([26, 27]);
+
+		const after = consoleReducer(before, {
+			type: "prepend_older",
+			messages: page(2, 0),
+			compactions: [],
+			hasMore: false,
+			oldestOffset: 0,
+			turnOffset: 23,
+		});
+
+		expect(after.turns.map((turn) => turn.index)).toEqual([24, 25, 26, 27]);
+		// The turns that were already on screen keep the numbers the reader saw.
+		expect(after.turns.slice(-2).map((turn) => turn.index)).toEqual(before.turns.map((turn) => turn.index));
+		expect(after.turns.map((turn) => turn.userPrompt)).toEqual(["第 1 问", "第 2 问", "第 1 问", "第 2 问"]);
+	});
+});

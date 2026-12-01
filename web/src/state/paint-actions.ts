@@ -7,7 +7,7 @@
  * one input besides the reducer: the state of the latest render.
  */
 
-import { apiClient } from "../api/client.ts";
+import type { ConsoleTransport } from "../api/client.ts";
 import type { BootstrapPayload, ProjectSessions } from "../api/types.ts";
 import type { StateCell } from "./actions.ts";
 import type { ConsoleActions } from "./console-store.tsx";
@@ -50,6 +50,8 @@ const STRIP_DELAY_MS = 200;
 
 /** What a paint command needs to exist at all. */
 export interface PaintActionWiring {
+	/** The transport this console talks through: the bridge, or the demo fixture. */
+	readonly client: ConsoleTransport;
 	readonly dispatch: (action: Action) => void;
 	/** The state of the latest render, read at call time instead of closed over. */
 	readonly state: StateCell<ConsoleState>;
@@ -69,19 +71,24 @@ export interface PaintActions {
 }
 
 /** Builds the paint commands once: the provider keeps the result for the life of the page. */
-export function createPaintActions({ dispatch, state: stateRef, rebuildStream }: PaintActionWiring): PaintActions {
+export function createPaintActions({
+	client,
+	dispatch,
+	state: stateRef,
+	rebuildStream,
+}: PaintActionWiring): PaintActions {
 	// ---------------------------------------------------------------------------
 	// What the bridge reports
 	// ---------------------------------------------------------------------------
 
 	const refreshStats = async (): Promise<void> => {
-		if (apiClient.mode !== "bridge") return;
-		const live = await apiClient.liveState();
+		if (client.mode !== "bridge") return;
+		const live = await client.liveState();
 		dispatch({ type: "set_stats", stats: live.stats });
 	};
 
 	const refreshSessions = async (): Promise<ProjectSessions[]> => {
-		const projects = await apiClient.sessions();
+		const projects = await client.sessions();
 		dispatch({ type: "set_projects", projects });
 		return projects;
 	};
@@ -94,7 +101,7 @@ export function createPaintActions({ dispatch, state: stateRef, rebuildStream }:
 	 */
 	const checkPreflight = async (refresh?: boolean): Promise<void> => {
 		try {
-			dispatch({ type: "set_preflight", report: await apiClient.preflight(refresh) });
+			dispatch({ type: "set_preflight", report: await client.preflight(refresh) });
 		} catch {
 			// The report is machine state, not console state: a failed check is worth no bar.
 		}
@@ -115,13 +122,13 @@ export function createPaintActions({ dispatch, state: stateRef, rebuildStream }:
 	const startPainted = async (payload: BootstrapPayload): Promise<BootstrapPayload> => {
 		const file = payload.state?.sessionFile;
 		// The demo transport has no processes to start; only a real bridge can be asked.
-		if (payload.process !== "stopped" || file === undefined || apiClient.mode !== "bridge") return payload;
+		if (payload.process !== "stopped" || file === undefined || client.mode !== "bridge") return payload;
 		const cwd = payload.project.cwd;
-		apiClient.setWorkspace(cwd);
-		apiClient.setSession(file);
+		client.setWorkspace(cwd);
+		client.setSession(file);
 		// A failed start leaves the read-only paint in place; startAndPaint reports the reason
 		// when the operator asked for this session by name.
-		return apiClient.openSession(cwd, file).catch(() => payload);
+		return client.openSession(cwd, file).catch(() => payload);
 	};
 
 	/**
@@ -135,11 +142,11 @@ export function createPaintActions({ dispatch, state: stateRef, rebuildStream }:
 	 */
 	const bootstrapOrAnyProject = async (): Promise<BootstrapPayload> => {
 		try {
-			return await apiClient.bootstrap();
+			return await client.bootstrap();
 		} catch (error) {
 			if (!(error instanceof Error) || !/no such directory/.test(error.message)) throw error;
-			apiClient.setWorkspace(null);
-			return apiClient.bootstrap();
+			client.setWorkspace(null);
+			return client.bootstrap();
 		}
 	};
 
@@ -151,14 +158,14 @@ export function createPaintActions({ dispatch, state: stateRef, rebuildStream }:
 	 */
 	const reloadFromBridge = async (): Promise<void> => {
 		try {
-			const auth = await apiClient.auth();
+			const auth = await client.auth();
 			dispatch({ type: "set_auth", auth });
 			if (auth.required && !auth.authenticated) return;
 		} catch {
 			// A bridge that cannot answer `/api/auth/status` is not a bridge this tab can use.
 		}
 		const payload = await bootstrapOrAnyProject();
-		apiClient.setWorkspace(payload.project.cwd);
+		client.setWorkspace(payload.project.cwd);
 		dispatch({ type: "hydrate", payload: await startPainted(payload) });
 		// A repaint is the one moment a mounted drive or a pruned project can have changed.
 		void checkPreflight();
@@ -169,7 +176,7 @@ export function createPaintActions({ dispatch, state: stateRef, rebuildStream }:
 	 * that fell back to the demo find the bridge again; the new epoch rebuilds the stream.
 	 */
 	const retryBootstrap = async (): Promise<void> => {
-		apiClient.reset();
+		client.reset();
 		await reloadFromBridge();
 		rebuildStream();
 	};
@@ -196,9 +203,9 @@ export function createPaintActions({ dispatch, state: stateRef, rebuildStream }:
 		if (session.messageCount > 0 || current.turns.length > 0) return;
 		if (current.running || current.pending || session.isStreaming || session.isCompacting) return;
 		// The demo transport has one conversation and no session tree to keep tidy.
-		if (apiClient.mode === "demo") return;
+		if (client.mode === "demo") return;
 		try {
-			await apiClient.deleteSession(path);
+			await client.deleteSession(path);
 		} catch {
 			// A session the bridge refused to delete stays where it is: an abandoned empty
 			// conversation is not worth a bar over the transcript the operator just opened.
@@ -217,8 +224,8 @@ export function createPaintActions({ dispatch, state: stateRef, rebuildStream }:
 		// Reading another conversation is leaving this one; an unsent one does not survive it.
 		// The snapshot is taken first: the paints below replace what `stateRef` holds.
 		const leaving = path !== stateRef.current.session?.sessionFile ? discardEmptySession() : Promise.resolve();
-		apiClient.setWorkspace(cwd);
-		apiClient.setSession(path);
+		client.setWorkspace(cwd);
+		client.setSession(path);
 		// Paint what exists *now* — the file on disk, or a process that is already running —
 		// before asking for a process to be started. Starting pi is the slow half of this
 		// click (MCP servers, the model list); reading the file is not, and a console that
@@ -228,20 +235,20 @@ export function createPaintActions({ dispatch, state: stateRef, rebuildStream }:
 		// click is slow, then stays up until the process has answered.
 		const strip = setTimeout(() => dispatch({ type: "begin_open", path }), STRIP_DELAY_MS);
 		try {
-			dispatch({ type: "set_session", payload: await apiClient.bootstrap() });
+			dispatch({ type: "set_session", payload: await client.bootstrap() });
 		} catch {
 			// The read-only paint is the fast half, not the authoritative one: the start below
 			// reports a bridge that is not answering.
 		}
 		await leaving;
 		try {
-			dispatch({ type: "set_session", payload: await apiClient.openSession(cwd, path) });
+			dispatch({ type: "set_session", payload: await client.openSession(cwd, path) });
 		} catch (error) {
 			dispatch({
 				type: "set_stop_feedback",
 				text: `启动失败 · ${errorMessage(error, "请求未送达 bridge")} · 先按文件显示`,
 			});
-			dispatch({ type: "set_session", payload: await apiClient.bootstrap() });
+			dispatch({ type: "set_session", payload: await client.bootstrap() });
 		} finally {
 			clearTimeout(strip);
 			dispatch({ type: "end_open" });
@@ -277,12 +284,12 @@ export function createPaintActions({ dispatch, state: stateRef, rebuildStream }:
 			}
 		}
 
-		apiClient.setWorkspace(target);
+		client.setWorkspace(target);
 		// Leaving an empty conversation for a new one: the click disposes of the old one too.
 		await discardEmptySession();
 		try {
-			const payload = await apiClient.newSession();
-			apiClient.setSession(payload.state?.sessionFile ?? null);
+			const payload = await client.newSession();
+			client.setSession(payload.state?.sessionFile ?? null);
 			dispatch({ type: "set_session", payload });
 		} catch (error) {
 			dispatch({
@@ -311,7 +318,7 @@ export function createPaintActions({ dispatch, state: stateRef, rebuildStream }:
 		/** Starts a session's pi process explicitly. */
 		openSession: (cwd, path) => startAndPaint(cwd, path),
 		stopSession: async (path) => {
-			const workspaces = await apiClient.stopSession(path);
+			const workspaces = await client.stopSession(path);
 			dispatch({ type: "set_workspaces", workspaces });
 			// The process we were reading is gone, so its turn will never report back:
 			// close what is on screen instead of leaving it "running" forever.
@@ -320,18 +327,18 @@ export function createPaintActions({ dispatch, state: stateRef, rebuildStream }:
 			}
 		},
 		renameSession: async (cwd, path, name) => {
-			apiClient.setWorkspace(cwd);
-			const projects = await apiClient.renameSession(path, name);
+			client.setWorkspace(cwd);
+			const projects = await client.renameSession(path, name);
 			dispatch({ type: "set_projects", projects });
 			dispatch({ type: "rename_session", path, name });
 		},
 		deleteSession: async (cwd, path) => {
-			apiClient.setWorkspace(cwd);
-			const projects = await apiClient.deleteSession(path);
+			client.setWorkspace(cwd);
+			const projects = await client.deleteSession(path);
 			dispatch({ type: "set_projects", projects });
 			if (stateRef.current.session?.sessionFile === path) {
-				apiClient.setSession(null);
-				const payload = await apiClient.bootstrap();
+				client.setSession(null);
+				const payload = await client.bootstrap();
 				// The console lands on whatever session is left: it runs, like any other click.
 				dispatch({ type: "set_session", payload: await startPainted(payload) });
 			}
@@ -344,21 +351,21 @@ export function createPaintActions({ dispatch, state: stateRef, rebuildStream }:
 			).length;
 			let payload: BootstrapPayload;
 			try {
-				payload = await apiClient.forkSession(dropTurns);
+				payload = await client.forkSession(dropTurns);
 			} catch (error) {
 				// A fork that did not happen must say so: the transcript still belongs to
 				// the session the operator was reading.
 				dispatch({ type: "set_stop_feedback", text: `分叉失败 · ${errorMessage(error, "请求未送达 bridge")}` });
 				return;
 			}
-			apiClient.setSession(payload.state?.sessionFile ?? null);
+			client.setSession(payload.state?.sessionFile ?? null);
 			dispatch({ type: "set_session", payload });
 			// The question is the reason to fork: it goes back as a draft, not as a send.
 			dispatch({ type: "set_draft", draft: turn.userPrompt });
 			dispatch({ type: "set_stop_feedback", text: "已分叉到新会话 · 原会话保留并标记为 (已分叉)" });
 			await Promise.all([
-				apiClient.sessions().then((projects) => dispatch({ type: "set_projects", projects })),
-				apiClient.workspaces().then((workspaces) => dispatch({ type: "set_workspaces", workspaces })),
+				client.sessions().then((projects) => dispatch({ type: "set_projects", projects })),
+				client.workspaces().then((workspaces) => dispatch({ type: "set_workspaces", workspaces })),
 			]);
 		},
 		loadOlder: async () => {
@@ -366,7 +373,7 @@ export function createPaintActions({ dispatch, state: stateRef, rebuildStream }:
 			const oldest = state.oldestOffset;
 			if (!state.hasMore || state.loadingOlder || oldest <= 0) return;
 			dispatch({ type: "set_loading_older" });
-			const page = await apiClient.messagePage(oldest, 30);
+			const page = await client.messagePage(oldest, 30);
 			dispatch({
 				type: "prepend_older",
 				messages: page.messages,
@@ -381,39 +388,39 @@ export function createPaintActions({ dispatch, state: stateRef, rebuildStream }:
 		activateWorkspace: async (cwd) => {
 			if (stateRef.current.project?.cwd === cwd) return;
 			await discardEmptySession();
-			apiClient.setWorkspace(cwd);
+			client.setWorkspace(cwd);
 			// Back to the session this workspace was last painted at, when it still exists:
 			// a background turn should not be found by opening whatever is newest.
-			apiClient.setSession(lastSessionOf(cwd, stateRef.current.projects, stateRef.current.workspaces));
-			const payload = await apiClient.bootstrap();
+			client.setSession(lastSessionOf(cwd, stateRef.current.projects, stateRef.current.workspaces));
+			const payload = await client.bootstrap();
 			dispatch({ type: "hydrate", payload: await startPainted(payload) });
 		},
 		openWorkspace: async (path) => {
 			await discardEmptySession();
-			const payload = await apiClient.openWorkspace(path);
-			apiClient.setWorkspace(payload.project.cwd);
+			const payload = await client.openWorkspace(path);
+			client.setWorkspace(payload.project.cwd);
 			dispatch({ type: "hydrate", payload });
 		},
 		closeWorkspace: async (cwd) => {
-			const workspaces = await apiClient.closeWorkspace(cwd);
+			const workspaces = await client.closeWorkspace(cwd);
 			dispatch({ type: "set_workspaces", workspaces });
 		},
 		forgetWorkspace: async (cwd) => {
-			const workspaces = await apiClient.forgetWorkspace(cwd);
+			const workspaces = await client.forgetWorkspace(cwd);
 			dispatch({ type: "set_workspaces", workspaces });
 		},
 		registerWorkspace: async (path) => {
-			const workspaces = await apiClient.registerWorkspace(path);
+			const workspaces = await client.registerWorkspace(path);
 			dispatch({ type: "set_workspaces", workspaces });
 		},
 		deleteProject: async (cwd) => {
-			const result = await apiClient.deleteWorkspace(cwd);
+			const result = await client.deleteWorkspace(cwd);
 			dispatch({ type: "set_workspaces", workspaces: result.workspaces });
 			dispatch({ type: "set_projects", projects: result.projects });
 			if (stateRef.current.project?.cwd === cwd) await reloadFromBridge();
 		},
 		stopAll: async () => {
-			const workspaces = await apiClient.stopAll();
+			const workspaces = await client.stopAll();
 			dispatch({ type: "set_workspaces", workspaces });
 			dispatch({ type: "set_process", process: "stopped" });
 			dispatch({ type: "set_stop_feedback", text: "全部 pi 进程已停止 · 会话与文件保留" });
