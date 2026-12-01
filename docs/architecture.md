@@ -270,14 +270,27 @@ write-only, and an empty box means "keep what is stored".
     the one already painted adds nothing, so it is ignored. And a failed load releases the
     button — the flag that says 载入中… is the button's whole state, so it is cleared in a
     `finally`, not on the success path.
-15. **A dialog expires on pi's clock, and a toast never hides one.** A request carrying a
+15. **An extension's output is three kinds of thing, and each has its own home.** A dialog
+    needs an answer and goes in the modal queue (`state.extensions`); a notification is an
+    event, so it lands in `state.notices`, folds repeats into a count, keeps at most four rows
+    and lets an info row go before a warning; a decoration — `setStatus`, `setWidget`,
+    `setTitle`, `set_editor_text` — owns a **key** and stays until the extension clears it,
+    which is why it lives in `state.extensionStatus` / `extensionWidgets` / `extensionTitle` /
+    `draft` rather than in any queue. `custom` is not adapted, and cannot be: pi's own RPC
+    mode answers it with `undefined`, so the fallback has to be the extension's.
+16. **A dialog expires on pi's clock, and a toast never hides one.** A request carrying a
     `timeout` is resolved by pi itself with its default value, and pi writes nothing back — so
     the console drops the dialog after the same interval instead of holding a modal over a turn
     that has moved on. And because a turn blocked on `confirm` looks exactly like a frozen turn,
     a dialog outranks a queued notification: the toast keeps its place and returns after the
     answer. Both rules live in `web/src/features/extension/queue.ts`, away from the component
     that draws them.
-16. **A finished turn is read for what it delivered.** Question, one line of work, answer: the
+17. **Three tools get drawn, and their summary row is the point.** `subagent`, `web_search`
+    and `lens_diagnostics` are the tools the installed extensions add, so their arguments have
+    a structured view (`ToolArgumentView`) and a summary derived from it — a folded card shows
+    only that line, and `{"agent": "reviewer", "task": "只读审查…"}` is not a line a reader can
+    use. Every other tool keeps its JSON.
+18. **A finished turn is read for what it delivered.** Question, one line of work, answer: the
     newest turn keeps its work in the open because it is the one being watched, and every older
     one folds its road. A turn with no answer yet is not a delivered turn, so it keeps its last
     two rows instead of folding to nothing.
@@ -291,6 +304,7 @@ test go". Which file holds which invariant:
 
 | test | holds |
 | --- | --- |
+| `test/extension-slots.test.ts` | what an extension's `notify`, `setStatus`, `setWidget`, `setTitle` and `set_editor_text` do to the console's state |
 | `test/extension-queue.test.ts` | which extension request is drawn next, and when a dialog gives up on pi's clock |
 | `test/paint-actions.test.ts` | what a click that leaves a conversation does with it, and what a load in flight does when the reader has already left |
 | `test/messages-page.test.ts` | the route in front of the paging arithmetic: what an omitted `before` means, what is clamped, what is a 400 |

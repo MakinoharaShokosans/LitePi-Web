@@ -13,6 +13,18 @@ All notable changes are listed here. The format follows
   prompt opened as `#2` in a session whose page starts at `#26`. The marker now carries the
   page's offset and the following turn keeps counting up. Reported by the subagent that
   audited turn numbering; it could not fix it because the file was outside its scope.
+- **Extension output was one queue, and it was the wrong shape for all of it.** `notify`,
+  `setStatus`, `setWidget`, `setTitle` and `set_editor_text` all arrived as dialogs, so a toast
+  needed a click each, and the TUI's decorations were dropped outright. Notifications are now
+  their own list — repeats fold into a count, four rows at most, warning/error outlive info,
+  and an info row clears itself after five seconds — while a decoration owns a key: status
+  chips in the telemetry bar, a widget panel in the drawer, the window title, the composer's
+  draft.
+- **The tool row for the plugins' tools was a wall of JSON.** `subagent`, `web_search` and
+  `lens_diagnostics` now carry a structured view and a summary drawn from it — `subagent ·
+  reviewer · 审查侧栏`, `web_search · godot gdextension · rust wasm`, `lens_diagnostics · lsp ·
+  paths · full · 2 个目标` — with the task, the queries or the sweep's range in the body above
+  the output.
 - **An extension dialog outlived the question.** `pi-subagents` asks "switch sessions?" with a
   60-second timeout in RPC mode (`RPC_PROMPT_TIMEOUT_MS`), and pi resolves the default itself
   without writing an event — so the console kept a modal over a turn it had already moved past,
