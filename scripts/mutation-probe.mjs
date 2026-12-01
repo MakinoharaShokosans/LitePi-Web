@@ -59,8 +59,8 @@ const PROBES = [
 	{
 		name: "the workspace query is sent unencoded",
 		file: "web/src/api/bridge.ts",
-		find: "`${path}?cwd=${encodeURIComponent(this.cwd)}`",
-		replace: "`${path}?cwd=${this.cwd}`",
+		find: "`${path}${separator}cwd=${encodeURIComponent(this.cwd)}`",
+		replace: "`${path}${separator}cwd=${this.cwd}`",
 		tests: ["test/bridge-headers.test.ts"],
 	},
 	{
