@@ -206,8 +206,8 @@ const PROBES = [
 	{
 		name: "a page that lands after a switch is prepended anyway",
 		file: "web/src/state/paint-actions.ts",
-		find: "if (stateRef.current.session?.sessionFile !== painted) return;\n\t\t\t\tdispatch({",
-		replace: "dispatch({",
+		find: "if (stateRef.current.session?.sessionFile !== painted) return;\n\t\t\t\tdispatch({\n\t\t\t\t\ttype: \"prepend_older\",",
+		replace: "dispatch({\n\t\t\t\t\ttype: \"prepend_older\",",
 		tests: ["test/paint-actions.test.ts"],
 	},
 	{
