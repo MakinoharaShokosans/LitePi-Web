@@ -39,6 +39,7 @@
 		"start": "node server/main.ts",
 		"typecheck": "tsc --noEmit",
 		"test": "vitest --run",
+		"probe": "node scripts/mutation-probe.mjs",
 		"check": "npm run typecheck && node scripts/generate-provider-catalog.mjs --check && node scripts/check-boundaries.mjs",
 		"generate-catalog": "node scripts/generate-provider-catalog.mjs",
 		"dev:web": "vite"

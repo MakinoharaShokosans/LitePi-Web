@@ -41,6 +41,11 @@ pnpm run build      # the bridge serves dist/web
 - **Behaviour changes need a test.** The suite is 300+ tests and it is the only reason a
   change this size is safe to make. A bug fix without a test that fails before it is a bug
   waiting to come back.
+- **A test that exists is not a test that catches.** `pnpm probe` breaks thirteen specific
+  lines — the deletion guard, the page offset, the session header, the fold sizes — and runs
+  the tests that are supposed to notice. Nothing red means the behaviour is not covered, even
+  if a test file names it. It edits source, so it refuses a dirty tree and restores every file
+  in a `finally`; it is an audit, not part of `pnpm check`.
 - **One concern per pull request.** Renames and reformatting travel alone.
 - **Comments explain the decision, not the syntax.** The existing code says *why* a thing
   is done; match it.

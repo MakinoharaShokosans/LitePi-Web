@@ -233,6 +233,15 @@ All notable changes are listed here. The format follows
   at one.
 
 
+### Added
+
+- **`pnpm probe`: thirteen mutations, and the tests that must catch them.** The audit that
+  found the gaps in this suite is now a script — it breaks one exact line at a time (the
+  empty-session deletion guard, the page offset in turn numbers, the session header
+  encoding, the fold sizes, the page size, the idle budget, delta merging, the unknown-setting
+  refusal), runs only the tests that should notice, and restores the file in a `finally`. All
+  thirteen are caught; before this stretch of work, eight of them were not.
+
 ### Changed
 
 - **Opening a session no longer waits for pi to boot before it shows anything.** The click
