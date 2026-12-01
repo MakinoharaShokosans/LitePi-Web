@@ -51,6 +51,45 @@ describe("turnsFromMessages", () => {
 	});
 });
 
+describe("a compaction seam on a page with no turns", () => {
+	/** A `/compact` that runs while the session is idle: two events, no turn of its own. */
+	const compact = (state: ConsoleState): ConsoleState => {
+		const started = consoleReducer(state, {
+			type: "apply_events",
+			events: [{ type: "compaction_start", reason: "manual" }],
+		});
+		return consoleReducer(started, {
+			type: "apply_events",
+			events: [{ type: "compaction_end", reason: "manual", aborted: false, willRetry: false }],
+		});
+	};
+
+	it("sits at the page offset, because a fold marker is not a turn and takes no number", () => {
+		const state = compact(painted([], 25));
+		expect(state.turns).toHaveLength(1);
+		// `#1` here would have been a claim about a conversation that has 25 turns behind it.
+		expect(state.turns[0]?.index).toBe(25);
+		expect(state.turns[0]?.userPrompt).toBe("");
+	});
+
+	it("leaves the next turn of the page numbered #26, not #2", () => {
+		const state = compact(painted([], 25));
+		expect(nextTurnIndex(state)).toBe(26);
+
+		const opened = consoleReducer(state, {
+			type: "apply_events",
+			events: [{ type: "message_start", message: { role: "user", content: "下一问", timestamp: 2000 } }],
+		});
+		expect(opened.turns.at(-1)?.index).toBe(26);
+	});
+
+	it("numbers a send that never landed the same way", () => {
+		const state = compact(painted([], 25));
+		const failed = consoleReducer(state, { type: "send_failed", text: "下一问", reason: "bridge 没有应答" });
+		expect(failed.turns.at(-1)?.index).toBe(26);
+	});
+});
+
 describe("prepending an older page", () => {
 	it("numbers the older turns below the painted ones and renumbers nothing above them", () => {
 		const before = painted(page(2, 5000), 25);

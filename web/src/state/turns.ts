@@ -42,11 +42,15 @@ const COMPACTION_PENDING_ID = "compaction_pending";
  * Compaction is not tied to a turn: a manual /compact runs while the session is idle, and a
  * threshold check folds the context before the next prompt starts. Either way the seam has
  * to land on the last turn, or on a turn of its own when the session has none yet.
+ *
+ * That row of its own is a fold marker, not a turn, so it carries no turn number: it sits at
+ * the page's offset, which is the position it actually marks. Inventing `#1` for it made the
+ * next real turn `#2` — a resumed 25-turn session relabelled itself from the top.
  */
 export function withCompactionTarget(state: ConsoleState, update: (turn: Turn) => Turn): ConsoleState {
 	const targetId = state.activeTurnId ?? state.turns.at(-1)?.id;
 	if (targetId === undefined) {
-		const turn = update({ ...newTurn(1, ""), status: "done" });
+		const turn = update({ ...newTurn(state.turnOffset, ""), status: "done" });
 		return { ...state, turns: [turn] };
 	}
 	return {

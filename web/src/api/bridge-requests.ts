@@ -149,7 +149,9 @@ export function createRequests(core: RequestCore): BridgeRequests {
 		},
 
 		messagePage(before: number, limit: number): Promise<MessagePage> {
-			return fetchJson<MessagePage>(`${core.scoped("/api/messages")}&before=${before}&limit=${limit}`, {
+			// The query belongs to the path, so `scoped` adds the workspace after it whatever the
+			// selection is: no workspace must still mean `/api/messages?before=30&limit=30`.
+			return fetchJson<MessagePage>(core.scoped(`/api/messages?before=${before}&limit=${limit}`), {
 				headers: core.headers(),
 			});
 		},

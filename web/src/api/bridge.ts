@@ -82,8 +82,17 @@ export class BridgeCore implements RequestCore {
 		return this.session === null ? {} : { "X-Pi-Session": encodeURIComponent(this.session) };
 	}
 
+	/**
+	 * The path with the active workspace attached.
+	 *
+	 * The workspace is a second query parameter, not the first: `/api/messages` brings its own
+	 * `before`/`limit`, and assuming the `?` was ours turned that URL into
+	 * `/api/messages&before=30&limit=30` whenever no workspace was selected.
+	 */
 	scoped(path: string): string {
-		return this.cwd === null ? path : `${path}?cwd=${encodeURIComponent(this.cwd)}`;
+		if (this.cwd === null) return path;
+		const separator = path.includes("?") ? "&" : "?";
+		return `${path}${separator}cwd=${encodeURIComponent(this.cwd)}`;
 	}
 
 	get<T>(path: string): Promise<T> {

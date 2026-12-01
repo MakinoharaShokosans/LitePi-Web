@@ -64,6 +64,27 @@ const PROBES = [
 		tests: ["test/bridge-headers.test.ts"],
 	},
 	{
+		name: "a compaction seam claims to be turn one on a paged session",
+		file: "web/src/state/turns.ts",
+		find: 'newTurn(state.turnOffset, "")',
+		replace: 'newTurn(1, "")',
+		tests: ["test/turn-numbering.test.ts"],
+	},
+	{
+		name: "the workspace always owns the question mark",
+		file: "web/src/api/bridge.ts",
+		find: 'const separator = path.includes("?") ? "&" : "?";',
+		replace: 'const separator = "?";',
+		tests: ["test/bridge-headers.test.ts"],
+	},
+	{
+		name: "an older page is appended with a bare ampersand",
+		file: "web/src/api/bridge-requests.ts",
+		find: 'core.scoped(`/api/messages?before=${before}&limit=${limit}`)',
+		replace: '`${core.scoped("/api/messages")}&before=${before}&limit=${limit}`',
+		tests: ["test/bridge-headers.test.ts"],
+	},
+	{
 		name: "the turn fold keeps four turns instead of three",
 		file: "web/src/features/stream/turnFacts.ts",
 		find: "export const TURN_KEEP = 3;",
