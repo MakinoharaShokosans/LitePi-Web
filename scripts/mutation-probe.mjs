@@ -1,0 +1,178 @@
+/**
+ * Does the suite actually catch a broken line?
+ *
+ * A test that exists proves nothing: the file can pass while the behaviour is wrong, because
+ * the assertion was phrased with the same constant the code uses, or the module was never
+ * imported at all. This script answers the only question that matters — if I break this line,
+ * does something turn red? — by breaking it, running the tests, and putting it back.
+ *
+ * Each probe names one exact string in one source file and the test files that must notice.
+ * A probe that runs green is a hole, and the exit code says so.
+ *
+ *   node scripts/mutation-probe.mjs            every probe
+ *   node scripts/mutation-probe.mjs turn       probes whose name matches "turn"
+ *   node scripts/mutation-probe.mjs --list     what would run
+ *
+ * It edits source files, so it refuses to start on a dirty tree, re-reads the file before
+ * writing, and restores the original bytes in a `finally`: a crash must not leave a mutation
+ * behind. It is deliberately not part of `npm run check` — this is an audit you ask for, not
+ * a gate that runs on every commit.
+ */
+
+import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+/** Every probe: the line to break, and the tests that are supposed to notice. */
+const PROBES = [
+	{
+		name: "a switch deletes an empty session that still has turns on screen",
+		file: "web/src/state/paint-actions.ts",
+		find: "if (session.messageCount > 0 || current.turns.length > 0) return;",
+		replace: "if (session.messageCount > 0) return;",
+		tests: ["test/paint-actions.test.ts"],
+	},
+	{
+		name: "the empty session in demo mode is deleted",
+		file: "web/src/state/paint-actions.ts",
+		find: "if (client.mode === \"demo\") return;",
+		replace: "if (client.mode === \"never\") return;",
+		tests: ["test/paint-actions.test.ts"],
+	},
+	{
+		name: "a turn number ignores the page offset",
+		file: "web/src/state/turns.ts",
+		find: "return (state.turns.at(-1)?.index ?? state.turnOffset) + 1;",
+		replace: "return (state.turns.at(-1)?.index ?? 0) + 1;",
+		tests: ["test/turn-numbering.test.ts"],
+	},
+	{
+		name: "the session header is sent unencoded",
+		file: "web/src/api/bridge.ts",
+		find: "{ \"X-Pi-Session\": encodeURIComponent(this.session) }",
+		replace: "{ \"X-Pi-Session\": this.session }",
+		tests: ["test/bridge-headers.test.ts"],
+	},
+	{
+		name: "the workspace query is sent unencoded",
+		file: "web/src/api/bridge.ts",
+		find: "`${path}?cwd=${encodeURIComponent(this.cwd)}`",
+		replace: "`${path}?cwd=${this.cwd}`",
+		tests: ["test/bridge-headers.test.ts"],
+	},
+	{
+		name: "the turn fold keeps four turns instead of three",
+		file: "web/src/features/stream/turnFacts.ts",
+		find: "export const TURN_KEEP = 3;",
+		replace: "export const TURN_KEEP = 4;",
+		tests: ["test/turn-fold.test.ts"],
+	},
+	{
+		name: "the step cluster keeps four steps instead of five",
+		file: "web/src/features/stream/rows.ts",
+		find: "export const CLUSTER_KEEP = 5;",
+		replace: "export const CLUSTER_KEEP = 4;",
+		tests: ["test/step-cluster.test.ts"],
+	},
+	{
+		name: "the page size is 25",
+		file: "server/api/session/transcript.ts",
+		find: "export const PAGE_SIZE = 30;",
+		replace: "export const PAGE_SIZE = 25;",
+		tests: ["test/session-pool.test.ts"],
+	},
+	{
+		name: "an idle process is reclaimed after two hours",
+		file: "server/session-pool.ts",
+		find: "const DEFAULT_IDLE_TTL_MS = 60 * 60 * 1000;",
+		replace: "const DEFAULT_IDLE_TTL_MS = 120 * 60 * 1000;",
+		tests: ["test/session-pool.test.ts"],
+	},
+	{
+		name: "the waiting row forgets that a turn is running",
+		file: "web/src/features/stream/turnFacts.ts",
+		find: "return input.pending || (input.running && input.activeTurnId === null);",
+		replace: "return input.pending;",
+		tests: ["test/turn-fold.test.ts", "test/reducer.test.ts"],
+	},
+	{
+		name: "a repaint leaves the live turn closed",
+		file: "web/src/state/reducer.ts",
+		find: "\tif (live !== undefined) live.status = \"streaming\";",
+		replace: "",
+		tests: ["test/reducer.test.ts"],
+	},
+	{
+		name: "every token opens a new paragraph",
+		file: "web/src/state/turns.ts",
+		find: "\tif (tail?.kind === \"markdown\") {",
+		replace: "\tif (false && tail?.kind === \"markdown\") {",
+		tests: ["test/reducer.test.ts"],
+	},
+	{
+		name: "an unknown setting is silently ignored",
+		file: "server/settings.ts",
+		find: "if (descriptor === undefined) throw HttpError.badRequest(`unknown setting: ${field}`);",
+		replace: "if (descriptor === undefined) continue;",
+		tests: ["test/settings.test.ts"],
+	},
+];
+
+const args = process.argv.slice(2);
+const list = args.includes("--list");
+const filters = args.filter((argument) => !argument.startsWith("--"));
+const selected = filters.length === 0 ? PROBES : PROBES.filter((probe) => filters.some((filter) => probe.name.includes(filter)));
+
+if (selected.length === 0) {
+	console.error(`no probe matches ${filters.join(", ")}`);
+	process.exit(2);
+}
+if (list) {
+	for (const probe of selected) console.log(`${probe.file}  ${probe.name}`);
+	process.exit(0);
+}
+
+const dirty = execFileSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" });
+if (dirty.trim().length > 0) {
+	console.error("refusing to run on a dirty tree: this script edits source files and restores them by rewriting them.");
+	process.exit(2);
+}
+
+/** Applies one probe, runs its tests, and always puts the file back. */
+function probe(entry) {
+	const path = join(root, entry.file);
+	const original = readFileSync(path, "utf8");
+	const hits = original.split(entry.find).length - 1;
+	// A pattern that is not there is a stale probe, not a passing one: say so loudly.
+	if (hits !== 1) {
+		return { ...entry, verdict: "STALE", detail: `${hits} matches` };
+	}
+	const started = Date.now();
+	try {
+		writeFileSync(path, original.replace(entry.find, entry.replace));
+		execFileSync("npx", ["vitest", "run", ...entry.tests], { cwd: root, stdio: "ignore" });
+		return { ...entry, verdict: "SURVIVED", detail: `${Date.now() - started}ms` };
+	} catch {
+		return { ...entry, verdict: "KILLED", detail: `${Date.now() - started}ms` };
+	} finally {
+		writeFileSync(path, original);
+	}
+}
+
+const results = [];
+for (const entry of selected) {
+	const result = probe(entry);
+	results.push(result);
+	console.log(`${result.verdict.padEnd(9)} ${result.name}  (${result.detail})`);
+}
+
+const survived = results.filter((result) => result.verdict !== "KILLED");
+console.log(`\n${results.length - survived.length}/${results.length} probes caught.`);
+if (survived.length > 0) {
+	console.error("not caught:");
+	for (const result of survived) console.error(`  ${result.verdict}  ${result.file}  ${result.name}`);
+	process.exit(1);
+}
