@@ -161,6 +161,21 @@ describe("session file fence", () => {	it("appends a rename to a session file in
 		expect(await readFile(outside, "utf8")).toBe("precious\n");
 	});
 
+	it("refuses a sibling directory whose name only starts with the session root's", async () => {
+		// `/agent/sessions-evil/x.jsonl` shares the prefix `/agent/sessions`. A fence that compares
+		// strings instead of path segments lets it through, and it is one rename away from writing
+		// outside the tree while looking like it stayed inside.
+		const sibling = join(agentDir, "sessions-evil");
+		await mkdir(sibling, { recursive: true });
+		const file = join(sibling, "s1.jsonl");
+		await writeFile(file, header("s1", PROJECT) + message("m1", "user", "one"));
+
+		await expect(appendSessionName(agentDir, file, "pwned")).rejects.toMatchObject({
+			status: 403,
+			message: expect.stringContaining("outside the session directory"),
+		});
+	});
+
 	it("refuses a symlink that points outside the tree", async () => {
 		const outside = join(agentDir, "bashrc");
 		await writeFile(outside, "precious\n");
