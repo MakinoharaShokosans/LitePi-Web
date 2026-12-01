@@ -15,7 +15,6 @@
 import type { ReactNode } from "react";
 
 import styles from "./SettingsControls.module.css";
-import shellStyles from "./SettingsDialog.module.css";
 
 /** A titled block of rows. The title is quieter than the rows it covers, never louder. */
 export function Group({ title, children }: { title: string; children: ReactNode }) {
@@ -154,14 +153,4 @@ export function Badge({
 			{children}
 		</span>
 	);
-}
-
-/**
- * The last line of a pane: what this page does and does not write.
- *
- * It is pinned to the bottom of the pane rather than left trailing under the last row, so a
- * three-row pane reads as a finished sheet instead of a page that ran out of content.
- */
-export function PaneNote({ children }: { children: ReactNode }) {
-	return <p className={shellStyles.paneNote}>{children}</p>;
 }

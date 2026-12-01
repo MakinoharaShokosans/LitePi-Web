@@ -769,6 +769,29 @@ describe("a slash command", () => {
 	});
 });
 
+describe("opening a session whose process is still booting", () => {
+	it("marks the opening, so the strip can name what is still running behind the paint", () => {
+		const opening = consoleReducer(hydrated(), { type: "begin_open", path: "/work/.pi/sessions/a.jsonl" });
+		expect(opening.opening).toBe("/work/.pi/sessions/a.jsonl");
+	});
+
+	it("keeps the mark across the file paint, so the transcript does not blink without it", () => {
+		// The file paint lands first and is authoritative for what exists on disk; it must not
+		// read as "the process answered", or the strip would disappear a second too early.
+		const opening = consoleReducer(hydrated(), { type: "begin_open", path: "/work/.pi/sessions/a.jsonl" });
+		const painted = consoleReducer(opening, { type: "set_session", payload: bootstrap({ messages: [] }) });
+		expect(painted.opening).toBe("/work/.pi/sessions/a.jsonl");
+		expect(painted.session).not.toBeNull();
+	});
+
+	it("clears when the start answers, and a second end does not churn the state", () => {
+		const opening = consoleReducer(hydrated(), { type: "begin_open", path: "/work/.pi/sessions/a.jsonl" });
+		const done = consoleReducer(opening, { type: "end_open" });
+		expect(done.opening).toBeNull();
+		expect(consoleReducer(done, { type: "end_open" })).toBe(done);
+	});
+});
+
 describe("a workspace with no session", () => {
 	it("paints the empty state instead of inventing a session", () => {
 		// #22: deleting the last session leaves a workspace with nothing to paint, and the

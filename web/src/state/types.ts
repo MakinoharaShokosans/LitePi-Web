@@ -89,6 +89,13 @@ export interface ConsoleState {
 	localQueue: QueueItem[];
 	/** Why the painted session stopped, shown as a bar over the transcript. */
 	stopFeedback: string | null;
+	/**
+	 * The session being opened whose pi process has not answered yet.
+	 *
+	 * Its transcript is already on screen (read from the file), so this is not a loading
+	 * screen: it is the one line that tells an operator why the model menu is still empty.
+	 */
+	opening: string | null;
 	/** The bridge's last startup check, or null before the first answer. */
 	preflight: PreflightReport | null;
 	preflightOpen: boolean;
@@ -150,6 +157,8 @@ export type Action =
 	| { type: "set_config_stale"; stale: boolean }
 	| { type: "set_loading_older" }
 	| { type: "set_stop_feedback"; text: string | null }
+	| { type: "begin_open"; path: string }
+	| { type: "end_open" }
 	| { type: "set_preflight"; report: PreflightReport }
 	| { type: "toggle_preflight" }
 	| { type: "dismiss_preflight" }
@@ -209,6 +218,7 @@ export const initialState: ConsoleState = {
 	configStale: false,
 	localQueue: [],
 	stopFeedback: null,
+	opening: null,
 	preflight: null,
 	preflightOpen: false,
 	preflightDismissed: false,

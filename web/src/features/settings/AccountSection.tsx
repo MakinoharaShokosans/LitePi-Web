@@ -9,7 +9,7 @@
 import { useEffect, useState } from "react";
 
 import { useConsole } from "../../state/console-store.tsx";
-import { Badge, Group, PaneNote, Row } from "./controls.tsx";
+import { Badge, Group, Row } from "./controls.tsx";
 import styles from "./SettingsControls.module.css";
 import shellStyles from "./SettingsDialog.module.css";
 
@@ -23,7 +23,7 @@ export function AccountSection() {
 	useEffect(() => setOrigin(window.location.origin), []);
 
 	return (
-		<div className={`${shellStyles.tabBody} ${shellStyles.paneFill}`}>
+		<div className={shellStyles.tabBody}>
 			<Group title="访问口令">
 				<Row
 					label={required ? (authenticated ? "这个浏览器已登录" : "这个浏览器未登录") : "任何人都能打开这个地址"}
@@ -45,15 +45,11 @@ export function AccountSection() {
 			</Group>
 
 			<Group title="这个地址">
-				<Row label="访问入口" hint="bridge 监听的地址加端口；换机器或端口就换这一个。">
+				<Row label="访问入口" hint="bridge 监听的地址加端口；换机器或端口就换这一个。换口令要改 bridge 的环境变量再重启它。">
 					<span className={styles.rowMono}>{origin}</span>
 				</Row>
 			</Group>
 
-			<PaneNote>
-				换口令要改 bridge 的环境变量再重启它；这里不写口令，也不读 pi 的 auth.json ——
-				那份登录态属于模型供应商，在「API 端点」里管。
-			</PaneNote>
 		</div>
 	);
 }

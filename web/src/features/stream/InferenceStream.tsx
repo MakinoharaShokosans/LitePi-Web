@@ -115,6 +115,17 @@ export function InferenceStream() {
 						<span className={styles.stopText}>{state.stopFeedback}</span>
 					</div>
 				)}
+				{/* The transcript below is already the session that was clicked; this line says
+				    which half of the click is still running behind it. */}
+				{state.opening === null ? null : (
+					<div className={styles.openBar} role="status">
+						<span className={`${styles.openRing} anim-spin-slow`} aria-hidden="true" />
+						<span className={styles.openText}>
+							正在启动 pi
+							<span className={styles.openAside}>下面的记录来自磁盘，启动完就能继续</span>
+						</span>
+					</div>
+				)}
 				{turns.length > 0 ? (
 					<div className={styles.viewBar}>
 						<span className={styles.viewLabel} {...viewTip}>

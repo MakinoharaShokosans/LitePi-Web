@@ -235,6 +235,20 @@ All notable changes are listed here. The format follows
 
 ### Changed
 
+- **Opening a session no longer waits for pi to boot before it shows anything.** The click
+  first paints what exists *now* — the session file, or a process that is already running —
+  and only then asks the bridge to start a process. A cold start costs what it costs (pi's
+  runtime, its MCP servers); the transcript is on screen in the time it takes to read a file,
+  and a strip over it says `正在启动 pi · 下面的记录来自磁盘` until the process answers. The
+  strip waits 200 ms before appearing, so switching between two running sessions does not
+  flicker. Measured against a fixture pi with a 1.5 s boot: transcript at ~250 ms, strip
+  gone at 1.64 s, no strip at all on a warm switch.
+- **Settings panes start with their first row.** The right-hand pane repeated the rail's
+  title at twice the size over a drafting rule, and closed with a paragraph pinned to the
+  bottom; a three-row pane therefore had a header, a rule, a note, and a scrollbar it never
+  needed. The header and the closing note are gone, and the pane's box no longer forces its
+  children to grow past the sheet — `会话` measures 617 px of content in a 617 px pane.
+
 - **The top bar is a row of pills, not a row of boxes.** Every readout there was a 1px frame
   around small mono text: the context meter, the background total, the idle note and the abort
   control. They are now borderless filled pills on a 56px bar — 6px of vertical padding inside

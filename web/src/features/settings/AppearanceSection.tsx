@@ -11,7 +11,7 @@
 import { useEffect, useState } from "react";
 
 import { useConsole } from "../../state/console-store.tsx";
-import { Badge, Group, Row, PaneNote } from "./controls.tsx";
+import { Badge, Group, Row } from "./controls.tsx";
 import styles from "./AppearanceSection.module.css";
 import shellStyles from "./SettingsDialog.module.css";
 
@@ -44,7 +44,7 @@ export function AppearanceSection() {
 	const systemDark = useSystemPreference("(prefers-color-scheme: dark)");
 
 	return (
-		<div className={`${shellStyles.tabBody} ${shellStyles.paneFill}`}>
+		<div className={shellStyles.tabBody}>
 			<Group title="主题">
 				<div className={styles.themeGrid} role="group" aria-label="界面配色">
 					{THEMES.map((item) => {
@@ -93,14 +93,11 @@ export function AppearanceSection() {
 						{reducedMotion ? "已开启" : "未开启"}
 					</Badge>
 				</Row>
-				<Row label="系统配色" hint="系统设置，控制台只读取：配色只由上面那个选择决定。">
+				<Row label="系统配色" hint="系统设置，控制台只读取：配色只由上面那个选择决定。本页只存这个浏览器的偏好，不碰 pi 的配置。">
 					<Badge state="declined">{systemDark ? "深色" : "浅色"}</Badge>
 				</Row>
 			</Group>
 
-			<PaneNote>
-				这一页只写这个浏览器的本地偏好，不碰 pi 的配置；字号与动效由控制台自己决定，没有可调的旋钮。
-			</PaneNote>
 		</div>
 	);
 }

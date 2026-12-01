@@ -76,6 +76,10 @@ export function consoleReducer(state: ConsoleState, action: Action): ConsoleStat
 		}
 		case "set_session":
 			return hydrate(state, action.payload);
+		case "begin_open":
+			return { ...state, opening: action.path };
+		case "end_open":
+			return state.opening === null ? state : { ...state, opening: null };
 		case "set_theme":
 			return { ...state, theme: action.theme };
 		case "set_thinking_display":

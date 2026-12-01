@@ -92,10 +92,19 @@ function stopTurn() {
 	streaming = false;
 }
 
+/**
+ * A cold start costs what a real one costs: pi boots its own runtime and every MCP server
+ * before the first answer. `FAKE_PI_BOOT_MS` makes the fixture pay a boot too, so a console
+ * that blocks on the start can be measured rather than guessed at.
+ */
+const bootMs = Number.parseInt(process.env.FAKE_PI_BOOT_MS ?? "0", 10);
+const booted = bootMs > 0 ? new Promise((resolve) => setTimeout(resolve, bootMs)) : Promise.resolve();
+
 const lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
-lines.on("line", (line) => {
+lines.on("line", async (line) => {
 	const trimmed = line.trim();
 	if (trimmed.length === 0) return;
+	await booted;
 	const command = JSON.parse(trimmed);
 	record(String(command.type));
 

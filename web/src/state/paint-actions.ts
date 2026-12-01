@@ -40,6 +40,14 @@ export type ConsolePaintCommands = Pick<
 	| "forkAt"
 >;
 
+/**
+ * How long a session switch has to take before the console admits it is waiting.
+ *
+ * Switching to a process that is already running answers in single-digit milliseconds, and a
+ * strip that lives for 20 of them is a flicker. A cold start is the case worth a line.
+ */
+const STRIP_DELAY_MS = 200;
+
 /** What a paint command needs to exist at all. */
 export interface PaintActionWiring {
 	readonly dispatch: (action: Action) => void;
@@ -207,20 +215,37 @@ export function createPaintActions({ dispatch, state: stateRef, rebuildStream }:
 	 */
 	const startAndPaint = async (cwd: string, path: string): Promise<void> => {
 		// Reading another conversation is leaving this one; an unsent one does not survive it.
-		if (path !== stateRef.current.session?.sessionFile) await discardEmptySession();
+		// The snapshot is taken first: the paints below replace what `stateRef` holds.
+		const leaving = path !== stateRef.current.session?.sessionFile ? discardEmptySession() : Promise.resolve();
 		apiClient.setWorkspace(cwd);
 		apiClient.setSession(path);
-		let payload: BootstrapPayload;
+		// Paint what exists *now* — the file on disk, or a process that is already running —
+		// before asking for a process to be started. Starting pi is the slow half of this
+		// click (MCP servers, the model list); reading the file is not, and a console that
+		// keeps the previous conversation on screen for a second reads as a hung click.
+		// A session whose process is already up answers in milliseconds, and a strip that
+		// appears for 30 ms is a flicker rather than information. It waits to see whether this
+		// click is slow, then stays up until the process has answered.
+		const strip = setTimeout(() => dispatch({ type: "begin_open", path }), STRIP_DELAY_MS);
 		try {
-			payload = await apiClient.openSession(cwd, path);
+			dispatch({ type: "set_session", payload: await apiClient.bootstrap() });
+		} catch {
+			// The read-only paint is the fast half, not the authoritative one: the start below
+			// reports a bridge that is not answering.
+		}
+		await leaving;
+		try {
+			dispatch({ type: "set_session", payload: await apiClient.openSession(cwd, path) });
 		} catch (error) {
 			dispatch({
 				type: "set_stop_feedback",
 				text: `启动失败 · ${errorMessage(error, "请求未送达 bridge")} · 先按文件显示`,
 			});
-			payload = await apiClient.bootstrap();
+			dispatch({ type: "set_session", payload: await apiClient.bootstrap() });
+		} finally {
+			clearTimeout(strip);
+			dispatch({ type: "end_open" });
 		}
-		dispatch({ type: "set_session", payload });
 		// Opening a session clears its background-work badge.
 		dispatch({ type: "mark_session_seen", path });
 	};

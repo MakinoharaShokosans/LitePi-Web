@@ -100,6 +100,46 @@
   color: var(--ink-secondary);
 }
 
+/* Opening a session is two things: a file read that is instant, and a pi process that is
+   not. This line covers the second one, over a transcript that is already correct. */
+.openBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 auto var(--space-3);
+  padding: 6px var(--space-4) 6px var(--space-3);
+  border-radius: 999px;
+  background: var(--bg-recessed);
+  box-shadow: var(--shadow-card);
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+}
+
+.openRing {
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--ink-muted);
+  border-top-color: transparent;
+  border-radius: 50%;
+}
+
+.openText {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.openAside {
+  color: var(--ink-muted);
+  font-size: var(--fs-micro);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .stopTag {
   flex-shrink: 0;
   padding: 1px 5px;

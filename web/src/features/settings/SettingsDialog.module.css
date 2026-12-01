@@ -1,7 +1,6 @@
-/* The settings dialog's shell: INS minimalist editorial cards paired with Omoi geometric
-   drafting lines. A navigation rail on the left, one airy canvas on the right, and the lines a
-   pane closes with — its column, its closing note, its status sentences, and the save band
-   that sticks to the bottom of the pane. The field grid is in SettingsControls. */
+/* The settings dialog's shell: a rail on the left, one canvas on the right. The rail names
+   the subject, so the canvas starts with the subject's own first row — no title, no rule, no
+   closing note. The canvas scrolls only when a pane is taller than the sheet. */
 
 .shell {
   flex: 1;
@@ -93,80 +92,12 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  overflow: auto;
-  padding: 28px 36px 32px;
+  gap: var(--space-5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 24px 32px 26px;
   background: transparent;
   animation: pane-reveal var(--duration-normal) var(--ease-mechanical) both;
-}
-
-.paneHeader {
-  flex: 0 0 auto;
-  width: 100%;
-  max-width: 820px;
-  margin-bottom: var(--space-5);
-}
-
-.paneHeaderTop {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: var(--space-2);
-}
-
-.paneTitle {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: var(--fs-display);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: var(--ink-primary);
-}
-
-.paneCode {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  color: var(--ink-hint);
-}
-
-/* Omoi geometric drafting hairline: crosshair anchor + 1px vector line drawn across */
-.draftingRule {
-  display: block;
-  width: 100%;
-  height: 10px;
-  overflow: visible;
-}
-
-.draftingTick {
-  fill: none;
-  stroke: var(--ink-hint);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
-
-.draftingLine {
-  stroke: var(--line-mid);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-  stroke-dasharray: 800;
-  stroke-dashoffset: 800;
-  animation: draft-line-draw 380ms var(--ease-draw) both;
-}
-
-@keyframes draft-line-draw {
-  from {
-    stroke-dashoffset: 800;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-.content > :not(.paneHeader) {
-  width: 100%;
-  max-width: 820px;
-  flex: 1 0 auto;
 }
 
 /* Geometric clip-path reveal instead of raw opacity fade-in */
@@ -181,26 +112,10 @@
   }
 }
 
-.paneFill {
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-}
-
-.paneNote {
-  margin: auto 0 0;
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line-hairline);
-  font-size: var(--fs-label);
-  line-height: 1.6;
-  color: var(--ink-hint);
-}
-
 .tabBody {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  padding-bottom: 44px;
 }
 
 .footnote {
@@ -277,13 +192,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .content,
-  .draftingLine,
   .railItem {
     animation: none;
     transition: none;
-  }
-
-  .draftingLine {
-    stroke-dashoffset: 0;
   }
 }

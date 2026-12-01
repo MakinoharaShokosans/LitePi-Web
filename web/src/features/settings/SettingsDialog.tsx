@@ -74,8 +74,6 @@ export function SettingsDialog() {
 		if (state.settingsOpen) setSection("session");
 	}, [state.settingsOpen]);
 
-	const currentSection = SECTIONS.find((entry) => entry.id === section) ?? SECTIONS[0];
-
 	return (
 		<BlueprintModal
 			open={state.settingsOpen}
@@ -125,21 +123,8 @@ export function SettingsDialog() {
 					id={`settings-pane-${section}`}
 					aria-labelledby={`settings-tab-${section}`}
 				>
-					<div className={styles.paneHeader}>
-						<div className={styles.paneHeaderTop}>
-							<h3 className={styles.paneTitle}>{currentSection.label}</h3>
-							<span className={styles.paneCode}>{currentSection.code}</span>
-						</div>
-						<svg
-							className={styles.draftingRule}
-							viewBox="0 0 800 10"
-							preserveAspectRatio="none"
-							aria-hidden="true"
-						>
-							<path className={styles.draftingTick} d="M 4 1 V 9 M 0 5 H 8" />
-							<line className={styles.draftingLine} x1="12" y1="5" x2="800" y2="5" />
-						</svg>
-					</div>
+					{/* The rail already names the pane. A title here repeated it at twice the size,
+					    with a drafting rule under the repetition. */}
 					{section === "session" ? <SessionTab /> : null}
 					{section === "skills" ? <SkillsSection /> : null}
 					{section === "mcp" ? <McpSection /> : null}

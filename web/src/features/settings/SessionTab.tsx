@@ -13,7 +13,7 @@ import type { QueueMode } from "../../api/types.ts";
 
 import { EmptyHint } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
-import { Group, PaneNote, Segmented, Switch } from "./controls.tsx";
+import { Group, Segmented, Switch } from "./controls.tsx";
 import styles from "./SettingsDialog.module.css";
 
 const QUEUE_MODES: { value: QueueMode; label: string }[] = [
@@ -36,12 +36,12 @@ export function SessionTab() {
 	}
 
 	return (
-		<div className={`${styles.tabBody} ${styles.paneFill}`}>
+		<div className={styles.tabBody}>
 			<Group title="回合之间的行为">
 				<Switch
 					label="自动压缩"
 					checked={session.autoCompactionEnabled}
-					hint="上下文接近上限时自己压缩，而不是报错。"
+					hint="上下文接近上限时自己压缩，而不是报错。只作用于当前进程，不写进任何文件。"
 					onChange={(next) => void setAutoCompaction(next)}
 				/>
 			</Group>
@@ -63,9 +63,6 @@ export function SessionTab() {
 				/>
 			</Group>
 
-			<PaneNote>
-				这一页的开关只作用于当前进程，换进程就回到 pi 启动时的样子；它们不会被写进任何文件。
-			</PaneNote>
 		</div>
 	);
 }
