@@ -31,3 +31,7 @@ desktop.ini
 *.swp
 *.orig
 *.rej
+
+# The session-pool fixture writes `<pid>.identity` beside whatever it is started from; the
+# fixture puts them in a scratch directory, and this keeps a stray one out of a commit.
+*.identity
