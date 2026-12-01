@@ -13,6 +13,14 @@ All notable changes are listed here. The format follows
   prompt opened as `#2` in a session whose page starts at `#26`. The marker now carries the
   page's offset and the following turn keeps counting up. Reported by the subagent that
   audited turn numbering; it could not fix it because the file was outside its scope.
+- **A fold marker drew a rail node it had no number for.** The compaction seam that sits on a
+  page with no turn is a row in the transcript, not a turn: the rail now leaves it out instead
+  of labelling a jump target with the previous turn's number and spending window budget on it.
+- **`/api/messages` handed back the page the client already had.** A `before` past the end of
+  the transcript was clamped to the end, so a client asking for a page it already holds got it
+  again and prepended it twice. `before` and `limit` are now validated at the route: a
+  non-integer or an offset outside `0..total` is a 400, and an oversized `limit` is clamped as
+  documented.
 - **"Load older messages" built a malformed URL when no workspace was selected.** The call
   appended `&before=…&limit=…` to whatever `scoped()` returned, so without a workspace the
   path was `/api/messages&before=30&limit=30` — a single nonsense segment. The query belongs

@@ -242,7 +242,8 @@ write-only, and an empty box means "keep what is stored".
    row to hold the boundary, and that row carries the page's offset instead of a number of its
    own: a resumed conversation whose page starts at turn 26 must open its next turn as `#27`
    even when a `/compact` got there first. The probably-wrong `#1` relabelled the session from
-   the top, and two rows then claimed the same number.
+   the top, and two rows then claimed the same number. It gets no node on the rail either: a
+   node is a labelled jump target, and this row has no label to give it.
 
 ## Testing map
 
@@ -258,6 +259,7 @@ test go". Which file holds which invariant:
 | `test/sessions.test.ts` | discovery and paging off disk: the summary cache, page boundaries, and the fence that keeps a rename, fork or delete inside the session tree |
 | `test/compaction-seams.test.ts` | where a seam is drawn and how many lines it takes (ADR 0001, ADR 0002) |
 | `test/step-cluster.test.ts` | the middle of a long run folding, and what may never fold (ADR 0003) |
+| `test/turn-rail.test.ts` | which turns get a node, and that a fold marker gets none |
 | `test/turn-fold.test.ts` | the conversation fold: the newest three turns stay whole, `keep + 1` never folds, an open fold keeps its way back, and when the list must say a turn is starting |
 | `test/tokens-contrast.test.ts` | AA for every text tier, 3:1 for the focus ring, and `--ink-faint` staying below AA |
 | `test/request-status.test.ts` | 4xx for what the bridge cannot use, 502 for what pi failed at; which validation happens before the pool is touched |
