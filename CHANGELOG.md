@@ -13,6 +13,10 @@ All notable changes are listed here. The format follows
   prompt opened as `#2` in a session whose page starts at `#26`. The marker now carries the
   page's offset and the following turn keeps counting up. Reported by the subagent that
   audited turn numbering; it could not fix it because the file was outside its scope.
+- **`pnpm test` timed out on one runner and passed on the other.** Six waits assert on a spawned
+  pi process with a 15-second budget of their own, but vitest's default timeout is 5 seconds per
+  test — so on the 2-vCPU runner the inner wait was killed by the harness before it could use
+  the time it was given. The suite now allows 20 seconds per test, and a hang is still caught.
 - **The way back to the tail no longer covers the line it offers to leave.** `↓ 跟随最新输出`
   was an absolutely positioned pill over the bottom of the transcript, so the offer to leave
   the place you were reading was drawn on top of the place you were reading. It takes a strip
