@@ -24,21 +24,23 @@ export async function requireSessionFile(path: string): Promise<void> {
 	}
 }
 
-/** A message offset from a query parameter; anything unusable means "the newest page". */
-function offsetOf(value: unknown): number {
-	const parsed = typeof value === "number" ? value : Number.parseInt(String(value ?? ""), 10);
-	return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : 0;
+/** A whole number from a query parameter, or undefined when the request did not carry one. */
+function wholeNumber(name: string, value: unknown): number | undefined {
+	if (value === undefined || value === "") return undefined;
+	const parsed = Number(typeof value === "number" ? value : String(value));
+	if (!Number.isInteger(parsed)) throw HttpError.badRequest(`${name} must be a whole number`);
+	return parsed;
 }
 
-/** A page size from a query parameter, clamped so one request cannot ask for everything. */
-function pageSizeOf(value: unknown): number {
-	const parsed = typeof value === "number" ? value : Number.parseInt(String(value ?? ""), 10);
-	if (!Number.isFinite(parsed) || parsed < 1) return PAGE_SIZE;
-	return Math.min(Math.trunc(parsed), MAX_PAGE_SIZE);
-}
-
-/** `GET /api/messages?before=&limit=`: a page of the painted session, read from its file. */
-/** One older page of a conversation; the session file is the source, not the process. */
+/**
+ * `GET /api/messages?before=&limit=`: one older page of the painted session, read from its file.
+ *
+ * `before` is the offset of the first message already on screen, so it has to land inside the
+ * transcript. A page ending past the end would hand the client back the messages it already
+ * has, and it would prepend them a second time; a value that is not a whole number is a typo.
+ * Both are the requester's mistake, so both are 400 rather than a silent default. Anything
+ * left out keeps the documented default: the newest page of the default size.
+ */
 export async function messagePage(
 	context: BridgeContext,
 	request: BridgeRequest,
@@ -47,5 +49,14 @@ export async function messagePage(
 		? null
 		: await readTranscript(context.config.agentDir, request.session);
 	if (transcript === null) return { messages: [], compactions: [], hasMore: false, oldestOffset: 0, turnOffset: 0 };
-	return transcriptPage(transcript, offsetOf(request.body.before), pageSizeOf(request.body.limit));
+
+	const total = transcript.messages.length;
+	const before = wholeNumber("before", request.body.before);
+	const limit = wholeNumber("limit", request.body.limit);
+	if (before !== undefined && (before < 0 || before > total)) {
+		throw HttpError.badRequest(`before must be between 0 and ${total}`);
+	}
+	if (limit !== undefined && limit < 1) throw HttpError.badRequest("limit must be at least 1");
+
+	return transcriptPage(transcript, before ?? 0, Math.min(limit ?? PAGE_SIZE, MAX_PAGE_SIZE));
 }

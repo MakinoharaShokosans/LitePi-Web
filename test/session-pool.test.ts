@@ -343,6 +343,48 @@ describe("read-only bootstrap", () => {
 		expect(payload.oldestOffset).toBe(15);
 	});
 
+	it("refuses a page that ends past the transcript, instead of handing back the same one", async () => {
+		const entries = Array.from({ length: 45 }, (_, index) => messageLine("user", `m${index}`, index + 1));
+		const path = writeSessionFile(bench!, "long.jsonl", bench!.project, entries);
+		const ask = (body: Record<string, string>) =>
+			api.messagePage(contextOf(bench!), { cwd: bench!.project, session: path, body });
+
+		// 45 messages: a page ending at 46 does not exist, and 999 is the same mistake louder.
+		for (const before of ["46", "999"]) {
+			const error = await ask({ before, limit: "30" }).then(
+				() => null,
+				(caught: unknown) => caught as { status: number; message: string },
+			);
+			expect(error?.status).toBe(400);
+			expect(error?.message).toContain("between 0 and 45");
+		}
+	});
+
+	it("refuses a parameter that is not a whole number", async () => {
+		const entries = Array.from({ length: 45 }, (_, index) => messageLine("user", `m${index}`, index + 1));
+		const path = writeSessionFile(bench!, "long.jsonl", bench!.project, entries);
+		const ask = (body: Record<string, string>) =>
+			api.messagePage(contextOf(bench!), { cwd: bench!.project, session: path, body });
+
+		const bodies: Record<string, string>[] = [
+			{ before: "abc", limit: "30" },
+			{ before: "1.5", limit: "30" },
+			{ before: "45", limit: "0" },
+			{ before: "45", limit: "-3" },
+		];
+		for (const body of bodies) {
+			const error = await ask(body).then(
+				() => null,
+				(caught: unknown) => caught as { status: number },
+			);
+			expect(error?.status, JSON.stringify(body)).toBe(400);
+		}
+
+		// A size nobody asked for is clamped, because the clamp is the documented policy.
+		const clamped = await ask({ before: "45", limit: "999" });
+		expect(clamped.messages).toHaveLength(45);
+	});
+
 	it("paints the session that has a process when the request names none", async () => {
 		const older = writeSessionFile(bench!, "old.jsonl", bench!.project, [messageLine("user", "old", 1)]);
 		const newer = writeSessionFile(bench!, "new.jsonl", bench!.project, [messageLine("user", "new", 1)]);
