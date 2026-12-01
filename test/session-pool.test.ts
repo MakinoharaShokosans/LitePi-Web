@@ -168,8 +168,9 @@ describe("session lifetime", () => {
 		const a = await pool.open(project);
 		await a.pi.send({ type: "exit" }).catch(() => undefined);
 
-		await new Promise((resolve) => setTimeout(resolve, 150));
-		expect(pool.get(a.sessionFile)).toBeUndefined();
+		// Wait for the pool to notice, not for a duration: a fixed sleep is a guess about how
+		// fast the machine is, and the guess is what makes a suite fail on a loaded runner.
+		await vi.waitFor(() => expect(pool.get(a.sessionFile)).toBeUndefined(), { timeout: 15_000 });
 	});
 });
 
@@ -218,7 +219,7 @@ describe("the workspace list", () => {
 			if (event.type === "agent_start" || event.type === "agent_settled") events.push(`${session.sessionFile}:${event.type}`);
 		});
 		await a.pi.send({ type: "prompt", message: "run" });
-		await new Promise((resolve) => setTimeout(resolve, 60));
+		await vi.waitFor(() => expect(events.some((entry) => entry.endsWith(":agent_start"))).toBe(true), { timeout: 15_000 });
 
 		const [workspace] = pool.list();
 		const busy = workspace?.sessions.filter((session) => session.busy).map((session) => session.path) ?? [];
@@ -709,6 +710,13 @@ describe("idle reaping", () => {
 });
 
 describe("repainting a session that is mid-turn", () => {
+	type Written = { messages: { role: string; content: { type: string; text?: string }[] | string }[] };
+	const textOf = (payload: Written): string =>
+		payload.messages
+			.filter((message) => message.role === "assistant")
+			.map((message) => (typeof message.content === "string" ? message.content : message.content.map((block) => block.text ?? "").join("")))
+			.join("");
+
 	/**
 	 * The bug this pins: the console has one conversation on screen and switches to another,
 	 * then back. Nothing about the first session stopped — the bridge reuses its process and
@@ -724,20 +732,16 @@ describe("repainting a session that is mid-turn", () => {
 		// than the 200ms the default run takes, and the test needs the run to still be going.
 		process.env.FAKE_PI_TICK_MS = "150";
 		const a = await pool.open(project);
-		type Written = { messages: { role: string; content: { type: string; text?: string }[] | string }[] };
-		const textOf = (payload: Written): string =>
-			payload.messages
-				.filter((message) => message.role === "assistant")
-				.map((message) => (typeof message.content === "string" ? message.content : message.content.map((block) => block.text ?? "").join("")))
-				.join("");
 
 		await a.pi.send({ type: "prompt", message: "开始" });
-		await new Promise((resolve) => setTimeout(resolve, 60));
-		const onLeaving = textOf(await a.pi.send<Written>({ type: "get_messages" }));
+		const live = async (): Promise<string> => textOf(await a.pi.send<Written>({ type: "get_messages" }));
+		await vi.waitFor(async () => expect((await live()).length).toBeGreaterThan(0), { timeout: 15_000 });
+		const onLeaving = await live();
 
-		// Another conversation is opened and read: the first one keeps producing.
+		// Another conversation is opened and read: the first one keeps producing, so wait for
+		// it to have produced something rather than for a duration on a shared runner.
 		await pool.fresh(project);
-		await new Promise((resolve) => setTimeout(resolve, 60));
+		await vi.waitFor(async () => expect((await live()).length).toBeGreaterThan(onLeaving.length), { timeout: 15_000 });
 
 		const payload = await api.bootstrap(contextOf(bench!), project, a.sessionFile);
 		delete process.env.FAKE_PI_TICK_MS;
@@ -752,7 +756,14 @@ describe("repainting a session that is mid-turn", () => {
 		const { pool, project } = bench!;
 		const entry = await pool.open(project);
 		await entry.pi.send({ type: "prompt", message: "开始" });
-		await new Promise((resolve) => setTimeout(resolve, 90));
+		// The repaint has to catch the run mid-flight, so wait until a fragment exists: it is
+		// still streaming then, and no duration has to be guessed.
+		await vi.waitFor(
+			async () => {
+				expect(textOf(await entry.pi.send<Written>({ type: "get_messages" })).length).toBeGreaterThan(0);
+			},
+			{ timeout: 15_000 },
+		);
 
 		const payload = await api.bootstrap(contextOf(bench!), project, entry.sessionFile);
 		const state = consoleReducer(initialState, { type: "set_session", payload });
@@ -768,8 +779,15 @@ describe("repainting a session that is mid-turn", () => {
 		const { pool, project } = bench!;
 		const entry = await pool.open(project);
 		await entry.pi.send({ type: "prompt", message: "开始" });
-		// Five ticks of 40ms plus the settle frame, with room to spare.
-		await new Promise((resolve) => setTimeout(resolve, 400));
+		// Five ticks of 40ms plus the settle frame: waiting for the run to settle is the
+		// assertion, waiting 400ms was a guess that a loaded runner breaks.
+		await vi.waitFor(
+			async () => {
+				const settling = await api.bootstrap(contextOf(bench!), project, entry.sessionFile);
+				expect(settling.state?.isStreaming).toBe(false);
+			},
+			{ timeout: 15_000, interval: 50 },
+		);
 
 		const payload = await api.bootstrap(contextOf(bench!), project, entry.sessionFile);
 		const state = consoleReducer(initialState, { type: "set_session", payload });
