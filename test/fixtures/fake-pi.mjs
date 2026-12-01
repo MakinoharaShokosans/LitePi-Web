@@ -9,12 +9,15 @@
 
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const argv = process.argv.slice(2);
 const sessionIndex = argv.indexOf("--session");
 const sessionFile = sessionIndex >= 0 ? argv[sessionIndex + 1] : undefined;
-const dir = process.env.FAKE_PI_DIR ?? ".";
+// The scratch directory, never the current one: a fixture started by hand — or by a bridge
+// whose agent dir nobody set — used to drop `<pid>.identity` beside the repo it was run from.
+const dir = process.env.FAKE_PI_DIR ?? tmpdir();
 const log = process.env.FAKE_PI_LOG;
 
 mkdirSync(dir, { recursive: true });
