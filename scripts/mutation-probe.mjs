@@ -204,6 +204,20 @@ const PROBES = [
 		tests: ["test/sessions.test.ts"],
 	},
 	{
+		name: "a dialog never gives up on its own clock",
+		file: "web/src/features/extension/queue.ts",
+		find: "return timeout !== undefined && timeout > 0 ? timeout : null;",
+		replace: "return null;",
+		tests: ["test/extension-queue.test.ts"],
+	},
+	{
+		name: "a queued toast hides the dialog pi is waiting on",
+		file: "web/src/features/extension/queue.ts",
+		find: 'const blocking = requests.find((request) => request.method !== "notify");',
+		replace: "const blocking = undefined as ExtensionRequest | undefined;",
+		tests: ["test/extension-queue.test.ts"],
+	},
+	{
 		name: "a page that lands after a switch is prepended anyway",
 		file: "web/src/state/paint-actions.ts",
 		find: "if (stateRef.current.session?.sessionFile !== painted) return;\n\t\t\t\tdispatch({\n\t\t\t\t\ttype: \"prepend_older\",",

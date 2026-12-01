@@ -13,6 +13,15 @@ All notable changes are listed here. The format follows
   prompt opened as `#2` in a session whose page starts at `#26`. The marker now carries the
   page's offset and the following turn keeps counting up. Reported by the subagent that
   audited turn numbering; it could not fix it because the file was outside its scope.
+- **An extension dialog outlived the question.** `pi-subagents` asks "switch sessions?" with a
+  60-second timeout in RPC mode (`RPC_PROMPT_TIMEOUT_MS`), and pi resolves the default itself
+  without writing an event — so the console kept a modal over a turn it had already moved past,
+  until something repainted. A request that carries a `timeout` is now dropped here on the same
+  clock, with no answer written.
+- **A queued notification could hide a question.** `pi-web-access` and `pi-subagents` notify
+  before they ask; the draw took the head of the queue, so a toast sat in front of a turn
+  blocked on `confirm` and looked like a frozen turn. A dialog now outranks a toast, and the
+  toast comes back after the answer.
 - **The paging button could weld itself on 载入中….** `loadingOlder` was cleared only by a page
   that arrived; a failed fetch left the control disabled until the conversation was reopened,
   and said nothing about why. It is cleared in a `finally` now, and the failure lands in the

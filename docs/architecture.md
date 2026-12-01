@@ -270,7 +270,14 @@ write-only, and an empty box means "keep what is stored".
     the one already painted adds nothing, so it is ignored. And a failed load releases the
     button — the flag that says 载入中… is the button's whole state, so it is cleared in a
     `finally`, not on the success path.
-15. **A finished turn is read for what it delivered.** Question, one line of work, answer: the
+15. **A dialog expires on pi's clock, and a toast never hides one.** A request carrying a
+    `timeout` is resolved by pi itself with its default value, and pi writes nothing back — so
+    the console drops the dialog after the same interval instead of holding a modal over a turn
+    that has moved on. And because a turn blocked on `confirm` looks exactly like a frozen turn,
+    a dialog outranks a queued notification: the toast keeps its place and returns after the
+    answer. Both rules live in `web/src/features/extension/queue.ts`, away from the component
+    that draws them.
+16. **A finished turn is read for what it delivered.** Question, one line of work, answer: the
     newest turn keeps its work in the open because it is the one being watched, and every older
     one folds its road. A turn with no answer yet is not a delivered turn, so it keeps its last
     two rows instead of folding to nothing.
@@ -284,6 +291,7 @@ test go". Which file holds which invariant:
 
 | test | holds |
 | --- | --- |
+| `test/extension-queue.test.ts` | which extension request is drawn next, and when a dialog gives up on pi's clock |
 | `test/paint-actions.test.ts` | what a click that leaves a conversation does with it, and what a load in flight does when the reader has already left |
 | `test/messages-page.test.ts` | the route in front of the paging arithmetic: what an omitted `before` means, what is clamped, what is a 400 |
 | `test/auth.test.ts` | the password gate: constant-time compare, the cookie and its rotation, the wildcard refusal, and the five-failure throttle |

@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ExtensionRequest } from "../../api/types.ts";
 import { BlueprintModal, SvgIcon, useLeadTip } from "../../primitives/index.ts";
 import { type ConsoleState, useConsole } from "../../state/console-store.tsx";
 import styles from "./ExtensionPrompt.module.css";
+import { expiryOf, nextRequest } from "./queue.ts";
 
 function SelectPrompt({ request }: { request: Extract<ExtensionRequest, { method: "select" }> }) {
 	const { state, respondExtension } = useConsole();
@@ -139,7 +140,18 @@ function requesterLabel(state: ConsoleState, session: string | undefined): strin
 
 export function ExtensionPrompt() {
 	const { state, respondExtension, dismissExtension } = useConsole();
-	const request = state.extensions[0];
+	const request = nextRequest(state.extensions);
+
+	// pi resolves a timed request by itself and writes nothing back, so the dialog is dropped on
+	// the same clock: no answer is sent, because by then there is nothing left to answer.
+	useEffect(() => {
+		if (!request) return;
+		const expiry = expiryOf(request);
+		if (expiry === null) return;
+		const timer = setTimeout(() => dismissExtension(request.id), expiry);
+		return () => clearTimeout(timer);
+	}, [request, dismissExtension]);
+
 	if (!request) return null;
 	const requester = requesterLabel(state, request.session);
 

@@ -171,13 +171,22 @@ lines.on("line", async (line) => {
 			emit({ type: "message_end", message: { role: "user", content: command.message, timestamp: Date.now() } });
 			// A real extension blocks its turn on a dialog; FAKE_PI_ASK reproduces that so a
 			// test can prove the answer reaches the session that asked, not the one on screen.
+			if (process.env.FAKE_PI_NOTIFY_FIRST === "1") {
+				// pi-web-access and pi-subagents notify before they ask; a toast that arrived
+				// first must not be the thing on screen while pi waits for an answer behind it.
+				emit({ type: "extension_ui_request", id: "note-1", method: "notify", message: "先到的通知", notifyType: "info" });
+			}
 			if (process.env.FAKE_PI_ASK === "1") {
+				// pi-subagents asks with a timeout in RPC mode (60 s) and resolves the default
+				// itself, writing nothing back: a console that keeps the dialog has to expire it.
+				const timeout = Number(process.env.FAKE_PI_ASK_TIMEOUT ?? 0);
 				emit({
 					type: "extension_ui_request",
 					id: "ask-1",
 					method: "confirm",
 					title: "Proceed?",
 					message: `from ${session}`,
+					...(timeout > 0 ? { timeout } : {}),
 				});
 			}
 			startTurn();
