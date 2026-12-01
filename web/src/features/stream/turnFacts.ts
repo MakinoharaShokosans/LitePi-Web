@@ -5,7 +5,7 @@
 
 import type { Turn } from "../../api/types.ts";
 
-const MAX_TURN_NODES = 24;
+export const MAX_TURN_NODES = 24;
 
 /**
  * How many turns stay whole while the rest of the conversation folds above them.
@@ -109,16 +109,23 @@ export interface TurnWindow {
 	hiddenAfter: number;
 }
 
-/** Which turns are mounted: the ones around the active turn, not all two hundred. */
+/**
+ * Which turns are mounted: the ones around the active turn, not all two hundred.
+ *
+ * A compaction fold marker is dropped first. It is a row in the transcript, not a turn — it
+ * has no number to label a node with (invariant 9) — so a node for it would be a jump target
+ * that cannot say where it goes, and it would count against the window's budget.
+ */
 export function nodeWindow(turns: Turn[], activeId: string | null): TurnWindow {
-	if (turns.length <= MAX_TURN_NODES) return { turns, hiddenBefore: 0, hiddenAfter: 0 };
-	const activeIndex = turns.findIndex((turn) => turn.id === activeId);
-	const center = activeIndex === -1 ? turns.length - 1 : activeIndex;
+	const nodes = turns.filter((turn) => !isSeamOnlyTurn(turn));
+	if (nodes.length <= MAX_TURN_NODES) return { turns: nodes, hiddenBefore: 0, hiddenAfter: 0 };
+	const activeIndex = nodes.findIndex((turn) => turn.id === activeId);
+	const center = activeIndex === -1 ? nodes.length - 1 : activeIndex;
 	const half = Math.floor(MAX_TURN_NODES / 2);
-	const start = Math.max(0, Math.min(turns.length - MAX_TURN_NODES, center - half));
+	const start = Math.max(0, Math.min(nodes.length - MAX_TURN_NODES, center - half));
 	return {
-		turns: turns.slice(start, start + MAX_TURN_NODES),
+		turns: nodes.slice(start, start + MAX_TURN_NODES),
 		hiddenBefore: start,
-		hiddenAfter: start + MAX_TURN_NODES < turns.length ? turns.length - start - MAX_TURN_NODES : 0,
+		hiddenAfter: start + MAX_TURN_NODES < nodes.length ? nodes.length - start - MAX_TURN_NODES : 0,
 	};
 }
