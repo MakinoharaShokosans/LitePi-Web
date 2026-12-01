@@ -10,6 +10,9 @@
  *
  * Least recently used goes first. A miss awaits the same promise another caller may already
  * be holding, so two views opening one session parse it once.
+ *
+ * The value is shared: every later read of an unchanged file gets the same object, so a caller
+ * reads it and does not rewrite it. Paging slices and filters, which copies.
  */
 
 import type { Stats } from "node:fs";
