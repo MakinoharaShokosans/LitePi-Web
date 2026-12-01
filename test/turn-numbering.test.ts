@@ -24,11 +24,16 @@ const answer = (text: string, timestamp: number): PiMessage => ({
 const page = (count: number, firstTimestamp = 1000): PiMessage[] =>
 	Array.from({ length: count }, (_, index) => prompt(`第 ${index + 1} 问`, firstTimestamp + index));
 
-/** A painted session: the page on screen and how many turns the session holds before it. */
-const painted = (messages: PiMessage[], turnOffset: number): ConsoleState => ({
+/**
+ * A painted session: the page on screen, how many turns the session holds before it, and where
+ * that page starts in the file. The offset is not zero for a paged session — a page can only be
+ * prepended in front of one that starts somewhere.
+ */
+const painted = (messages: PiMessage[], turnOffset: number, oldestOffset = 60): ConsoleState => ({
 	...initialState,
 	turns: turnsFromMessages(messages, [], turnOffset),
 	turnOffset,
+	oldestOffset,
 });
 
 describe("nextTurnIndex", () => {
@@ -106,7 +111,7 @@ describe("prepending an older page", () => {
 			messages: page(2, 0),
 			compactions: [],
 			hasMore: false,
-			oldestOffset: 0,
+			oldestOffset: 30,
 			turnOffset: 23,
 		});
 
@@ -114,6 +119,34 @@ describe("prepending an older page", () => {
 		// The turns that were already on screen keep the numbers the reader saw.
 		expect(after.turns.slice(-2).map((turn) => turn.index)).toEqual(before.turns.map((turn) => turn.index));
 		expect(after.turns.map((turn) => turn.userPrompt)).toEqual(["第 1 问", "第 2 问", "第 1 问", "第 2 问"]);
+	});
+});
+
+describe("a page that does not reach further back", () => {
+	it("is ignored, so a duplicate answer cannot paste a page in twice", () => {
+		// Two requests can be in flight for one offset (a second click before React re-renders, a
+		// retry). The page that lands second starts no earlier than the one already in, so it adds
+		// nothing and must add nothing.
+		const paintedState = painted(page(2, 5000), 25);
+		const once = consoleReducer(paintedState, {
+			type: "prepend_older",
+			messages: page(2, 0),
+			compactions: [],
+			hasMore: true,
+			oldestOffset: 30,
+			turnOffset: 23,
+		});
+		const twice = consoleReducer(once, {
+			type: "prepend_older",
+			messages: page(2, 0),
+			compactions: [],
+			hasMore: true,
+			oldestOffset: 30,
+			turnOffset: 23,
+		});
+
+		expect(twice).toBe(once);
+		expect(twice.turns).toHaveLength(4);
 	});
 });
 
@@ -143,7 +176,7 @@ describe("a page cut through the middle of a turn", () => {
 			messages: [prompt("第四问", 8000), answer("开工", 8001)],
 			compactions: [],
 			hasMore: false,
-			oldestOffset: 0,
+			oldestOffset: 30,
 			turnOffset: 75,
 		});
 

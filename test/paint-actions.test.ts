@@ -8,7 +8,7 @@
 
 import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
 import type { ConsoleTransport } from "../web/src/api/client.ts";
-import type { BootstrapPayload, ProjectSessions, SessionState, Turn } from "../web/src/api/types.ts";
+import type { BootstrapPayload, MessagePage, ProjectSessions, SessionState, Turn } from "../web/src/api/types.ts";
 import { createPaintActions, type PaintActions } from "../web/src/state/paint-actions.ts";
 import { consoleReducer } from "../web/src/state/reducer.ts";
 import { initialState, type Action, type ConsoleState } from "../web/src/state/types.ts";
@@ -25,6 +25,7 @@ interface FakeTransport {
 	openSession: Mock<(cwd: string, path: string) => Promise<BootstrapPayload>>;
 	deleteSession: Mock<(path: string) => Promise<ProjectSessions[]>>;
 	newSession: Mock<() => Promise<BootstrapPayload>>;
+	messagePage: Mock<(before: number, limit: number) => Promise<MessagePage>>;
 	setWorkspace: Mock<(cwd: string | null) => void>;
 	setSession: Mock<(file: string | null) => void>;
 }
@@ -59,6 +60,11 @@ function payload(overrides: Partial<BootstrapPayload> = {}): BootstrapPayload {
 	};
 }
 
+/** One older page of thirty messages, as the bridge answers it. */
+function olderPage(overrides: Partial<MessagePage> = {}): MessagePage {
+	return { messages: [], compactions: [], hasMore: true, oldestOffset: 30, turnOffset: 25, ...overrides };
+}
+
 /** The state of the latest render, as the provider holds it: an empty session on screen. */
 function painted(overrides: Partial<ConsoleState> = {}): ConsoleState {
 	return { ...initialState, project: { cwd: CWD, name: "work" }, session: sessionState(), ...overrides };
@@ -77,6 +83,8 @@ interface Harness {
 	readonly client: FakeTransport;
 	readonly paint: PaintActions;
 	readonly actions: Action[];
+	/** The cell the commands read, so a test can switch conversations while a call is in flight. */
+	readonly state: { current: ConsoleState };
 }
 
 /** The factory takes the transport, so the fake goes in as the transport: nothing is spied on. */
@@ -87,20 +95,22 @@ function harness(stateOverrides: Partial<ConsoleState> = {}, clientOverrides: Pa
 		openSession: vi.fn(() => Promise.resolve(payload())),
 		deleteSession: vi.fn(() => Promise.resolve([])),
 		newSession: vi.fn(() => Promise.resolve(payload())),
+		messagePage: vi.fn(() => Promise.resolve(olderPage())),
 		setWorkspace: vi.fn(),
 		setSession: vi.fn(),
 		...clientOverrides,
 	};
 	const actions: Action[] = [];
+	const state = { current: painted(stateOverrides) };
 	const paint = createPaintActions({
 		client: client as unknown as ConsoleTransport,
 		dispatch: (action) => {
 			actions.push(action);
 		},
-		state: { current: painted(stateOverrides) },
+		state,
 		rebuildStream: () => undefined,
 	});
-	return { actions, client, paint };
+	return { actions, client, paint, state };
 }
 
 function types(actions: Action[]): string[] {
@@ -110,6 +120,57 @@ function types(actions: Action[]): string[] {
 afterEach(() => {
 	vi.restoreAllMocks();
 	vi.useRealTimers();
+});
+
+describe("loading an older page", () => {
+	/** A painted session that has older turns behind it. */
+	const paged = { oldestOffset: 60, hasMore: true };
+
+	it("asks for the page in front of the one on screen and prepends it", async () => {
+		const { client, paint, actions } = harness(paged);
+		await paint.commands.loadOlder();
+
+		expect(client.messagePage).toHaveBeenCalledWith(60, 30);
+		// The flag goes up, the page goes in, and the flag comes down in one place — the finally.
+		expect(types(actions)).toEqual(["set_loading_older", "prepend_older", "set_loading_older"]);
+		expect(actions.at(-1)).toMatchObject({ loading: false });
+	});
+
+	it("releases the button and says why when the page does not arrive", async () => {
+		const { paint, actions } = harness(paged, {
+			messagePage: vi.fn(() => Promise.reject(new Error("网络断了"))),
+		});
+		await paint.commands.loadOlder();
+
+		// The button waits on `loadingOlder`, so a failed page that left it set would wedge the
+		// control on 载入中… until the conversation was opened again.
+		expect(types(actions)).toEqual(["set_loading_older", "set_stop_feedback", "set_loading_older"]);
+		expect(actions.at(-1)).toMatchObject({ type: "set_loading_older", loading: false });
+		expect(actions[1]).toMatchObject({ type: "set_stop_feedback" });
+		expect((actions[1] as { text: string }).text).toContain("网络断了");
+	});
+
+	it("drops a page that arrives after the reader switched conversations", async () => {
+		const page = deferred<MessagePage>();
+		const { paint, actions, state } = harness(paged, { messagePage: vi.fn(() => page.promise) });
+
+		const loading = paint.commands.loadOlder();
+		// The reader clicks another session while the bridge is still parsing this page.
+		state.current = painted({ ...paged, session: sessionState({ sessionFile: NEXT }), oldestOffset: 30 });
+		page.resolve(olderPage());
+		await loading;
+
+		// Prepending it would paste one conversation's turns in front of another's.
+		expect(types(actions)).not.toContain("prepend_older");
+	});
+
+	it("does nothing when there is no page to load", async () => {
+		const { client, paint, actions } = harness({ oldestOffset: 0, hasMore: false });
+		await paint.commands.loadOlder();
+
+		expect(client.messagePage).not.toHaveBeenCalled();
+		expect(actions).toEqual([]);
+	});
 });
 
 describe("createPaintActions", () => {

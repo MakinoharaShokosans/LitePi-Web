@@ -141,7 +141,9 @@ export function InferenceStream() {
 									>
 										{state.loadingOlder ? "载入中…" : "载入更早的回合"}
 									</button>
-								) : state.oldestOffset > 0 ? (
+								) : state.pagedBack ? (
+									// Only after a page was actually read: a conversation that fits on
+									// one page never asked the question, so it gets no answer line.
 									<span className={styles.loadOlderDone}>没有更早的回合了</span>
 								) : null}
 								{turns.map((turn) => (

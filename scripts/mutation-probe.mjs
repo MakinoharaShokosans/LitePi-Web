@@ -204,6 +204,27 @@ const PROBES = [
 		tests: ["test/sessions.test.ts"],
 	},
 	{
+		name: "a page that lands after a switch is prepended anyway",
+		file: "web/src/state/paint-actions.ts",
+		find: "if (stateRef.current.session?.sessionFile !== painted) return;\n\t\t\t\tdispatch({",
+		replace: "dispatch({",
+		tests: ["test/paint-actions.test.ts"],
+	},
+	{
+		name: "a failed page leaves the button saying it is loading",
+		file: "web/src/state/paint-actions.ts",
+		find: "if (stateRef.current.session?.sessionFile === painted) {\n\t\t\t\t\tdispatch({ type: \"set_loading_older\", loading: false });",
+		replace: "if (false) {\n\t\t\t\t\tdispatch({ type: \"set_loading_older\", loading: false });",
+		tests: ["test/paint-actions.test.ts"],
+	},
+	{
+		name: "an older page is prepended even when it reaches no further back",
+		file: "web/src/state/reducer.ts",
+		find: "if (action.oldestOffset >= state.oldestOffset) return state;",
+		replace: "if (action.oldestOffset > state.oldestOffset) return state;",
+		tests: ["test/turn-numbering.test.ts", "test/reducer.test.ts"],
+	},
+	{
 		name: "the read memo serves a file it has not noticed changing",
 		file: "server/sessions/read-cache.ts",
 		find: "if (hit !== undefined && hit.stamp === stamp) {",

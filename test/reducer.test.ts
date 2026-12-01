@@ -129,6 +129,9 @@ describe("turn numbers", () => {
 			payload: bootstrap({
 				messages: [userMessage("继续", 1), { role: "assistant", content: [], timestamp: 2 } as PiMessage],
 				turnOffset: 26,
+				// The page on screen starts at message 30, so a page in front of it can arrive.
+				oldestOffset: 30,
+				hasMore: true,
 			}),
 		});
 		expect(state.turns.map((turn) => turn.index)).toEqual([27]);
@@ -140,6 +143,9 @@ describe("turn numbers", () => {
 			payload: bootstrap({
 				messages: [userMessage("继续", 1), { role: "assistant", content: [], timestamp: 2 } as PiMessage],
 				turnOffset: 26,
+				// The page on screen starts at message 30, so a page in front of it can arrive.
+				oldestOffset: 30,
+				hasMore: true,
 			}),
 		});
 		state = consoleReducer(state, {
@@ -147,10 +153,34 @@ describe("turn numbers", () => {
 			messages: [userMessage("第一问", 0), { role: "assistant", content: [], timestamp: 0 } as PiMessage],
 			compactions: [],
 			hasMore: false,
-			oldestOffset: 0,
+			oldestOffset: 20,
 			turnOffset: 25,
 		});
 		expect(state.turns.map((turn) => turn.index)).toEqual([26, 27]);
+	});
+
+	it("remembers that the reader went back, so the top can say it is the top", () => {
+		// The line "没有更早的回合了" belongs to a conversation that was paged, not to a short one:
+		// a session of three turns never asked, and gets no answer line above it.
+		const paged = consoleReducer(initialState, {
+			type: "hydrate",
+			payload: bootstrap({ messages: [userMessage("继续", 1)], turnOffset: 26, oldestOffset: 30, hasMore: true }),
+		});
+		expect(paged.pagedBack).toBe(false);
+
+		const older = consoleReducer(paged, {
+			type: "prepend_older",
+			messages: [userMessage("第一问", 0)],
+			compactions: [],
+			hasMore: false,
+			oldestOffset: 0,
+			turnOffset: 25,
+		});
+		expect(older.pagedBack).toBe(true);
+
+		// A repaint is a different conversation: the flag does not survive it.
+		const repainted = consoleReducer(older, { type: "hydrate", payload: bootstrap() });
+		expect(repainted.pagedBack).toBe(false);
 	});
 });
 

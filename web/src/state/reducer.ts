@@ -44,6 +44,7 @@ function hydrate(state: ConsoleState, payload: BootstrapPayload): ConsoleState {
 		running: streaming,
 		pending: false,
 		process: payload.process ?? "stopped",
+		pagedBack: false,
 		hasMore: payload.hasMore ?? false,
 		oldestOffset: payload.oldestOffset ?? 0,
 		turnOffset: payload.turnOffset ?? 0,
@@ -188,7 +189,7 @@ export function consoleReducer(state: ConsoleState, action: Action): ConsoleStat
 		case "set_config_stale":
 			return { ...state, configStale: action.stale };
 		case "set_loading_older":
-			return { ...state, loadingOlder: true };
+			return { ...state, loadingOlder: action.loading };
 		case "set_stop_feedback":
 			return { ...state, stopFeedback: action.text };
 		case "set_preflight":
@@ -211,6 +212,10 @@ export function consoleReducer(state: ConsoleState, action: Action): ConsoleStat
 		case "queue_clear":
 			return { ...state, localQueue: [] };
 		case "prepend_older": {
+			// A page has to reach further back than what is painted. Two requests for one offset,
+			// or an answer that arrives after a repaint moved the edge, would otherwise paste the
+			// same turns in twice.
+			if (action.oldestOffset >= state.oldestOffset) return state;
 			// Ids from the older page would collide with the painted ones, so they are rebased.
 			// Indices are not: each turn carries the number its own page gave it, which counts
 			// from the start of the conversation.
@@ -243,7 +248,8 @@ export function consoleReducer(state: ConsoleState, action: Action): ConsoleStat
 						: [...older.slice(0, -1), cutTurn, ...state.turns.slice(1)],
 				hasMore: action.hasMore,
 				oldestOffset: action.oldestOffset,
-				loadingOlder: false,
+				// The reader has been back at least once: the top of the list may say it is the top.
+				pagedBack: true,
 			};
 		}
 		case "apply_event":

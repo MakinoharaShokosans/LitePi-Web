@@ -387,16 +387,32 @@ export function createPaintActions({
 			const state = stateRef.current;
 			const oldest = state.oldestOffset;
 			if (!state.hasMore || state.loadingOlder || oldest <= 0) return;
-			dispatch({ type: "set_loading_older" });
-			const page = await client.messagePage(oldest, 30);
-			dispatch({
-				type: "prepend_older",
-				messages: page.messages,
-				compactions: page.compactions,
-				hasMore: page.hasMore,
-				oldestOffset: page.oldestOffset,
-				turnOffset: page.turnOffset,
-			});
+			/** The conversation this page belongs to; a switch while it is in flight drops it. */
+			const painted = state.session?.sessionFile;
+			dispatch({ type: "set_loading_older", loading: true });
+			try {
+				const page = await client.messagePage(oldest, 30);
+				if (stateRef.current.session?.sessionFile !== painted) return;
+				dispatch({
+					type: "prepend_older",
+					messages: page.messages,
+					compactions: page.compactions,
+					hasMore: page.hasMore,
+					oldestOffset: page.oldestOffset,
+					turnOffset: page.turnOffset,
+				});
+			} catch (error) {
+				if (stateRef.current.session?.sessionFile !== painted) return;
+				dispatch({
+					type: "set_stop_feedback",
+					text: `载入更早的回合失败 · ${errorMessage(error, "请求未送达 bridge")}`,
+				});
+			} finally {
+				// The button waits on this flag: a failed load must not leave it saying 载入中…
+				if (stateRef.current.session?.sessionFile === painted) {
+					dispatch({ type: "set_loading_older", loading: false });
+				}
+			}
 		},
 
 		// --- workspace lifecycle (#4, #7, #23) ---

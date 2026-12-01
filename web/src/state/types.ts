@@ -77,6 +77,8 @@ export interface ConsoleState {
 	pending: boolean;
 	/** Whether the painted session has a pi process; `stopped` reads its transcript from file. */
 	process: "stopped" | "running";
+	/** True once a page of older turns has been prepended, so the top of the list can say so. */
+	pagedBack: boolean;
 	/** Older turns exist behind the ones painted (see `loadOlder`). */
 	hasMore: boolean;
 	oldestOffset: number;
@@ -155,7 +157,7 @@ export type Action =
 	| { type: "set_pending"; pending: boolean }
 	| { type: "set_process"; process: "stopped" | "running" }
 	| { type: "set_config_stale"; stale: boolean }
-	| { type: "set_loading_older" }
+	| { type: "set_loading_older"; loading: boolean }
 	| { type: "set_stop_feedback"; text: string | null }
 	| { type: "begin_open"; path: string }
 	| { type: "end_open" }
@@ -211,6 +213,7 @@ export const initialState: ConsoleState = {
 	authKnown: false,
 	pending: false,
 	process: "stopped",
+	pagedBack: false,
 	hasMore: false,
 	oldestOffset: 0,
 	turnOffset: 0,
