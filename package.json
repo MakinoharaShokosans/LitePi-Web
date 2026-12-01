@@ -13,13 +13,19 @@
 		"agent",
 		"rpc",
 		"react",
-		"sse"
+		"sse",
+		"vite",
+		"typescript",
+		"self-hosted",
+		"local-first",
+		"developer-tools",
+		"coding-agent-ui"
 	],
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/MakinoharaShokosans/LitePi-Web.git"
 	},
-	"homepage": "https://github.com/MakinoharaShokosans/LitePi-Web#readme",
+	"homepage": "https://makinoharashokosans.github.io/LitePi-Web/",
 	"bugs": {
 		"url": "https://github.com/MakinoharaShokosans/LitePi-Web/issues"
 	},
