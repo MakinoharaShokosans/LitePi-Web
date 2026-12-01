@@ -278,6 +278,8 @@ test go". Which file holds which invariant:
 
 | test | holds |
 | --- | --- |
+| `test/auth.test.ts` | the password gate: constant-time compare, the cookie and its rotation, the wildcard refusal, and the five-failure throttle |
+| `test/static.test.ts` | where a static request lands, including the malformed escape that used to reach the handler's catch |
 | `test/read-cache.test.ts` | the memo both readers of a session file go through: the stamp that makes reuse safe while pi is writing, the failed read that is not remembered, and which entry leaves first |
 | `test/reducer.test.ts` | the transitions a user cannot redo: a streaming turn, a tool card that opens and closes, a run that ends the way it ended, per-session flags |
 | `test/wire.test.ts` | rebuilding a transcript from stored messages — the path every bootstrap and every session switch takes |

@@ -9,7 +9,7 @@
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { dirname, extname, join, normalize } from "node:path";
+import { dirname, extname } from "node:path";
 import type { AuthState, BridgeEvent, PreflightReport } from "../shared/types.ts";
 import {
 	checkPassword,
@@ -30,6 +30,7 @@ import { requestRefusal } from "./request-guard.ts";
 import * as api from "./routes.ts";
 import { sessionFromHeaders } from "./session-header.ts";
 import { SessionPool } from "./session-pool.ts";
+import { cacheControl, staticPaths } from "./static.ts";
 
 const configFile = readBridgeFileDetailed();
 if (configFile.syntaxError !== undefined) {
@@ -276,26 +277,17 @@ function streamEvents(request: IncomingMessage, response: ServerResponse): void 
 }
 
 async function serveStatic(pathname: string, response: ServerResponse): Promise<boolean> {
-	/** A path a browser could not have meant is not a file: `%zz` is not a name, it is a typo. */
-	let decoded: string;
-	try {
-		decoded = decodeURIComponent(pathname);
-	} catch {
-		return false;
-	}
-	const relative = normalize(decoded.replace(/^([/\\])+/, ""));
-	if (relative.startsWith("..")) return false;
-	const target = join(config.webRoot, relative);
-	if (!target.startsWith(config.webRoot)) return false;
+	const paths = staticPaths(pathname, config.webRoot);
+	if (paths === null) return false;
 
-	const candidate = await stat(target).catch(() => null);
-	const file = candidate?.isFile() ? target : join(config.webRoot, "index.html");
+	const named = await stat(paths.candidate).catch(() => null);
+	const file = named?.isFile() ? paths.candidate : paths.fallback;
 	const info = await stat(file).catch(() => null);
 	if (info === null || !info.isFile()) return false;
 
 	response.writeHead(200, {
 		"Content-Type": MIME_TYPES[extname(file)] ?? "application/octet-stream",
-		"Cache-Control": file === target ? "public, max-age=3600" : "no-store",
+		"Cache-Control": cacheControl(file, paths.candidate),
 	});
 	createReadStream(file).pipe(response);
 	return true;

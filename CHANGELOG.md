@@ -13,6 +13,14 @@ All notable changes are listed here. The format follows
   prompt opened as `#2` in a session whose page starts at `#26`. The marker now carries the
   page's offset and the following turn keeps counting up. Reported by the subagent that
   audited turn numbering; it could not fix it because the file was outside its scope.
+- **The password gate has tests.** `server/auth.ts` decides whether the bridge starts and who
+  may reach the operator's shell; it had eight exports and not one assertion. Twenty cases now
+  cover the constant-time compare, the cookie's shape and its rotation, the wildcard refusal,
+  the four-to-eight-character rule and the five-failure throttle.
+- **Where a static request lands is a function, not a paragraph.** The arithmetic lived eleven
+  lines into `server/main.ts`, so `/%zz` could ship a 500 and nothing could call it to find out.
+  `server/static.ts` answers with the two paths (the file named, the shell to fall back to) and
+  the cache header; eight cases pin the escapes and the fallback.
 - **Paging a long conversation no longer re-reads the file it pages.** Every `/api/messages`
   call parsed the whole session file: 34 MB measured at 146 ms per page, plus a full copy of
   its 5 136 messages, which a 14-page conversation repeated 14 times. Both readers now share
