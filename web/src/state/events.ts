@@ -8,7 +8,8 @@
  */
 
 import type { AssistantEvent, ExtensionRequest, PiEvent, TimelineEntry } from "../api/types.ts";
-import type { ConsoleState } from "./types.ts";
+import { foldNotice } from "./notices.ts";
+import type { ConsoleState, ExtensionNotice } from "./types.ts";
 import {
 	appendError,
 	appendMarkdown,
@@ -214,12 +215,42 @@ export function applyEvent(state: ConsoleState, event: PiEvent): ConsoleState {
 			};
 
 		case "extension_ui_request": {
+			// A notification is an event and a decoration is a slot, so neither joins the queue of
+			// dialogs: an unread toast must not be in front of a turn that is waiting for an answer.
+			if (event.method === "notify") {
+				const notice: ExtensionNotice = {
+					id: event.id,
+					message: event.message,
+					notifyType: event.notifyType,
+					session: event.session,
+					count: 1,
+				};
+				return { ...state, notices: foldNotice(state.notices, notice) };
+			}
+			if (event.method === "setStatus") {
+				return {
+					...state,
+					extensionStatus: putSlot(state.extensionStatus, event.statusKey, event.statusText),
+				};
+			}
+			if (event.method === "setWidget") {
+				return {
+					...state,
+					extensionWidgets: putSlot(state.extensionWidgets, event.widgetKey, event.widgetLines),
+				};
+			}
+			if (event.method === "setTitle") {
+				return { ...state, extensionTitle: event.title.trim() === "" ? null : event.title };
+			}
+			if (event.method === "set_editor_text") {
+				// pi's `setEditorText` replaces the editor, so it replaces the draft here too.
+				return { ...state, draft: event.text };
+			}
 			if (
 				event.method !== "select" &&
 				event.method !== "confirm" &&
 				event.method !== "input" &&
-				event.method !== "editor" &&
-				event.method !== "notify"
+				event.method !== "editor"
 			) {
 				return state;
 			}
@@ -230,6 +261,17 @@ export function applyEvent(state: ConsoleState, event: PiEvent): ConsoleState {
 		default:
 			return state;
 	}
+}
+
+/**
+ * One keyed slot, written or cleared: pi's `setStatus` and `setWidget` take a value that may be
+ * absent, and an absent one is the extension saying "nothing to show here any more".
+ */
+function putSlot<T>(slots: Record<string, T>, key: string, value: T | undefined): Record<string, T> {
+	const next = { ...slots };
+	if (value === undefined || (typeof value === "string" && value.trim() === "")) delete next[key];
+	else next[key] = value;
+	return next;
 }
 
 /** One frame worth of events, folded in order; the transport queues them. */

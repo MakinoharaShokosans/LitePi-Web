@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ExtensionRequest } from "../web/src/api/types.ts";
-import { expiryOf, nextRequest } from "../web/src/features/extension/queue.ts";
+import { expiryOf } from "../web/src/features/extension/queue.ts";
 
 const confirm: ExtensionRequest = { id: "c1", method: "confirm", title: "Proceed?", message: "rm -rf" };
 const notify: ExtensionRequest = { id: "n1", method: "notify", message: "搜索完成", notifyType: "info" };
@@ -18,27 +18,6 @@ const select: ExtensionRequest = {
 	title: "switch sessions?",
 	options: ["Stay here", "Take over", "Leave"],
 };
-
-describe("the request to draw", () => {
-	it("draws the only request there is", () => {
-		expect(nextRequest([confirm])).toBe(confirm);
-	});
-
-	it("draws nothing when nothing is waiting", () => {
-		expect(nextRequest([])).toBeNull();
-	});
-
-	it("puts a dialog in front of a toast that arrived first", () => {
-		// A turn blocked on confirm looks exactly like a frozen turn: the toast keeps its place
-		// in the queue, but it is not the thing on screen while pi waits for an answer.
-		expect(nextRequest([notify, confirm])).toBe(confirm);
-		expect(nextRequest([notify])).toBe(notify);
-	});
-
-	it("keeps the order of two dialogs, so the older question is answered first", () => {
-		expect(nextRequest([select, confirm])).toBe(select);
-	});
-});
 
 describe("when a dialog gives up", () => {
 	it("gives up after the timeout pi was given", () => {

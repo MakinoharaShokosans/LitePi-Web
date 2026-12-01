@@ -13,6 +13,9 @@ import { createEventBatcher, type EventBatcher } from "./event-batch.ts";
 import { lastSessionOf, writeLastSession, writeLocalQueue } from "./queue.ts";
 import type { Action, ConsoleState } from "./types.ts";
 
+/** What the page called itself before any extension renamed it; read on first use, not at import. */
+let pageTitle: string | undefined;
+
 /** #25: a tab that opened without a bridge probes for one, backing off from 5s to 30s. */
 const RECONNECT_DELAY_MS = 5000;
 const RECONNECT_MAX_DELAY_MS = 30_000;
@@ -93,6 +96,13 @@ export function useConsoleEffects({
 	useEffect(() => {
 		document.documentElement.setAttribute("data-theme", state.theme);
 	}, [state.theme]);
+
+	// `setTitle`: an extension's title wins while it is set; clearing it restores the page's own.
+	// Read lazily — this module is imported by the reducer's tests, which have no document.
+	useEffect(() => {
+		pageTitle ??= document.title;
+		document.title = state.extensionTitle ?? pageTitle;
+	}, [state.extensionTitle]);
 
 	// Every command targets the session on screen; one place keeps the transport in step.
 	useEffect(() => {

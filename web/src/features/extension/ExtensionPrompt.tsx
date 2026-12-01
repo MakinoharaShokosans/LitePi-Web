@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import type { ExtensionRequest } from "../../api/types.ts";
+import type { ExtensionNotice } from "../../state/types.ts";
 import { BlueprintModal, SvgIcon, useLeadTip } from "../../primitives/index.ts";
 import { type ConsoleState, useConsole } from "../../state/console-store.tsx";
 import styles from "./ExtensionPrompt.module.css";
-import { expiryOf, nextRequest } from "./queue.ts";
+import { expiryOf } from "./queue.ts";
 
 function SelectPrompt({ request }: { request: Extract<ExtensionRequest, { method: "select" }> }) {
 	const { state, respondExtension } = useConsole();
@@ -138,9 +139,44 @@ function requesterLabel(state: ConsoleState, session: string | undefined): strin
 	return session.split("/").at(-1) ?? null;
 }
 
+/** How long an info notification stays: long enough to read, short enough to stay out of the way. */
+const NOTICE_TTL_MS = 5000;
+
+/** A toast that lets go of itself; a warning waits for the click, because it is the reason. */
+function Notice({ notice }: { notice: ExtensionNotice }) {
+	const { state, dismissNotice } = useConsole();
+	const sticky = notice.notifyType === "warning" || notice.notifyType === "error";
+
+	useEffect(() => {
+		if (sticky) return;
+		// A repeat restarts the clock: the row that just folded in is the news.
+		const timer = setTimeout(() => dismissNotice(notice.id), NOTICE_TTL_MS);
+		return () => clearTimeout(timer);
+	}, [dismissNotice, notice.id, notice.count, sticky]);
+
+	const requester = requesterLabel(state, notice.session);
+	return (
+		<div className={styles.toast} data-level={notice.notifyType ?? "info"}>
+			<span>
+				{requester === null ? "" : `${requester}: `}
+				{notice.message}
+				{notice.count > 1 ? <span className={styles.noticeCount}> ×{notice.count}</span> : null}
+			</span>
+			<button
+				type="button"
+				className="eng-icon-btn"
+				onClick={() => dismissNotice(notice.id)}
+				aria-label="关闭通知"
+			>
+				<SvgIcon name="close" size={12} />
+			</button>
+		</div>
+	);
+}
+
 export function ExtensionPrompt() {
 	const { state, respondExtension, dismissExtension } = useConsole();
-	const request = nextRequest(state.extensions);
+	const request = state.extensions[0];
 
 	// pi resolves a timed request by itself and writes nothing back, so the dialog is dropped on
 	// the same clock: no answer is sent, because by then there is nothing left to answer.
@@ -152,27 +188,10 @@ export function ExtensionPrompt() {
 		return () => clearTimeout(timer);
 	}, [request, dismissExtension]);
 
-	if (!request) return null;
-	const requester = requesterLabel(state, request.session);
-
-	if (request.method === "notify") {
-		return (
-			<div className={styles.toast} data-level={request.notifyType ?? "info"}>
-				<span>
-					{requester === null ? "" : `${requester}: `}
-					{request.message}
-				</span>
-				<button
-					type="button"
-					className="eng-icon-btn"
-					onClick={() => dismissExtension(request.id)}
-					aria-label="关闭通知"
-				>
-					<SvgIcon name="close" size={12} />
-				</button>
-			</div>
-		);
+	if (!request) {
+		return state.notices.length === 0 ? null : <NoticeStack notices={state.notices} />;
 	}
+	const requester = requesterLabel(state, request.session);
 
 	const codeTag =
 		request.method === "select"
@@ -183,7 +202,7 @@ export function ExtensionPrompt() {
 					? "EDITOR"
 					: "INPUT";
 
-	return (
+	const dialog = (
 		<BlueprintModal
 			open
 			onClose={() => void respondExtension({ id: request.id, cancelled: true })}
@@ -196,5 +215,22 @@ export function ExtensionPrompt() {
 			{request.method === "confirm" ? <ConfirmPrompt request={request} /> : null}
 			{request.method === "input" || request.method === "editor" ? <TextPrompt request={request} /> : null}
 		</BlueprintModal>
+	);
+	return (
+		<>
+			{dialog}
+			{state.notices.length > 0 ? <NoticeStack notices={state.notices} /> : null}
+		</>
+	);
+}
+
+/** The stack, oldest at the top: the newest notification is the one at the bottom of the group. */
+function NoticeStack({ notices }: { notices: ExtensionNotice[] }) {
+	return (
+		<div className={styles.notices}>
+			{notices.map((notice) => (
+				<Notice key={notice.id} notice={notice} />
+			))}
+		</div>
 	);
 }

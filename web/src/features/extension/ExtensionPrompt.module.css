@@ -62,11 +62,22 @@
   gap: 6px;
 }
 
-.toast {
+/* The group is what sits above the composer; each toast is a row inside it, so three of them
+   stack instead of covering each other. */
+.notices {
   position: fixed;
   bottom: 96px;
   left: 50%;
   transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  z-index: 60;
+  pointer-events: none;
+}
+
+.toast {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -79,7 +90,12 @@
   font-family: var(--font-mono);
   font-size: var(--fs-label);
   color: var(--ink-primary);
-  z-index: 60;
+  pointer-events: auto;
+}
+
+.noticeCount {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-faint);
 }
 
 .toast[data-level="warning"] {

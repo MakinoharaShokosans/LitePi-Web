@@ -57,6 +57,11 @@ function hydrate(state: ConsoleState, payload: BootstrapPayload): ConsoleState {
 		sessions: mergeLiveFlags(state.sessions, payload.workspaces),
 		queued: { steering: [], followUp: [] },
 		extensions: [],
+		// An extension's decorations belong to the session that was on screen.
+		notices: [],
+		extensionStatus: {},
+		extensionWidgets: {},
+		extensionTitle: null,
 		// A half-typed message belongs to the workspace it was typed in.
 		draft: sameWorkspace ? state.draft : "",
 	};
@@ -178,6 +183,22 @@ export function consoleReducer(state: ConsoleState, action: Action): ConsoleStat
 			};
 		case "dismiss_extension":
 			return { ...state, extensions: state.extensions.filter((request) => request.id !== action.id) };
+		case "dismiss_notice":
+			return { ...state, notices: state.notices.filter((notice) => notice.id !== action.id) };
+		case "set_extension_status": {
+			const status = { ...state.extensionStatus };
+			if (action.text === null || action.text.trim() === "") delete status[action.key];
+			else status[action.key] = action.text;
+			return { ...state, extensionStatus: status };
+		}
+		case "set_extension_widget": {
+			const widgets = { ...state.extensionWidgets };
+			if (action.lines === null) delete widgets[action.key];
+			else widgets[action.key] = action.lines;
+			return { ...state, extensionWidgets: widgets };
+		}
+		case "set_extension_title":
+			return { ...state, extensionTitle: action.title };
 		case "set_config_changed":
 			return { ...state, configChangedAt: action.at };
 		case "set_auth":

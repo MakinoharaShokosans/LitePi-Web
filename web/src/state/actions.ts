@@ -228,6 +228,7 @@ export function createConsoleStore({ dispatch, cells, rebuildStream }: ConsoleSt
 		togglePreflight: () => dispatch({ type: "toggle_preflight" }),
 		dismissPreflight: () => dispatch({ type: "dismiss_preflight" }),
 		dismissExtension: (id) => dispatch({ type: "dismiss_extension", id }),
+		dismissNotice: (id) => dispatch({ type: "dismiss_notice", id }),
 		respondExtension: async (response) => {
 			const request = stateRef.current.extensions.find((candidate) => candidate.id === response.id);
 			dispatch({ type: "dismiss_extension", id: response.id });

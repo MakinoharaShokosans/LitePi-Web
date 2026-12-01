@@ -141,6 +141,8 @@ export interface ConsoleActions {
 	/** Restarts the workspace's pi process so it re-reads `models.json` and `auth.json`. */
 	reloadModels: () => Promise<void>;
 	dismissExtension: (id: string) => void;
+	/** Drops one notification: its own clock ran out, or the reader clicked it away. */
+	dismissNotice: (id: string) => void;
 	refreshStats: () => Promise<void>;
 	refreshSessions: () => Promise<ProjectSessions[]>;
 

@@ -70,7 +70,32 @@ export type PiEvent =
 	| { type: "session_info_changed"; name?: string }
 	| { type: "thinking_level_changed"; level: ThinkingLevel }
 	| { type: "bash_execution_update"; id?: string; delta: string }
-	| ({ type: "extension_ui_request" } & ExtensionRequest);
+	| ({ type: "extension_ui_request" } & ExtensionRequest)
+	| ExtensionSignal;
+
+/**
+ * What an extension writes into a slot instead of asking a question.
+ *
+ * pi emits these in RPC mode for the TUI's decorations: a status line entry, a widget panel, a
+ * window title, the editor's text. None of them expects a reply, and none of them is an event —
+ * each owns a key until the extension clears it, so a console has to keep them as state.
+ */
+export type ExtensionSignal = (
+	| { type: "extension_ui_request"; id: string; method: "setStatus"; statusKey: string; statusText?: string }
+	| { type: "extension_ui_request"; id: string; method: "setTitle"; title: string }
+	| {
+			type: "extension_ui_request";
+			id: string;
+			method: "setWidget";
+			widgetKey: string;
+			widgetLines?: string[];
+			widgetPlacement?: string;
+	  }
+	| { type: "extension_ui_request"; id: string; method: "set_editor_text"; text: string }
+) & {
+	/** Session that wrote it; cleared with the rest of the paint when the session on screen moves. */
+	session?: string;
+};
 
 export type ExtensionRequest = (
 	| { id: string; method: "select"; title: string; options: string[]; timeout?: number }

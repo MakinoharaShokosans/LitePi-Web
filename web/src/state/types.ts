@@ -32,6 +32,16 @@ export type ConnectionStatus = "bridge" | "demo" | "reconnecting";
 /** Which read-only panel the right drawer shows; `null` keeps the drawer closed. */
 export type InspectorPanel = "session" | "files";
 
+/** A notification an extension pushed; `count` folds repeats of the same words. */
+export interface ExtensionNotice {
+	id: string;
+	message: string;
+	notifyType?: "info" | "warning" | "error";
+	session?: string;
+	/** How many identical notifications this row stands for. */
+	count: number;
+}
+
 export interface ConsoleState {
 	theme: Theme;
 	thinkingDisplay: ThinkingDisplayMode;
@@ -63,7 +73,16 @@ export interface ConsoleState {
 	/** Per-session run state, so the sidebar can show background work and how it ended. */
 	sessions: Record<string, SessionFlag>;
 	draft: string;
+	/** Dialogs an extension is waiting on, oldest first; pi sends them one at a time. */
 	extensions: ExtensionRequest[];
+	/** Notifications, newest last. They are events, not slots: they come and go on their own. */
+	notices: ExtensionNotice[];
+	/** `setStatus(key, text)`: a line an extension owns until it writes an empty text. */
+	extensionStatus: Record<string, string>;
+	/** `setWidget(key, lines)`: a panel's text, until the extension clears the key. */
+	extensionWidgets: Record<string, string[]>;
+	/** `setTitle`: the window title an extension asked for, until it clears it. */
+	extensionTitle: string | null;
 	/** When the provider config last changed, so panels can say "已更新,请查看". */
 	configChangedAt: number | null;
 	/** Whether this bridge asks for a password and this tab has given it. */
@@ -151,6 +170,10 @@ export type Action =
 	/** Run state of a session this tab is not painting, taken straight from its events. */
 	| { type: "flag_session"; path: string; cwd: string; state: SessionFlag["state"] }
 	| { type: "dismiss_extension"; id: string }
+	| { type: "dismiss_notice"; id: string }
+	| { type: "set_extension_status"; key: string; text: string | null }
+	| { type: "set_extension_widget"; key: string; lines: string[] | null }
+	| { type: "set_extension_title"; title: string | null }
 	/** The bridge wrote `models.json`/`auth.json`, here or in another tab. */
 	| { type: "set_config_changed"; at: number }
 	| { type: "set_auth"; auth: AuthState }
@@ -207,6 +230,10 @@ export const initialState: ConsoleState = {
 	sessions: {},
 	draft: "",
 	extensions: [],
+	notices: [],
+	extensionStatus: {},
+	extensionWidgets: {},
+	extensionTitle: null,
 	configChangedAt: null,
 	// Until the bridge says otherwise, assume no password: the demo transport has none.
 	auth: { required: false, authenticated: true },
