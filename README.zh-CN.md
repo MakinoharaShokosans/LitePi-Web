@@ -54,8 +54,9 @@ TUI 是一个终端里的一个会话。这个项目要解决的是那个窗口�
 
 ```bash
 pnpm install                                       # pnpm-lock.yaml 是唯一锁文件
-pnpm run build                                     # dist/web
-pnpm start                                         # bridge + 构建好的 UI：http://127.0.0.1:4319
+pnpm newstart                                      # 先构建再启动：bridge + UI 在 :4319
+pnpm run build                                     # 只产出 dist/web
+pnpm start                                         # 启动已有的 dist/web
 ./bin/litepi-web doctor                            # 启动自检：只报告，不启动任何东西
 ```
 

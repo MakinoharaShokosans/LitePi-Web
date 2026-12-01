@@ -61,8 +61,9 @@ for the server) and a working `pi` install: `pi` on `PATH`, an agent directory a
 
 ```bash
 pnpm install                                       # pnpm-lock.yaml is the source of truth
-pnpm run build                                     # dist/web
-pnpm start                                         # bridge + built UI on http://127.0.0.1:4319
+pnpm newstart                                      # build, then serve: bridge + UI on :4319
+pnpm run build                                     # dist/web only
+pnpm start                                         # serve an existing dist/web
 ./bin/litepi-web doctor                            # startup check: reports, starts nothing
 ```
 

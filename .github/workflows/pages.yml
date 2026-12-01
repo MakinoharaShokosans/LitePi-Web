@@ -24,14 +24,14 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # pnpm is the package manager this repo locks with: `pnpm-lock.yaml`
       # is the only lockfile, and `corepack` reads `packageManager` from
       # package.json for the version to use.
       - run: corepack enable
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: "22.18"
           cache: pnpm
