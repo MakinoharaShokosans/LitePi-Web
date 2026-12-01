@@ -6,6 +6,60 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **The spinner never spun, and neither did six other animations.** Every rule that named one
+  of the shared keyframes — `eng-rotate-slow`, `eng-pulse-ring`, `eng-micro-shake`,
+  `eng-two-stroke-in`, `eng-blueprint-open`, `eng-hinge-drop` — lived in a CSS module, and the
+  build rewrites such a name into a hashed, scoped one that matches no keyframe. The computed
+  style said "running", `getAnimations()` was empty, `transform` stayed `none`: no spinner, no
+  pulse, no entrance. Shared motion is now an `.anim-*` utility in `global.css`, next to its
+  keyframes, and `test/animations.test.ts` fails on any module that names a keyframe it does
+  not declare.
+- **The folded-steps bar reads as a summary, not as one more step.** No border: a filled pill
+  with the faintest card shadow, three quiet bars for the pile, the count kept while open, and
+  a chevron that turns instead of a label that moves.
+- **Switching away from a running conversation and back no longer looks like a restart.** The
+  bridge never stopped the process and never sent an abort; the console replayed the session
+  file, which has no half-written answer, and closed every turn — so a live turn read as
+  finished with "正在准备这一轮…" under it. A repaint now re-attaches the live turn
+  (`status: "streaming"`, `activeTurnId`, deltas land in the same block, no split), and the
+  "next turn is starting" row is decided by `pending || (running && activeTurnId === null)`
+  instead of by "no turn is streaming" — which also fired after every plain answer, between
+  the low-level runs of one turn, and around a compaction.
+- **A flaky reducer test.** Two `hydrated()` states 1ms apart were compared whole; the test now
+  clones one starting state.
+
+- **A session that was already running when the tab arrived keeps its spinner.** The
+  sidebar's flags were written only by `agent_start` frames and by workspace-list refreshes,
+  so a turn that started before the paint — a reload, a second tab, a run pi did from the
+  terminal — had no flag at all: click that conversation, click another, and the row showed
+  nothing while pi was still working in it. Every paint now reconciles the flags against the
+  bootstrap's process list, which carries every live session's run state, so the row says
+  what the bridge says instead of forgetting a turn it never saw start.
+
+- **A compaction seam is one line, and it sits where the fold happened.** Two faults met in
+  the same place. `transcriptPage` admitted *every* seam in the file to the newest page
+  whenever that page reached the end of the transcript, so six folds from six different
+  moments arrived on a page that held almost none of their messages; `withCompactions` then
+  had nowhere to put them but the one turn it could see. And a page painted from its newest
+  messages carries several folds at once, each of which drew its own row — two margins, a gap
+  and a full-width rule — so the top of the transcript was half a screen of empty paper
+  saying the same thing six times. A seam now belongs to the page that holds the message
+  following it (plus the tail fold), consecutive folds collapse into one row that counts them
+  (`以上对话已压缩为摘要 ×6`) and lists each summary behind the click, and folds older than
+  everything on the page become a prompt-less banner above the conversation instead of a
+  turn block claiming `#1 · 完成`.
+
+- **A turn keeps the number it has in the conversation.** `#N` was counted from the first
+  message of whatever page happened to be painted, so a long session whose newest page begins
+  at the twenty-sixth question still labelled that turn `#1`, and loading older pages
+  renumbered everything under you. `MessagePage` and the bootstrap now carry `turnOffset` —
+  how many user messages precede the page — and every turn number is that offset plus its
+  place in the page. Live turns continue from the last number on screen instead of restarting
+  at one.
+
+
 ### Added
 
 - **A static demo you can click, and no bridge behind it.** `pnpm run build:demo` compiles the
@@ -178,62 +232,6 @@ All notable changes are listed here. The format follows
 - The agent directory's `trust.json` is read the way pi reads it: a `null` entry is pi's
   "trust the parent folder" marker, so the walk continues upward instead of reading as
   undecided.
-
-### Fixed
-
-- **The spinner never spun, and neither did six other animations.** Every rule that named one
-  of the shared keyframes — `eng-rotate-slow`, `eng-pulse-ring`, `eng-micro-shake`,
-  `eng-two-stroke-in`, `eng-blueprint-open`, `eng-hinge-drop` — lived in a CSS module, and the
-  build rewrites such a name into a hashed, scoped one that matches no keyframe. The computed
-  style said "running", `getAnimations()` was empty, `transform` stayed `none`: no spinner, no
-  pulse, no entrance. Shared motion is now an `.anim-*` utility in `global.css`, next to its
-  keyframes, and `test/animations.test.ts` fails on any module that names a keyframe it does
-  not declare.
-- **The folded-steps bar reads as a summary, not as one more step.** No border: a filled pill
-  with the faintest card shadow, three quiet bars for the pile, the count kept while open, and
-  a chevron that turns instead of a label that moves.
-- **Switching away from a running conversation and back no longer looks like a restart.** The
-  bridge never stopped the process and never sent an abort; the console replayed the session
-  file, which has no half-written answer, and closed every turn — so a live turn read as
-  finished with "正在准备这一轮…" under it. A repaint now re-attaches the live turn
-  (`status: "streaming"`, `activeTurnId`, deltas land in the same block, no split), and the
-  "next turn is starting" row is decided by `pending || (running && activeTurnId === null)`
-  instead of by "no turn is streaming" — which also fired after every plain answer, between
-  the low-level runs of one turn, and around a compaction.
-- **A flaky reducer test.** Two `hydrated()` states 1ms apart were compared whole; the test now
-  clones one starting state.
-
-- **A session that was already running when the tab arrived keeps its spinner.** The
-  sidebar's flags were written only by `agent_start` frames and by workspace-list refreshes,
-  so a turn that started before the paint — a reload, a second tab, a run pi did from the
-  terminal — had no flag at all: click that conversation, click another, and the row showed
-  nothing while pi was still working in it. Every paint now reconciles the flags against the
-  bootstrap's process list, which carries every live session's run state, so the row says
-  what the bridge says instead of forgetting a turn it never saw start.
-
-- **A compaction seam is one line, and it sits where the fold happened.** Two faults met in
-  the same place. `transcriptPage` admitted *every* seam in the file to the newest page
-  whenever that page reached the end of the transcript, so six folds from six different
-  moments arrived on a page that held almost none of their messages; `withCompactions` then
-  had nowhere to put them but the one turn it could see. And a page painted from its newest
-  messages carries several folds at once, each of which drew its own row — two margins, a gap
-  and a full-width rule — so the top of the transcript was half a screen of empty paper
-  saying the same thing six times. A seam now belongs to the page that holds the message
-  following it (plus the tail fold), consecutive folds collapse into one row that counts them
-  (`以上对话已压缩为摘要 ×6`) and lists each summary behind the click, and folds older than
-  everything on the page become a prompt-less banner above the conversation instead of a
-  turn block claiming `#1 · 完成`.
-
-- **A turn keeps the number it has in the conversation.** `#N` was counted from the first
-  message of whatever page happened to be painted, so a long session whose newest page begins
-  at the twenty-sixth question still labelled that turn `#1`, and loading older pages
-  renumbered everything under you. `MessagePage` and the bootstrap now carry `turnOffset` —
-  how many user messages precede the page — and every turn number is that offset plus its
-  place in the page. Live turns continue from the last number on screen instead of restarting
-  at one.
-
-
-### Added
 
 - **`pnpm probe`: thirteen mutations, and the tests that must catch them.** The audit that
   found the gaps in this suite is now a script — it breaks one exact line at a time (the
