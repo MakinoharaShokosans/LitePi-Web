@@ -162,6 +162,20 @@ const PROBES = [
 		tests: ["test/static.test.ts"],
 	},
 	{
+		name: "the session fence accepts a sibling directory with the same prefix",
+		file: "server/sessions/files.ts",
+		find: "if (!file.startsWith(`${root}${sep}`) || !file.endsWith(\".jsonl\")) {",
+		replace: "if (!file.startsWith(root) || !file.endsWith(\".jsonl\")) {",
+		tests: ["test/sessions.test.ts"],
+	},
+	{
+		name: "an older page overlaps the page above it by one message",
+		file: "server/sessions/page.ts",
+		find: "const start = Math.max(0, clampedEnd - Math.max(1, Math.trunc(limit)));",
+		replace: "const start = Math.max(0, clampedEnd - Math.max(1, Math.trunc(limit)) - 1);",
+		tests: ["test/sessions.test.ts"],
+	},
+	{
 		name: "the read memo serves a file it has not noticed changing",
 		file: "server/sessions/read-cache.ts",
 		find: "if (hit !== undefined && hit.stamp === stamp) {",
