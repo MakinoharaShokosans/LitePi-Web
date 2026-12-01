@@ -35,3 +35,9 @@ jobs:
       - run: pnpm test
 
       - run: pnpm run build
+
+      # The build above is the app the bridge serves. The public demo is a *different*
+      # build: `VITE_DEMO_ONLY` drops the bridge probe and the base path becomes
+      # `/LitePi-Web/`. Nothing else checks it, so a demo-only breakage used to surface as
+      # a failed Pages deploy after the merge, leaving the live site on the older build.
+      - run: node scripts/build-demo.mjs --base /LitePi-Web/
