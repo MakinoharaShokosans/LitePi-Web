@@ -31,8 +31,8 @@ const PROBES = [
 	{
 		name: "a switch deletes an empty session that still has turns on screen",
 		file: "web/src/state/paint-actions.ts",
-		find: "if (session.messageCount > 0 || current.turns.length > 0) return;",
-		replace: "if (session.messageCount > 0) return;",
+		find: "if (unsulliedSession(current) === null) return;",
+		replace: "if (current.session === null || current.session.messageCount > 0) return;",
 		tests: ["test/paint-actions.test.ts"],
 	},
 	{
