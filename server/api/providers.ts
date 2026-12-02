@@ -55,11 +55,22 @@ export async function providers(
 	return describeProviders(context.config.agentDir, live);
 }
 
+/**
+ * A provider write is a change to shared files, so every tab hears about it.
+ *
+ * `config_changed` is a declared frame that nothing emitted: saving a provider in one tab left
+ * another showing the old catalogue, credential state and model list until it was reopened.
+ */
+function announceConfigChanged(context: BridgeContext): void {
+	context.pool.notify({ type: "config_changed" });
+}
+
 export async function saveProviderConfig(
 	context: BridgeContext,
 	request: BridgeRequest,
 ): Promise<ProviderSnapshot> {
 	await saveProvider(context.config.agentDir, toProviderInput(request.body));
+	announceConfigChanged(context);
 	return providers(context, request);
 }
 
@@ -68,6 +79,7 @@ export async function removeProviderConfig(
 	request: BridgeRequest,
 ): Promise<ProviderSnapshot> {
 	await removeProvider(context.config.agentDir, typeof request.body.id === "string" ? request.body.id : "");
+	announceConfigChanged(context);
 	return providers(context, request);
 }
 
@@ -80,6 +92,7 @@ export async function saveProviderKeyConfig(
 	const clear = request.body.clear === true;
 	const key = typeof request.body.key === "string" ? request.body.key : "";
 	await saveProviderKey(context.config.agentDir, provider, clear ? null : key);
+	announceConfigChanged(context);
 	return providers(context, request);
 }
 
@@ -90,6 +103,7 @@ export async function signOutProviderConfig(
 ): Promise<ProviderSnapshot> {
 	const provider = typeof request.body.provider === "string" ? request.body.provider : "";
 	await signOutProvider(context.config.agentDir, provider);
+	announceConfigChanged(context);
 	return providers(context, request);
 }
 

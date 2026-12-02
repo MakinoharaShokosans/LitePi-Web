@@ -29,6 +29,34 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 /** Every probe: the line to break, and the tests that are supposed to notice. */
 const PROBES = [
 	{
+		name: "the telemetry refresh starts a pi process",
+		file: "server/api/session/runtime.ts",
+		find: '			? context.pool.get(request.session)',
+		replace: '			? (await context.pool.open(request.cwd, request.session), context.pool.get(request.session))',
+		tests: ["test/read-path.test.ts"],
+	},
+	{
+		name: "a prompt with a missing attachment starts a process first",
+		file: "server/api/session/prompt.ts",
+		find: '	const cwd = await resolveWorkspacePath(request.cwd);',
+		replace: '	const cwd = (await context.pool.open(request.cwd, request.session)).cwd;',
+		tests: ["test/read-path.test.ts"],
+	},
+	{
+		name: "two clicks on one session start two processes",
+		file: "server/session-pool.ts",
+		find: '		const inFlight = this.opening.get(key);',
+		replace: '		const inFlight: Promise<SessionEntry> | undefined = undefined;',
+		tests: ["test/read-path.test.ts"],
+	},
+	{
+		name: "a provider write tells no other tab",
+		file: "server/api/providers.ts",
+		find: '	context.pool.notify({ type: "config_changed" });',
+		replace: '	void 0;',
+		tests: ["test/read-path.test.ts"],
+	},
+	{
 		name: "the entrance draws the transcript line before the payload lands",
 		file: "web/src/features/auth/boot.ts",
 		find: '	if (!state.authKnown) return "bridge";',

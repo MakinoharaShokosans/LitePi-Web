@@ -211,9 +211,22 @@ const MAX_BODY_BYTES = 16 * 1024 * 1024;
 /** Open SSE responses; every frame goes to all of them so tabs stay in step. */
 const streams = new Set<ServerResponse>();
 
+/**
+ * How much unread data one tab may hold before it is skipped.
+ *
+ * A backgrounded tab, a sleeping laptop or a stalled proxy stops reading but keeps the socket
+ * open, and every write goes into the bridge's heap: a long turn of token deltas is megabytes.
+ * A tab this far behind has already missed the point of the stream — the next frame it can read
+ * carries the state, and frames are idempotent updates, not a log it must have in full.
+ */
+const MAX_STREAM_BACKLOG_BYTES = 4 * 1024 * 1024;
+
 function broadcast(frame: BridgeEvent | Record<string, unknown>): void {
 	const data = `data: ${JSON.stringify(frame)}\n\n`;
-	for (const stream of streams) stream.write(data);
+	for (const stream of streams) {
+		if (stream.writableLength > MAX_STREAM_BACKLOG_BYTES) continue;
+		stream.write(data);
+	}
 }
 
 /** pi events go out tagged with both, so a tab only folds its own session's frames. */
@@ -289,7 +302,11 @@ async function serveStatic(pathname: string, response: ServerResponse): Promise<
 		"Content-Type": MIME_TYPES[extname(file)] ?? "application/octet-stream",
 		"Cache-Control": cacheControl(file, paths.candidate),
 	});
-	createReadStream(file).pipe(response);
+	// The file can go away between the `stat` above and the open (a build replaces `dist`), and
+	// `pipe` does not forward the source's error: unhandled, it takes the bridge down with it.
+	const stream = createReadStream(file);
+	stream.on("error", () => response.destroy());
+	stream.pipe(response);
 	return true;
 }
 

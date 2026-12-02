@@ -6,7 +6,7 @@
  * cached briefly so typing `@` does not re-walk a large tree on every keystroke.
  */
 
-import { open, readFile, readdir, stat } from "node:fs/promises";
+import { open, readFile, readdir, realpath, stat } from "node:fs/promises";
 import { join, relative, resolve, sep } from "node:path";
 import type { FileEntry } from "../shared/types.ts";
 import { HttpError } from "./http-error.ts";
@@ -100,6 +100,15 @@ export async function inlineFile(cwd: string, path: string): Promise<InlinedFile
 	const info = await stat(target).catch(() => null);
 	if (info === null) throw HttpError.notFound(`no such file: ${path}`);
 	if (!info.isFile()) throw HttpError.badRequest(`not a file: ${path}`);
+
+	// A link inside the workspace can point outside it, and `resolve` stops at the link: the
+	// lexical check above allows a repo that carries `notes.md -> ~/.pi/agent/auth.json`, and
+	// the file would be sent to the model as prompt text. Read the real paths once the target
+	// is known to exist, exactly as the project-files reader does.
+	const [realRoot, realTarget] = await Promise.all([realpath(root), realpath(target)]);
+	if (realTarget !== realRoot && !realTarget.startsWith(realRoot + sep)) {
+		throw HttpError.refused(`refusing to read a file outside the workspace: ${path}`);
+	}
 
 	// Sniff the kind from its first bytes and refuse on size before reading the body:
 	// the caller picks the file, so a 2 GB attachment must cost 12 bytes, not 2 GB.

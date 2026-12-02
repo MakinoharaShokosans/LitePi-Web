@@ -1,6 +1,7 @@
 /** One prompt into a session, including the images and inlined files it may carry. */
 import { inlineFile, type InlinedFile } from "../../files.ts";
 import { HttpError } from "../../http-error.ts";
+import { resolveWorkspacePath } from "../../session-pool.ts";
 import type { BridgeContext, BridgeRequest } from "../context.ts";
 
 const MAX_IMAGES = 8;
@@ -67,15 +68,16 @@ export async function prompt(context: BridgeContext, request: BridgeRequest): Pr
 	const behavior = request.body.behavior === "steer" || request.body.behavior === "followUp"
 		? request.body.behavior
 		: undefined;
-	const entry = await context.pool.open(request.cwd, request.session);
-
-	// Reading the files needs the resolved workspace root, which `open` just settled.
-	const inlined = await Promise.all(paths.map((path) => inlineFile(entry.cwd, path)));
+	// Everything the bridge can refuse is refused before a process is touched: an attachment
+	// that is missing or too big must not leave a pi running for the idle hour.
+	const cwd = await resolveWorkspacePath(request.cwd);
+	const inlined = await Promise.all(paths.map((path) => inlineFile(cwd, path)));
 	const parts = inlined.map(inlineToText);
 	const text = [message.trim(), ...parts.map((part) => part.text)].filter((part) => part.length > 0).join("\n\n");
 	const allImages = [...images, ...parts.flatMap((part) => (part.image === undefined ? [] : [part.image]))];
 	if (allImages.length > MAX_IMAGES) throw HttpError.badRequest(`at most ${MAX_IMAGES} images per prompt`);
 
+	const entry = await context.pool.open(request.cwd, request.session);
 	await entry.pi.send({
 		type: "prompt",
 		message: text,

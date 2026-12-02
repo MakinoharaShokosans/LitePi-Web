@@ -14,7 +14,7 @@
 
 import { stat } from "node:fs/promises";
 import { homedir } from "node:os";
-import { basename, isAbsolute, resolve } from "node:path";
+import { basename, isAbsolute, resolve, sep } from "node:path";
 import type { BridgeEvent, SessionUsage, WorkspaceInfo } from "../shared/types.ts";
 import { HttpError } from "./http-error.ts";
 import { PiProcess, type PiEvent } from "./pi-process.ts";
@@ -97,9 +97,28 @@ export async function resolveWorkspacePath(input: string): Promise<string> {
 	return absolute;
 }
 
+/**
+ * A session file the console names must live where pi keeps sessions.
+ *
+ * The path arrives in a header or a body, and every other use of it is fenced before a read or
+ * a write — only this one reached `pi --session` as argv, where a path outside the session root
+ * would have pi read and append to any file the bridge can reach. Lexical on purpose: the file
+ * may not exist yet (a session named before its first message), so `realpath` has nothing to
+ * answer for.
+ */
+function refuseForeignSession(agentDir: string, sessionFile: string): void {
+	const root = resolve(agentDir, "sessions");
+	const target = resolve(sessionFile);
+	if (!target.startsWith(root + sep) || !target.endsWith(".jsonl")) {
+		throw HttpError.refused(`not a session file: ${sessionFile}`);
+	}
+}
+
 export class SessionPool {
 	private readonly options: SessionPoolOptions;
 	private readonly entries = new Map<string, SessionEntry>();
+	/** Opens in progress, so a second caller waits on the first spawn instead of starting another. */
+	private readonly opening = new Map<string, Promise<SessionEntry>>();
 	private readonly listeners = new Set<(session: SessionEntry, event: PiEvent) => void>();
 	private readonly bridgeListeners = new Set<(event: BridgeEvent) => void>();
 	/** Undefined when reaping is off, so a disabled idle budget schedules no sweep at all. */
@@ -240,6 +259,26 @@ export class SessionPool {
 				return existing;
 			}
 		}
+		/**
+		 * Two clicks on one session are one process, not two.
+		 *
+		 * The "already open" check above runs before three awaits, and `spawn` registers the
+		 * entry only at its end, so without this map a double-click — or two tabs opening the
+		 * same session at once — started two pi processes on one session file, each writing the
+		 * same transcript. The key includes the target because `cwd` alone answers a different
+		 * question: with no session file, `open` resumes the newest one, and that is stable.
+		 */
+		const resolved = await resolveWorkspacePath(cwd);
+		const key = `${resolved}\u0000${sessionFile ?? ""}`;
+		const inFlight = this.opening.get(key);
+		if (inFlight !== undefined) return inFlight;
+		const started = this.openOnce(cwd, sessionFile).finally(() => this.opening.delete(key));
+		this.opening.set(key, started);
+		return started;
+	}
+
+	private async openOnce(cwd: string, sessionFile?: string): Promise<SessionEntry> {
+		if (sessionFile !== undefined) refuseForeignSession(this.options.agentDir, sessionFile);
 
 		const normalized = await resolveWorkspacePath(cwd);
 		await this.remember(normalized);

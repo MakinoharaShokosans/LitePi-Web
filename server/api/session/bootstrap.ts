@@ -94,7 +94,9 @@ export async function bootstrap(
 /** Paints a session that has a process: its own state is the source of truth. */
 async function liveBootstrap(context: BridgeContext, entry: SessionEntry): Promise<BootstrapPayload> {
 	const { pi } = entry;
-	const [rawState, stats, messages, models, thinkingLevels, entries] = await Promise.all([
+	// One batch, not two: the console gives up at 130 s, so a second sequential wait could push a
+	// slow-but-alive pi past the point where the tab stops listening.
+	const [rawState, stats, messages, models, thinkingLevels, entries, commands] = await Promise.all([
 		pi.send<RawSessionState>({ type: "get_state" }),
 		pi.send<SessionStats>({ type: "get_session_stats" }),
 		pi.send<{ messages: PiMessage[] }>({ type: "get_messages" }),
@@ -104,11 +106,11 @@ async function liveBootstrap(context: BridgeContext, entry: SessionEntry): Promi
 		pi.send<{ entries: RawSessionEntry[] }>({ type: "get_entries" })
 			.then((payload) => payload.entries)
 			.catch(() => [] as RawSessionEntry[]),
+		// Older pi builds have no `get_commands`; an empty menu is not a failed bootstrap.
+		pi.send<{ commands: CommandInfo[] }>({ type: "get_commands" })
+			.then((payload) => payload.commands)
+			.catch(() => [] as CommandInfo[]),
 	]);
-	const commands = await pi
-		.send<{ commands: CommandInfo[] }>({ type: "get_commands" })
-		.then((payload) => payload.commands)
-		.catch(() => []);
 	await context.pool.rememberSession(entry.cwd, entry.sessionFile);
 
 	// A long conversation is painted from its newest page; older ones come from the file.

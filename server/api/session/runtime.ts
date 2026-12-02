@@ -1,6 +1,7 @@
 /** The runtime switches of one live session: model, thinking, compaction, retry and queues. */
 import type { ModelChoice, QueueMode, SessionState, SessionStats } from "../../../shared/types.ts";
 import { HttpError } from "../../http-error.ts";
+import { resolveWorkspacePath } from "../../session-pool.ts";
 import type { BridgeContext, BridgeRequest } from "../context.ts";
 import { type RawSessionState, toModelChoice, toSessionState } from "./state.ts";
 
@@ -99,7 +100,19 @@ export async function sessionState(
 	context: BridgeContext,
 	request: BridgeRequest,
 ): Promise<{ state: SessionState; stats: SessionStats }> {
-	const entry = await context.pool.open(request.cwd, request.session);
+	/**
+	 * A read path answers about the process that already exists, and starts none.
+	 *
+	 * This used to `pool.open`, so refreshing the telemetry of a session painted from disk
+	 * spawned a pi — a GET that rewrote the workspace list and cost 200–450 MB, contradicting
+	 * the rule that starting a process is a user action. A session with no process has no
+	 * state to report; `openSession` is the call that starts one.
+	 */
+	const entry =
+		request.session !== undefined
+			? context.pool.get(request.session)
+			: context.pool.liveIn(await resolveWorkspacePath(request.cwd));
+	if (entry === undefined) throw HttpError.conflict("that session has no process");
 	const [rawState, stats] = await Promise.all([
 		entry.pi.send<RawSessionState>({ type: "get_state" }),
 		entry.pi.send<SessionStats>({ type: "get_session_stats" }),

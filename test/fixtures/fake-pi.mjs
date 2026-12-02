@@ -21,7 +21,12 @@ const dir = process.env.FAKE_PI_DIR ?? tmpdir();
 const log = process.env.FAKE_PI_LOG;
 
 mkdirSync(dir, { recursive: true });
-const session = sessionFile ?? join(dir, `${process.pid}.jsonl`);
+// A session the fixture invents lives where real pi puts one: `<agentDir>/sessions/<project>/`,
+// which is the tree the bridge fences every other write to. Passing a `FAKE_PI_DIR` root means
+// "an agent directory", not "a directory of session files".
+const sessionRoot = join(dir, "sessions", "fixture");
+mkdirSync(sessionRoot, { recursive: true });
+const session = sessionFile ?? join(sessionRoot, `${process.pid}.jsonl`);
 // The real pi learns its session file at startup and reports it; a test needs the same.
 writeFileSync(join(dir, `${process.pid}.identity`), session);
 
