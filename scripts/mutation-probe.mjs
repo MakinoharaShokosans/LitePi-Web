@@ -9,6 +9,10 @@
  * Each probe names one exact string in one source file and the test files that must notice.
  * A probe that runs green is a hole, and the exit code says so.
  *
+ * Only a red test run counts as caught: a renamed test file, a missing `npx`, or a vitest that
+ * died before collecting anything also exits non-zero, and scoring those as kills is how a
+ * probe table rots while still printing 100%.
+ *
  *   node scripts/mutation-probe.mjs            every probe
  *   node scripts/mutation-probe.mjs turn       probes whose name matches "turn"
  *   node scripts/mutation-probe.mjs --list     what would run
@@ -19,7 +23,7 @@
  * a gate that runs on every commit.
  */
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -440,10 +444,21 @@ function probe(entry) {
 	const started = Date.now();
 	try {
 		writeFileSync(path, original.replace(entry.find, entry.replace));
-		execFileSync("npx", ["vitest", "run", ...entry.tests], { cwd: root, stdio: "ignore" });
-		return { ...entry, verdict: "SURVIVED", detail: `${Date.now() - started}ms` };
-	} catch {
-		return { ...entry, verdict: "KILLED", detail: `${Date.now() - started}ms` };
+		const run = spawnSync("npx", ["vitest", "run", ...entry.tests], {
+			cwd: root,
+			encoding: "utf8",
+			timeout: 180_000,
+		});
+		const ms = `${Date.now() - started}ms`;
+		if (run.error !== undefined) return { ...entry, verdict: "ERROR", detail: `${run.error.message}` };
+		if (run.status === 0) return { ...entry, verdict: "SURVIVED", detail: ms };
+		// Vitest's own "nothing to run" exit: the test file this probe names is gone.
+		if (`${run.stdout}${run.stderr}`.includes("No test files found")) {
+			return { ...entry, verdict: "ERROR", detail: "the test file named here does not exist" };
+		}
+		// 1 is a failed test run. Anything else is the runner itself failing, which proves nothing.
+		if (run.status !== 1) return { ...entry, verdict: "ERROR", detail: `vitest exited ${run.status ?? run.signal}` };
+		return { ...entry, verdict: "KILLED", detail: ms };
 	} finally {
 		writeFileSync(path, original);
 	}
