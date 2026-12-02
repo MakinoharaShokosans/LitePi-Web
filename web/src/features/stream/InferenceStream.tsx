@@ -20,6 +20,7 @@ import type { ThinkingDisplayMode } from "../../state/console-store.tsx";
 import { useConsole } from "../../state/console-store.tsx";
 import { DiffModal } from "./DiffModal.tsx";
 import { EmptyTranscript } from "./EmptyTranscript.tsx";
+import { canSwitchModel, MODEL_TRIGGER_ID } from "./composer/ComposerControls.tsx";
 import { EngineeringComposer } from "./EngineeringComposer.tsx";
 import styles from "./InferenceStream.module.css";
 import { PendingTurn } from "./PendingTurn.tsx";
@@ -86,7 +87,7 @@ export function InferenceStream() {
 
 	/** The error card's "换个模型重试" opens the picker the composer owns. */
 	const openModelPicker = useCallback(() => {
-		document.getElementById("litepi-model-trigger")?.click();
+		document.getElementById(MODEL_TRIGGER_ID)?.click();
 	}, []);
 
 	const title = state.session?.sessionName ?? (turns.length > 0 ? "当前会话" : "新会话");
@@ -161,7 +162,7 @@ export function InferenceStream() {
 											running={state.running}
 											onFork={askFork}
 											onResend={resendPrompt}
-											onSwitchModel={openModelPicker}
+											{...(canSwitchModel(state) ? { onSwitchModel: openModelPicker } : {})}
 											onShowDiff={showDiff}
 											onRevert={askRevert}
 										/>

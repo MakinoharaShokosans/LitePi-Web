@@ -23,7 +23,8 @@ export interface TurnBlockProps {
 	running: boolean;
 	onFork: (turn: Turn) => void;
 	onResend: (text: string) => void;
-	onSwitchModel: () => void;
+	/** Absent when the composer has no model picker to open: the card then hides its button. */
+	onSwitchModel?: (() => void) | undefined;
 	onShowDiff: (path: string) => void;
 	onRevert: (path: string) => void;
 }

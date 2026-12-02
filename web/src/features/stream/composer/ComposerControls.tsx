@@ -12,7 +12,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ThinkingLevel } from "../../../api/types.ts";
 import { HingeDropdown, type HingeOption, SvgIcon, useLeadTip } from "../../../primitives/index.ts";
-import { useConsole } from "../../../state/console-store.tsx";
+import { type ConsoleState, useConsole } from "../../../state/console-store.tsx";
 import styles from "../EngineeringComposer.module.css";
 import { ComposerSendButton } from "./ComposerInput.tsx";
 
@@ -25,6 +25,21 @@ const THINKING_LABELS: Record<ThinkingLevel, string> = {
 	xhigh: "XHIGH",
 	max: "MAX",
 };
+
+/** The one model picker in the console, found by id from the error card's "换个模型重试". */
+export const MODEL_TRIGGER_ID = "litepi-model-trigger";
+
+/**
+ * Whether the model picker exists to be opened.
+ *
+ * Switching is a call into the session's pi process, so there must be one to call; and the
+ * picker only draws when there is a model list to draw. The error card asks this before it
+ * offers its "换个模型重试": with no picker on screen the button clicked a missing element
+ * and did nothing at all.
+ */
+export function canSwitchModel(state: ConsoleState): boolean {
+	return state.process === "running" && state.session?.model !== undefined && state.models.length > 0;
+}
 
 export interface ComposerControlsProps {
 	/** Attached images light up the attach button. */
@@ -80,8 +95,7 @@ export function ComposerControls({ hasImages, hasPayload, onSend, onAttachFiles,
 		meta: model.provider,
 	}));
 	const activeModel = state.session?.model;
-	/** Switching is a call into the session's pi process, so there must be one to call. */
-	const switchableModel = state.process === "running" && activeModel !== undefined && modelOptions.length > 0;
+	const switchableModel = canSwitchModel(state);
 	const thinkingOptions: HingeOption<ThinkingLevel>[] = state.thinkingLevels.map((level) => ({
 		value: level,
 		label: THINKING_LABELS[level],
@@ -92,7 +106,7 @@ export function ComposerControls({ hasImages, hasPayload, onSend, onAttachFiles,
 			<div className={styles.toolbarLeft}>
 				{switchableModel ? (
 					<HingeDropdown
-						id="litepi-model-trigger"
+						id={MODEL_TRIGGER_ID}
 						value={`${activeModel?.provider}/${activeModel?.id}`}
 						options={modelOptions}
 						onChange={(value) => {

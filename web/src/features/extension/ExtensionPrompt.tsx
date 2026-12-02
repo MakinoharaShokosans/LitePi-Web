@@ -78,7 +78,9 @@ function TextPrompt({ request }: { request: Extract<ExtensionRequest, { method: 
 	const { respondExtension } = useConsole();
 	const [value, setValue] = useState(request.method === "editor" ? (request.prefill ?? "") : "");
 	const cancelTip = useLeadTip("取消", "Esc");
-	const confirmTip = useLeadTip("提交", "Enter");
+	// Enter submits a one-line input. In the editor it only opens a new line, so the tip must
+	// not promise a key that does nothing there.
+	const confirmTip = useLeadTip("提交", request.method === "input" ? "Enter" : undefined);
 
 	const submit = () => {
 		if (value.trim().length > 0) void respondExtension({ id: request.id, value });

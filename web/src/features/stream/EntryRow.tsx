@@ -21,7 +21,7 @@ export interface RowProps {
 	streaming: boolean;
 	aborted: boolean;
 	onRetry: () => void;
-	onSwitchModel: () => void;
+	onSwitchModel?: (() => void) | undefined;
 }
 
 export function EntryRow({ row, ...props }: RowProps & { row: Row }) {

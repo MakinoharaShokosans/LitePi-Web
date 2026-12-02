@@ -7,7 +7,7 @@
  * renders a browser-owned popup that ignores the console's type and borders.
  */
 
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import styles from "./Combobox.module.css";
 
 export interface ComboboxOption {
@@ -117,6 +117,8 @@ export function Combobox({
 		}
 	};
 
+	const listId = useId();
+
 	return (
 		<div ref={rootRef} className={styles.root}>
 			<input
@@ -126,7 +128,7 @@ export function Combobox({
 				aria-label={ariaLabel}
 				aria-expanded={open}
 				aria-autocomplete="list"
-				aria-controls="litepi-combobox-list"
+				aria-controls={listId}
 				autoComplete="off"
 				spellCheck={false}
 				disabled={disabled}
@@ -144,7 +146,9 @@ export function Combobox({
 				onKeyDown={onKeyDown}
 			/>
 			{open ? (
-				<div className={styles.list} role="listbox" id="litepi-combobox-list">
+				<div className={styles.list} role="listbox" id={listId}>
+					{/* mousedown only keeps the field from blurring: the pick is a click, which is
+					    also the one event a screen reader dispatches when it activates an option. */}
 					{filtered.map((option, index) => (
 						<button
 							key={option.value}
@@ -154,10 +158,8 @@ export function Combobox({
 							className={styles.option}
 							data-active={index === focusIdx ? "true" : "false"}
 							onMouseEnter={() => setFocusIdx(index)}
-							onMouseDown={(event) => {
-								event.preventDefault();
-								pick(index);
-							}}
+							onMouseDown={(event) => event.preventDefault()}
+							onClick={() => pick(index)}
 						>
 							<span className={styles.optionMain}>
 								<span className={styles.optionLabel}>{option.label}</span>
@@ -178,10 +180,8 @@ export function Combobox({
 							className={styles.option}
 							data-active={focusIdx === filtered.length ? "true" : "false"}
 							onMouseEnter={() => setFocusIdx(filtered.length)}
-							onMouseDown={(event) => {
-								event.preventDefault();
-								pick(filtered.length);
-							}}
+							onMouseDown={(event) => event.preventDefault()}
+							onClick={() => pick(filtered.length)}
 						>
 							<span className={styles.optionMain}>
 								<span className={styles.optionLabel}>使用「{text.trim()}」</span>

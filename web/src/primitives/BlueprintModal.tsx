@@ -62,7 +62,12 @@ export function BlueprintModal({
     target.focus({ preventScroll: true });
     // A body with no control at all is read by scrolling from its start.
     if (first === undefined) target.scrollTop = 0;
-    return () => returnTo?.focus();
+    // The control that opened this may be gone by the time it closes — a sidebar row's menu
+    // removes itself in the same commit that opens a confirm — and focusing a detached node
+    // leaves focus on `<body>`, which is where a keyboard user loses the place.
+    return () => {
+      if (returnTo?.isConnected === true) returnTo.focus();
+    };
   }, [open]);
 
   // Esc and Tab are handled on the dialog rather than on the window: focus only descends

@@ -166,6 +166,8 @@ export const ProjectGroup = memo(function ProjectGroup({
 							});
 						}}
 						aria-label={`${entry.name} 更多操作`}
+						aria-haspopup="menu"
+						aria-expanded={projectMenuOpen}
 					>
 						<SvgIcon name="more" size={14} />
 					</button>
@@ -238,6 +240,8 @@ export const ProjectGroup = memo(function ProjectGroup({
 												});
 											}}
 											aria-label={`${sessionLabel(session)} 更多操作`}
+											aria-haspopup="menu"
+											aria-expanded={sessionMenuOpen}
 										>
 											<SvgIcon name="more" size={14} />
 										</button>

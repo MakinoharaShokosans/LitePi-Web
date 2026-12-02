@@ -293,6 +293,7 @@ export function ProvidersPanel({
 
 			<ProviderList
 				providers={snapshot?.providers ?? []}
+				loading={snapshot === null}
 				activeId={draft?.id ?? null}
 				busy={busy}
 				keyTarget={keyTarget}

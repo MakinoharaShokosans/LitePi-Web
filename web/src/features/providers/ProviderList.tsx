@@ -42,6 +42,8 @@ function needsAttention(credential: CredentialSource): boolean {
 export interface ProviderListProps {
 	/** Every provider pi knows, configured or not. */
 	providers: ProviderView[];
+	/** True until the first snapshot arrives: the empty state would be a guess before that. */
+	loading: boolean;
 	/** The provider the editor is open on: its row stays highlighted. */
 	activeId: string | null;
 	busy: boolean;
@@ -62,6 +64,7 @@ export interface ProviderListProps {
 
 export function ProviderList({
 	providers,
+	loading,
 	activeId,
 	busy,
 	keyTarget,
@@ -126,7 +129,11 @@ export function ProviderList({
 				</button>
 			</div>
 
-			{providers.length === 0 ? (
+			{loading ? (
+				// The empty state used to stand in for the first frames of every opening, telling
+				// the reader nothing was configured while the list was still on its way.
+				<p className={styles.empty}>正在读取 models.json 和 auth.json…</p>
+			) : providers.length === 0 ? (
 				<p className={styles.empty}>
 					还没有配置任何供应商。点「添加供应商」填一个 baseUrl 和模型 id，就能接入任何 OpenAI
 					兼容端点；pi 内置的供应商只要粘一把密钥，不用新建。

@@ -3,7 +3,9 @@
  * the row, because the rail's scroll container would clip it.
  *
  * Project rows offer the directory's actions, session rows the session's own. The component
- * only exists while a menu is open, so it owns the listeners that dismiss it.
+ * only exists while a menu is open, so it owns the listeners that dismiss it — and the focus:
+ * a `role="menu"` that never receives focus is a menu a keyboard cannot reach, and closing it
+ * has to hand focus back to the button that opened it.
  */
 
 import { useEffect, useRef } from "react";
@@ -43,6 +45,34 @@ export function SidebarMenus({
 }: SidebarMenusProps) {
 	const menuRef = useRef<HTMLDivElement | null>(null);
 
+	// Focus moves into the menu on open and back out on close. The trigger is found by the
+	// attribute the row's "more" button carries, since the menu is portalled out of the row.
+	useEffect(() => {
+		const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+		menuRef.current?.querySelector<HTMLElement>("[role='menuitem']:not(:disabled)")?.focus();
+		return () => {
+			if (opener?.isConnected === true) opener.focus();
+		};
+	}, []);
+
+	// Arrow keys walk the menu items, Home and End go to the ends: the pattern a `role="menu"`
+	// promises. Without this the items are reachable only by Tab, which leaves the menu open.
+	const onMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+		if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "Home" && event.key !== "End") return;
+		event.preventDefault();
+		const items = [...(menuRef.current?.querySelectorAll<HTMLElement>("[role='menuitem']:not(:disabled)") ?? [])];
+		if (items.length === 0) return;
+		const current = items.indexOf(document.activeElement as HTMLElement);
+		const step = event.key === "ArrowUp" ? -1 : 1;
+		const next =
+			event.key === "Home"
+				? 0
+				: event.key === "End"
+					? items.length - 1
+					: (current + step + items.length) % items.length;
+		items[next]?.focus();
+	};
+
 	useEffect(() => {
 		const onPointerDown = (event: PointerEvent) => {
 			const target = event.target as HTMLElement | null;
@@ -71,6 +101,7 @@ export function SidebarMenus({
 			className={styles.moreMenu}
 			style={{ top: `${menu.top}px`, left: `${menu.left}px` }}
 			role="menu"
+			onKeyDown={onMenuKeyDown}
 		>
 			{menu.kind === "project" ? (
 				<>

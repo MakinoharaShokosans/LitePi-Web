@@ -215,7 +215,13 @@ export function TopTelemetryBar() {
 								onBlur={commitRename}
 								onKeyDown={(event) => {
 									if (event.key === "Enter") commitRename();
-									else if (event.key === "Escape") setEditingTitle(false);
+									else if (event.key === "Escape") {
+										// Consumed here: the window handler reads a bare Esc as the first
+										// press of "abort the turn", so cancelling a rename armed it.
+										event.preventDefault();
+										event.stopPropagation();
+										setEditingTitle(false);
+									}
 								}}
 							/>
 						) : (

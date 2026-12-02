@@ -84,7 +84,9 @@ export function Switch({
 			<button
 				type="button"
 				role="switch"
-				aria-checked={checked === true}
+				// The third state is `mixed`, not `false`: a switch that claims 关 while it says
+				// 未告知 is telling a screen reader a different value than the screen shows.
+				aria-checked={checked === undefined ? "mixed" : checked}
 				aria-label={label}
 				disabled={checked === undefined}
 				className={styles.switch}

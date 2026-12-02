@@ -106,7 +106,8 @@ export interface ComposerCompletionPopoverProps {
 
 /**
  * The open `/` or `@` list. It is drawn above the queue strip so it never covers the field,
- * and it takes the mouse the same way the keys do: the press selects, never blurs.
+ * and it takes the mouse the same way the keys do: mousedown keeps the field focused, the
+ * click selects — the event a screen reader dispatches when it activates an option.
  */
 export function ComposerCompletionPopover({ completion }: ComposerCompletionPopoverProps) {
 	const inlineTip = useLeadTip("读取文件内容并附在这条消息里");
@@ -122,10 +123,8 @@ export function ComposerCompletionPopover({ completion }: ComposerCompletionPopo
 							aria-selected={index === completion.mentionIndex}
 							data-active={index === completion.mentionIndex ? "true" : "false"}
 							className={completionStyles.completionItem}
-							onMouseDown={(event) => {
-								event.preventDefault();
-								completion.acceptMention(index);
-							}}
+							onMouseDown={(event) => event.preventDefault()}
+							onClick={() => completion.acceptMention(index)}
 						>
 							<span className={completionStyles.completionTitle}>{candidate.label}</span>
 							<span className={completionStyles.completionDesc}>{candidate.isDir ? "目录" : "文件"}</span>
@@ -135,10 +134,8 @@ export function ComposerCompletionPopover({ completion }: ComposerCompletionPopo
 								type="button"
 								className={completionStyles.inlineButton}
 								{...inlineTip}
-								onMouseDown={(event) => {
-									event.preventDefault();
-									completion.inlineMention(index);
-								}}
+								onMouseDown={(event) => event.preventDefault()}
+								onClick={() => completion.inlineMention(index)}
 							>
 								内联
 							</button>
@@ -162,10 +159,8 @@ export function ComposerCompletionPopover({ completion }: ComposerCompletionPopo
 					aria-selected={index === completion.commandIndex}
 					data-active={index === completion.commandIndex ? "true" : "false"}
 					className={completionStyles.completionItem}
-					onMouseDown={(event) => {
-						event.preventDefault();
-						completion.acceptCommand(index);
-					}}
+					onMouseDown={(event) => event.preventDefault()}
+					onClick={() => completion.acceptCommand(index)}
 				>
 					<span className={completionStyles.completionTitle}>{candidate.label}</span>
 					<span className={completionStyles.completionDesc}>{candidate.description}</span>
