@@ -49,6 +49,8 @@ function hydrate(state: ConsoleState, payload: BootstrapPayload): ConsoleState {
 		oldestOffset: payload.oldestOffset ?? 0,
 		turnOffset: payload.turnOffset ?? 0,
 		loadingOlder: false,
+		// A STOPPED bar describes the run that was on screen, not the one this paint lands on.
+		stopFeedback: null,
 		localQueue: sameSession ? state.localQueue : readLocalQueue(sessionFile),
 		// A session that was already busy when this tab arrived — a reload, a second tab, a turn
 		// pi ran from the terminal — never sent its `agent_start` here, so its row would have
@@ -252,7 +254,10 @@ export function consoleReducer(state: ConsoleState, action: Action): ConsoleStat
 			 * — and inherits the question the older page brought.
 			 */
 			const tail = older.at(-1);
-			const head = state.turns[0];
+			// The fold marker above a page is not a turn and never carries a question: joining it
+			// to a cut turn would leave two rows numbered the same, which is what invariant 10
+			// forbids. A cut turn is always the first row with an id of its own.
+			const head = state.turns.find((turn) => turn.id !== "turn_compaction");
 			const cutTurn =
 				tail !== undefined && head !== undefined && head.userPrompt === "" && head.index === tail.index
 					? {
@@ -267,7 +272,11 @@ export function consoleReducer(state: ConsoleState, action: Action): ConsoleStat
 				turns:
 					cutTurn === null
 						? [...older, ...state.turns]
-						: [...older.slice(0, -1), cutTurn, ...state.turns.slice(1)],
+						: [
+								...older.slice(0, -1),
+								// In place, so a fold marker above the cut turn stays above it.
+								...state.turns.map((turn) => (turn === head ? cutTurn : turn)),
+							],
 				hasMore: action.hasMore,
 				oldestOffset: action.oldestOffset,
 				// The reader has been back at least once: the top of the list may say it is the top.

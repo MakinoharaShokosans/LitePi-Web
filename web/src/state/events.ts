@@ -138,7 +138,10 @@ export function applyEvent(state: ConsoleState, event: PiEvent): ConsoleState {
 		}
 
 		case "agent_settled": {
-			const failed = state.turns.some((turn) => turn.status === "error");
+			// The run that just settled, not any turn that ever failed: `closeAllTurns` keeps an
+			// old error on its row, so a `some` over the transcript flagged every later run as
+			// failed until the session was repainted.
+			const failed = state.turns.at(-1)?.status === "error";
 			return {
 				...withSessionFlag(state, failed ? "error" : "done"),
 				running: false,

@@ -206,7 +206,7 @@ export function turnsFromMessages(
 	for (const turn of turns) {
 		turn.status = "done";
 	}
-	return withCompactions(turns, compactions);
+	return withCompactions(turns, compactions, turnOffset);
 }
 
 /**
@@ -222,7 +222,7 @@ export function turnsFromMessages(
  * turn instead, which drew six folds from six different moments as a ladder under the
  * newest answer; `unshift` in a loop also reversed them, so the oldest read as the newest.
  */
-export function withCompactions(turns: Turn[], compactions: CompactionRecord[]): Turn[] {
+export function withCompactions(turns: Turn[], compactions: CompactionRecord[], turnOffset = 0): Turn[] {
 	if (compactions.length === 0) return turns;
 	const next = turns.map((turn) => ({ ...turn, entries: [...turn.entries] }));
 	/** Folds that happened before the first turn this page holds, oldest first. */
@@ -251,7 +251,10 @@ export function withCompactions(turns: Turn[], compactions: CompactionRecord[]):
 	// only seams, so the stream draws it as a banner and the numbering stays with real turns.
 	const seamTurn: Turn = {
 		id: "turn_compaction",
-		index: next[0]?.index ?? 1,
+		// Invariant 9: the marker sits at the page's offset, which is the position it marks. The
+		// first turn's number put it *above* a turn carrying the same number, and a page whose
+		// messages are all tool results drew `#1` over a conversation that started at #24.
+		index: turnOffset,
 		userPrompt: "",
 		entries: leading,
 		status: "done",

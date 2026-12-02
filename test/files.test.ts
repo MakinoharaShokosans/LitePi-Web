@@ -3,7 +3,7 @@
  * magic-byte sniffing that decides whether an attachment reaches pi as an image.
  */
 
-import { mkdir, mkdtemp, rm, truncate, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink, truncate, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -69,6 +69,17 @@ describe("inlineFile confinement", () => {
 	it("refuses an absolute path outside the workspace", async () => {
 		await writeFile(join(outside, "secret.txt"), "secret");
 		await expect(inlineFile(workspace, join(outside, "secret.txt"))).rejects.toMatchObject({ status: 403 });
+	});
+
+	it("refuses a link inside the workspace that points outside it", async () => {
+		// The lexical check passes here — the path is `notes.md` — and the read is what follows
+		// the link, so a repo carrying `notes.md -> ~/.ssh/id_rsa` would be sent to the model.
+		await writeFile(join(outside, "secret.txt"), "secret");
+		await symlink(join(outside, "secret.txt"), join(workspace, "notes.md"));
+		await expect(inlineFile(workspace, "notes.md")).rejects.toMatchObject({
+			status: 403,
+			message: expect.stringContaining("outside the workspace"),
+		});
 	});
 
 	it("accepts a path inside a nested directory", async () => {

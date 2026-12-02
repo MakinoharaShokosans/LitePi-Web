@@ -87,6 +87,11 @@ export function createConsoleStore({ dispatch, cells, rebuildStream }: ConsoleSt
 		const files = options?.files ?? [];
 		const trimmed = text.trim();
 		if (trimmed.length === 0 && images.length === 0 && files.length === 0) return false;
+		// Which conversation this send belongs to. A switch does not cancel a send in flight, so
+		// its failure and its undelivered timer must land on the session that asked for it: the
+		// timer used to clear the *next* session's pending flag, and a late failure marked the
+		// turn now on screen as failed and put this text back in its composer.
+		const painted = stateRef.current.session?.sessionFile;
 		dispatch({ type: "set_draft", draft: "" });
 		dispatch({ type: "set_pending", pending: true });
 		// A command is worth a row of its own: pi answers a template by running its expanded
@@ -98,6 +103,7 @@ export function createConsoleStore({ dispatch, cells, rebuildStream }: ConsoleSt
 		let accepted = false;
 		const timer = setTimeout(() => {
 			sendTimers.current.delete(timer);
+			if (painted !== undefined && stateRef.current.session?.sessionFile !== painted) return;
 			if (!stateRef.current.pending) return;
 			// An answer without an `agent_start` — a steer, or a prompt pi queued — was still
 			// delivered; the silence is what makes a send undelivered.
@@ -117,6 +123,7 @@ export function createConsoleStore({ dispatch, cells, rebuildStream }: ConsoleSt
 		} catch (error) {
 			clearTimeout(timer);
 			sendTimers.current.delete(timer);
+			if (painted !== undefined && stateRef.current.session?.sessionFile !== painted) return false;
 			if (command) dispatch({ type: "command_failed" });
 			dispatch({ type: "send_failed", text: trimmed, reason: errorMessage(error, "请求未送达 bridge") });
 			return false;

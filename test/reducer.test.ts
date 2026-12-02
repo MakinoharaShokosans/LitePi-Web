@@ -159,6 +159,40 @@ describe("turn numbers", () => {
 		expect(state.turns.map((turn) => turn.index)).toEqual([26, 27]);
 	});
 
+	it("keeps the fold marker out of a cut turn, so no number appears twice", () => {
+		// A page cut through the middle of a turn starts with the continuation: a turn with no
+		// question of its own. A fold older than every turn on the page sits above it as a
+		// marker. The join used to take `turns[0]`, which could be that marker — the question
+		// landed on the fold and the continuation row kept the same number beside it.
+		let state = consoleReducer(initialState, {
+			type: "hydrate",
+			payload: bootstrap({
+				messages: [{ role: "assistant", content: [{ type: "text", text: "上半段" }], timestamp: 2_000 } as PiMessage],
+				compactions: [{ at: 500, summary: "早先的对话" }],
+				turnOffset: 26,
+				oldestOffset: 30,
+				hasMore: true,
+			}),
+		});
+		expect(state.turns.map((turn) => turn.id)).toEqual(["turn_compaction", "turn_26"]);
+		expect(state.turns[1]).toMatchObject({ index: 26, userPrompt: "" });
+
+		state = consoleReducer(state, {
+			type: "prepend_older",
+			messages: [userMessage("第一问", 1_000)],
+			compactions: [],
+			hasMore: false,
+			oldestOffset: 0,
+			turnOffset: 25,
+		});
+
+		// The fold stays where it was, above the turn it belongs to, and the cut turn carries
+		// the question the older page brought — once.
+		expect(state.turns.map((turn) => turn.id)).toEqual(["turn_compaction", "turn_26"]);
+		expect(state.turns[1]).toMatchObject({ index: 26, userPrompt: "第一问" });
+		expect(state.turns.filter((turn) => turn.userPrompt === "第一问")).toHaveLength(1);
+	});
+
 	it("remembers that the reader went back, so the top can say it is the top", () => {
 		// The line "没有更早的回合了" belongs to a conversation that was paged, not to a short one:
 		// a session of three turns never asked, and gets no answer line above it.
@@ -520,6 +554,36 @@ describe("session state the events carry", () => {
 			{ type: "extension_ui_request", id: "e2", method: "hologram", title: "?" } as unknown as PiEvent,
 		]);
 		expect(state.extensions).toEqual([]);
+	});
+});
+
+describe("what a settled run says about the session", () => {
+	it("reads the run that just settled, not an error left on an older turn", () => {
+		// `closeAllTurns` keeps `status: "error"` on the turn that failed, so a `some` over the
+		// transcript kept the sidebar dot red long after a retry had succeeded.
+		const failed: Turn = {
+			id: "turn_error",
+			index: 1,
+			userPrompt: "第一问",
+			entries: [],
+			status: "error",
+			elapsedMs: 0,
+			startedAt: 1,
+		};
+		const painted = { ...hydrated(), turns: [failed] };
+		const state = apply(painted, [...userTurn, { type: "agent_settled", aborted: false }]);
+
+		expect(state.turns.map((turn) => turn.status)).toEqual(["error", "done"]);
+		expect(state.sessions["/sessions/s1.jsonl"] ?? { state: "done" }).toMatchObject({ state: "done" });
+	});
+
+	it("drops a stop notice when the console paints another conversation", () => {
+		// The bar describes the run that was on screen. Carried across a paint it reads over a
+		// conversation it has nothing to do with — and it has no dismiss control.
+		const stopped = consoleReducer(hydrated(), { type: "set_stop_feedback", text: "已停止这一轮" });
+		expect(stopped.stopFeedback).toBe("已停止这一轮");
+
+		expect(consoleReducer(stopped, { type: "hydrate", payload: bootstrap() }).stopFeedback).toBeNull();
 	});
 });
 

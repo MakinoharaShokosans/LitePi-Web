@@ -234,7 +234,17 @@ export function createPaintActions({
 	 * would otherwise be read-only until something was sent. A start that fails still paints
 	 * the file on disk, so the console never goes blank on a broken session.
 	 */
+	/**
+	 * The session the newest click asked for.
+	 *
+	 * Starting pi is slow (MCP servers, the model list), and nothing stops a second click while
+	 * the first is in flight: a cold session answered after a warm one would paint the wrong
+	 * conversation, and the loser's `end_open` cleared the winner's strip.
+	 */
+	let newestPaint: string | null = null;
+
 	const startAndPaint = async (cwd: string, path: string): Promise<void> => {
+		newestPaint = path;
 		// Reading another conversation is leaving this one; an unsent one does not survive it.
 		// The snapshot is taken first: the paints below replace what `stateRef` holds.
 		const leaving = path !== stateRef.current.session?.sessionFile ? discardEmptySession() : Promise.resolve();
@@ -249,26 +259,35 @@ export function createPaintActions({
 		// click is slow, then stays up until the process has answered.
 		const strip = setTimeout(() => dispatch({ type: "begin_open", path }), STRIP_DELAY_MS);
 		try {
-			dispatch({ type: "set_session", payload: await client.bootstrap() });
+			const painted = await client.bootstrap();
+			if (newestPaint === path) dispatch({ type: "set_session", payload: painted });
 		} catch {
 			// The read-only paint is the fast half, not the authoritative one: the start below
 			// reports a bridge that is not answering.
 		}
 		await leaving;
 		try {
-			dispatch({ type: "set_session", payload: await client.openSession(cwd, path) });
+			const opened = await client.openSession(cwd, path);
+			if (newestPaint !== path) return;
+			dispatch({ type: "set_session", payload: opened });
 		} catch (error) {
+			if (newestPaint !== path) return;
+			// After the paint below, not before: a paint clears the bar, so a message set first
+			// would be wiped by the line that follows it.
+			const failed = await client.bootstrap().catch(() => null);
+			if (failed !== null) dispatch({ type: "set_session", payload: failed });
 			dispatch({
 				type: "set_stop_feedback",
 				text: `启动失败 · ${errorMessage(error, "请求未送达 bridge")} · 先按文件显示`,
 			});
-			dispatch({ type: "set_session", payload: await client.bootstrap() });
 		} finally {
 			clearTimeout(strip);
-			dispatch({ type: "end_open" });
+			if (newestPaint === path) {
+				dispatch({ type: "end_open" });
+				// Opening a session clears its background-work badge.
+				dispatch({ type: "mark_session_seen", path });
+			}
 		}
-		// Opening a session clears its background-work badge.
-		dispatch({ type: "mark_session_seen", path });
 	};
 
 	/**
@@ -339,6 +358,9 @@ export function createPaintActions({
 			// close what is on screen instead of leaving it "running" forever.
 			if (path === stateRef.current.session?.sessionFile) {
 				dispatch({ type: "apply_events", events: [{ type: "agent_settled", aborted: true }] });
+				// The process is gone, so the console must stop offering to call into it: model and
+				// reasoning switches, `/` commands and the start button all key off this.
+				dispatch({ type: "set_process", process: "stopped" });
 			}
 		},
 		renameSession: async (cwd, path, name) => {

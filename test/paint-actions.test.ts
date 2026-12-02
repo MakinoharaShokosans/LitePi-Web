@@ -8,7 +8,14 @@
 
 import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
 import type { ConsoleTransport } from "../web/src/api/client.ts";
-import type { BootstrapPayload, MessagePage, ProjectSessions, SessionState, Turn } from "../web/src/api/types.ts";
+import type {
+	BootstrapPayload,
+	MessagePage,
+	ProjectSessions,
+	SessionState,
+	Turn,
+	WorkspaceInfo,
+} from "../web/src/api/types.ts";
 import { createPaintActions, type PaintActions } from "../web/src/state/paint-actions.ts";
 import { consoleReducer } from "../web/src/state/reducer.ts";
 import { initialState, type Action, type ConsoleState } from "../web/src/state/types.ts";
@@ -28,6 +35,7 @@ interface FakeTransport {
 	messagePage: Mock<(before: number, limit: number) => Promise<MessagePage>>;
 	setWorkspace: Mock<(cwd: string | null) => void>;
 	setSession: Mock<(file: string | null) => void>;
+	stopSession: Mock<(path: string) => Promise<WorkspaceInfo[]>>;
 }
 
 function sessionState(overrides: Partial<SessionState> = {}): SessionState {
@@ -98,6 +106,7 @@ function harness(stateOverrides: Partial<ConsoleState> = {}, clientOverrides: Pa
 		messagePage: vi.fn(() => Promise.resolve(olderPage())),
 		setWorkspace: vi.fn(),
 		setSession: vi.fn(),
+		stopSession: vi.fn(() => Promise.resolve([])),
 		...clientOverrides,
 	};
 	const actions: Action[] = [];
@@ -212,6 +221,38 @@ describe("createPaintActions", () => {
 		const { client, paint } = harness({}, { mode: "demo" });
 		await paint.commands.switchSession(CWD, NEXT);
 		expect(client.deleteSession).not.toHaveBeenCalled();
+	});
+
+	it("paints the session the newest click asked for, not the one that answered first", async () => {
+		// A cold session takes a second to start (MCP servers, the model list) and nothing
+		// disables the list meanwhile. The slower answer must not paint over the newer click,
+		// and the loser must not clear the winner's strip.
+		const slow = deferred<BootstrapPayload>();
+		const warm = payload({ state: sessionState({ sessionFile: NEXT }) });
+		const { actions, paint, state } = harness({}, { openSession: vi.fn((_cwd, path) => (path === NEXT ? Promise.resolve(warm) : slow.promise)) });
+
+		const cold = paint.commands.switchSession(CWD, "/sessions/cold.jsonl");
+		await paint.commands.switchSession(CWD, NEXT);
+		state.current = painted({ session: sessionState({ sessionFile: NEXT }) });
+		slow.resolve(payload({ state: sessionState({ sessionFile: "/sessions/cold.jsonl" }) }));
+		await cold;
+
+		const paintedFiles = actions
+			.filter((action): action is Extract<Action, { type: "set_session" }> => action.type === "set_session")
+			.map((action) => action.payload.state?.sessionFile);
+		expect(paintedFiles.at(-1)).toBe(NEXT);
+		expect(paintedFiles).not.toContain("/sessions/cold.jsonl");
+	});
+
+	it("says the process is gone when the session on screen is stopped", async () => {
+		// Without this the console keeps offering model, reasoning and command calls into a
+		// process that no longer exists, and the start button refuses to restart it.
+		const { actions, paint } = harness({ process: "running" }, { stopSession: vi.fn(() => Promise.resolve([])) });
+		await paint.commands.stopSession(OLD);
+
+		expect(actions.filter((action) => action.type === "set_process")).toMatchObject([
+			{ type: "set_process", process: "stopped" },
+		]);
 	});
 
 	it("switches anyway when the bridge refuses the delete", async () => {

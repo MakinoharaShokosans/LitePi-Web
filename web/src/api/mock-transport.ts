@@ -66,6 +66,8 @@ export class MockClient implements ConsoleApi {
 	private steeringMode: QueueMode = "one-at-a-time";
 	private followUpMode: QueueMode = "one-at-a-time";
 	private running = false;
+	/** Whether the demo's one process has been stopped, so `bootstrap` can say so. */
+	private stopped = false;
 	private sessionName = "Web 控制台接入";
 	private cwd = DEMO_CWD;
 	private session: string | null = null;
@@ -127,12 +129,14 @@ export class MockClient implements ConsoleApi {
 	openSession(cwd: string, path: string): Promise<BootstrapPayload> {
 		this.cwd = cwd;
 		this.session = path;
+		this.stopped = false;
 		return this.bootstrap();
 	}
 
 	stopAll(): Promise<WorkspaceInfo[]> {
 		this.stopTurn();
 		this.running = false;
+		this.stopped = true;
 		return Promise.resolve(this.demoWorkspaces.stopped());
 	}
 
@@ -162,7 +166,9 @@ export class MockClient implements ConsoleApi {
 			project: { cwd: this.cwd, name: workspaceName(this.cwd) },
 			workspaces: this.demoWorkspaces.all(),
 			projects: projectsList,
-			process: "running",
+			// A stopped demo session paints the same state the bridge would answer for a session
+			// whose process is gone: hardcoding "running" hid the whole stopped branch.
+			process: this.stopped ? "stopped" : "running",
 			state: this.sessionState(),
 			models: MODELS,
 			thinkingLevels: THINKING_LEVELS,
