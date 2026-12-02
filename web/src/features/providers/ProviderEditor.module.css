@@ -112,7 +112,7 @@
 }
 
 .field textarea[data-invalid="true"] {
-  border-color: var(--state-danger, #b42318);
+  border-color: var(--state-danger);
 }
 
 .field input:focus,
@@ -137,7 +137,7 @@
 }
 
 .field input[data-invalid="true"] {
-  border-color: var(--state-danger, #b42318);
+  border-color: var(--state-danger);
 }
 
 .fieldHint {
@@ -149,7 +149,7 @@
 .fieldError {
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
-  color: var(--state-danger, #b42318);
+  color: var(--state-danger);
 }
 
 .models {
@@ -255,11 +255,11 @@
 
 .probe[data-level="unreachable"] {
   border-style: solid;
-  border-color: var(--state-danger, #b42318);
+  border-color: var(--state-danger);
 }
 
 .probe[data-level="unreachable"] .probeHeadline {
-  color: var(--state-danger, #b42318);
+  color: var(--state-danger);
 }
 
 .probeDetail {

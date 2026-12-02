@@ -43,7 +43,7 @@
   background: var(--bg-panel);
   color: var(--ink-primary);
   font-weight: 600;
-  font-size: 10px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.05em;
 }
 

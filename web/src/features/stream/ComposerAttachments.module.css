@@ -85,7 +85,7 @@
   padding: 3px 6px;
   border: 1px solid var(--line-hairline);
   border-radius: var(--radius-micro);
-  background: var(--surface-raised);
+  background: var(--bg-recessed);
   color: var(--ink-secondary);
 }
 

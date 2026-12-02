@@ -100,7 +100,7 @@
 }
 
 .origin {
-  color: var(--ink-faint);
+  color: var(--ink-muted);
 }
 
 .rowActions {

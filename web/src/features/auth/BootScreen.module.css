@@ -99,7 +99,7 @@
   font-size: var(--fs-micro);
   letter-spacing: 0.34em;
   text-transform: uppercase;
-  color: var(--ink-faint);
+  color: var(--ink-hint);
 }
 
 .lines {
@@ -123,7 +123,7 @@
 .lineLabel {
   flex-shrink: 0;
   width: 88px;
-  color: var(--ink-faint);
+  color: var(--ink-muted);
 }
 
 .lineLead {
@@ -134,12 +134,20 @@
 
 .lineState {
   flex-shrink: 0;
-  color: var(--ink-faint);
+  color: var(--ink-muted);
   transition: color var(--duration-normal) var(--ease-mechanical);
 }
 
 .lineState[data-done="true"] {
   color: var(--ink-secondary);
+}
+
+/* The global reduced-motion rule would run this at 1ms — a strobe. The boot frame is the one
+   screen with nothing else to look at, so it stops instead. */
+@media (prefers-reduced-motion: reduce) {
+  .scan {
+    animation: none;
+  }
 }
 
 /* A single hairline crossing the frame's bottom edge while a line is still waiting. Two pixels,

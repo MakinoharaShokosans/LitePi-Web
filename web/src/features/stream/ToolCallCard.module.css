@@ -279,7 +279,7 @@
 .argLabel {
   flex-shrink: 0;
   width: 48px;
-  color: var(--ink-faint);
+  color: var(--ink-muted);
 }
 
 .argValue {
@@ -312,7 +312,7 @@
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
   letter-spacing: 0.08em;
-  color: var(--ink-faint);
+  color: var(--ink-muted);
 }
 
 .outputBox {

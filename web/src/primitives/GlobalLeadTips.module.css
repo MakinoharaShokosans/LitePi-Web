@@ -11,7 +11,7 @@
   left: 0;
   pointer-events: none;
   transition:
-    transform 150ms var(--ease-mechanical),
+    transform var(--duration-fast) var(--ease-mechanical),
     opacity 120ms var(--ease-mechanical);
 }
 

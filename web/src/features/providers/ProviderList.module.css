@@ -70,7 +70,7 @@
 
 /* Only the states that need action are coloured; a working provider stays quiet. */
 .rowMeta[data-warn="true"] {
-  color: var(--state-warn, #8a5a00);
+  color: var(--state-warn);
 }
 
 .rowActions {

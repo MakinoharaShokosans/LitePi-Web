@@ -35,8 +35,8 @@
 }
 
 .error {
-  border-color: var(--state-danger, #b42318);
-  color: var(--state-danger, #b42318);
+  border-color: var(--state-danger);
+  color: var(--state-danger);
 }
 
 .notice > span {
@@ -126,8 +126,8 @@
   letter-spacing: 0.02em;
   cursor: pointer;
   transition:
-    border-color var(--duration-fast, 140ms) var(--ease-mechanical),
-    color var(--duration-fast, 140ms) var(--ease-mechanical);
+    border-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical);
 }
 
 .actionButton:hover:not(:disabled) {

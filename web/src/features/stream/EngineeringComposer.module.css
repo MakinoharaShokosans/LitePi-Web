@@ -173,7 +173,7 @@
   padding: 5px 10px;
   border: 1px solid var(--line-hairline);
   border-radius: var(--radius-micro);
-  background: var(--surface-sunken);
+  background: var(--bg-recessed);
   color: var(--ink-secondary);
   font-family: var(--font-mono);
   font-size: var(--fs-label);

@@ -53,9 +53,3 @@
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .ring {
-    animation-duration: 2.4s;
-  }
-}

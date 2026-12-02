@@ -24,7 +24,7 @@
   border-bottom: 1px solid var(--line-hairline);
   background: var(--bg-paper);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-hint);

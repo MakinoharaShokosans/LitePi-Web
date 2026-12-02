@@ -5,7 +5,7 @@
 }
 
 .promptTitle {
-  font-size: 13px;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--ink-primary);
 }
@@ -29,7 +29,7 @@
   border-radius: 6px;
   background: transparent;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-label);
   text-align: left;
   color: var(--ink-primary);
   cursor: pointer;
@@ -49,7 +49,7 @@
   border-radius: 6px;
   background: var(--bg-panel);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-label);
   line-height: 1.6;
   color: var(--ink-primary);
   resize: vertical;
@@ -95,7 +95,7 @@
 
 .noticeCount {
   font-variant-numeric: tabular-nums;
-  color: var(--ink-faint);
+  color: var(--ink-muted);
 }
 
 .toast[data-level="warning"] {

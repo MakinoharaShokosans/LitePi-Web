@@ -12,10 +12,14 @@
 
   --ink-primary: #141416;
   --ink-secondary: #52525b;
-  /* Every tier below --ink-primary is text, so every tier clears AA on --bg-recessed
-     (#f2f2f3), the darkest surface text sits on: the old muted #7c7c85 was 3.7:1 and the old
-     hint #737373 was 4.24:1 — grey enough to read as disabled. */
+  /* Every text tier clears AA on --bg-recessed (#f2f2f3), the darkest surface text sits on;
+     the old muted #7c7c85 was 3.7:1 and the old hint #737373 was 4.24:1 — grey enough to read
+     as disabled. */
   --ink-muted: #68686f;
+
+  /* Decoration only — dots, hairlines, tick marks, the "·" separators, icons. It is 1.8:1 on
+     purpose (test/tokens-contrast.test.ts asserts it stays there); a glyph that must be read
+     uses one of the four tiers above. */
   --ink-faint: #b4b4bc;
 
   /* Hairline labels, hints and timestamps stay readable on cheap panels. */

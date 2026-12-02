@@ -108,7 +108,7 @@
   padding: 1px 8px;
   border: 1px solid var(--line-mid);
   border-radius: 999px;
-  font-size: 10px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.03em;
   color: var(--ink-secondary);
   background: var(--bg-paper);

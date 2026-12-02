@@ -42,7 +42,7 @@
 
 .completionDesc {
   /* Stays a step under the title it sits beside: at --fs-label the pair reads as one run. */
-  font-size: 11px;
+  font-size: var(--fs-micro);
   color: var(--ink-secondary);
 }
 

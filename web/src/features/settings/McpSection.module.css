@@ -19,8 +19,8 @@
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 8px;
-  padding-bottom: 8px;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--line-hairline);
 }
 
@@ -149,7 +149,7 @@
   border: 1px solid var(--line-mid);
   border-radius: 999px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.03em;
   color: var(--ink-secondary);
   background: var(--bg-paper);
