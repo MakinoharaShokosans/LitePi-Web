@@ -82,7 +82,7 @@
   display: flex;
   align-items: baseline;
   gap: 10px;
-  animation: boot-rise var(--duration-normal) var(--ease-mechanical) 120ms both;
+  animation: boot-rise var(--duration-normal) var(--ease-mechanical) 40ms both;
 }
 
 .word {
@@ -106,7 +106,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  animation: boot-rise var(--duration-normal) var(--ease-mechanical) 200ms both;
+  animation: boot-rise var(--duration-normal) var(--ease-mechanical) 120ms both;
 }
 
 /* Label · rule · state: the rule is what makes the row read as a readout rather than a log. */
