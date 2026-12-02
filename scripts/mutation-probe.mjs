@@ -52,8 +52,8 @@ const PROBES = [
 	{
 		name: "an older click paints over a newer one",
 		file: "web/src/state/paint-actions.ts",
-		find: '			if (newestPaint !== path) return;',
-		replace: "			if (newestPaint !== path && false) return;",
+		find: '			const opened = await client.openSession(cwd, path);\n			if (newestPaint !== path) return;',
+		replace: '			const opened = await client.openSession(cwd, path);\n			if (newestPaint !== path && false) return;',
 		tests: ["test/paint-actions.test.ts"],
 	},
 	{
