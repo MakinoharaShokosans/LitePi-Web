@@ -9,7 +9,7 @@ bridge 你自己起。
 [![CI](https://github.com/MakinoharaShokosans/LitePi-Web/actions/workflows/ci.yml/badge.svg)](https://github.com/MakinoharaShokosans/LitePi-Web/actions/workflows/ci.yml)
 [![Demo](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E6%BC%94%E7%A4%BA-%E7%9B%B4%E6%8E%A5%E6%89%93%E5%BC%80-2b6cb0.svg)](https://makinoharashokosans.github.io/LitePi-Web/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Node](https://img.shields.io/badge/node-%E2%89%A522.18-informational.svg)](package.json)
+[![Node](https://img.shields.io/badge/node-%E2%89%A522.22-informational.svg)](package.json)
 [![Tests](https://img.shields.io/badge/tests-657-brightgreen.svg)](test/)
 
 ![真实会话：工具调用折成单行，右侧抽屉打开着项目目录](docs/screenshot.png)
@@ -43,11 +43,11 @@ TUI 是一个终端里的一个会话。这个项目要解决的是那个窗口�
 | 看一个你没在跑的会话 | 再开一个终端 | 侧栏，直接读 pi 的会话目录 |
 | 很长的对话 | 往上滚 | 更早的回合收拢成一张卡，点开即还原 |
 | provider key、skills、MCP | 磁盘上的文件 | 一个对话框；key 只写不读 |
-| 需要装什么 | pi | pi，以及 Node ≥ 22.18 |
+| 需要装什么 | pi | pi，以及 Node ≥ 22.22 |
 
 ## 安装
 
-**前提。** Node ≥ 22.18（bridge 是 Node 直接跑的 TypeScript，服务端没有构建步骤），以及一个
+**前提。** Node ≥ 22.22（bridge 是 Node 直接跑的 TypeScript，服务端没有构建步骤），以及一个
 能用的 pi：`pi` 在 `PATH` 上、agent 目录在 `~/.pi/agent`、至少配好一个 provider。对着
 `@earendil-works/pi-coding-agent` 1.7.0 开发与验证。运行时依赖：四个（`react`、
 `react-dom`、`marked`、`dompurify`）。
@@ -222,7 +222,7 @@ markdown 唯一能让浏览器在不点击的情况下发出请求的东西。�
   脚本、不装依赖树，重要的规则是那些一旦破坏就真的会坏掉分层的规则。
 - **决定带着理由。** `docs/architecture.md` 是地图；[`docs/adr/`](docs/adr/) 收着五个"不给
   理由就显得随意"的选择。
-- **CI** 在每次 push 和 PR 上跑类型检查、测试和构建，Node 22.18 与 24 各一遍。
+- **CI** 在每次 push 和 PR 上跑类型检查、测试和构建，Node 22.22 与 24 各一遍。
 
 ## 说明
 

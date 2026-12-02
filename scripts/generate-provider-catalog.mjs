@@ -111,12 +111,22 @@ function render(providers) {
 const piAiDist = resolvePiAiDist();
 if (!piAiDist) {
 	if (process.argv.includes("--check")) {
+		// Without a local pi there is nothing to compare against, but "skipped" must still be a
+		// check: the copy under version control has to be present, parse, and list providers.
 		const current = await readFile(OUTPUT, "utf8").catch(() => "");
 		if (current.length === 0) {
 			console.error(`${fileURLToPath(OUTPUT)} is missing and no local pi-ai installation was found.`);
 			process.exit(1);
 		}
-		console.log("Provider catalog check skipped (no local @earendil-works/pi-ai found); checked-in copy present.");
+		const { BUILTIN_PROVIDERS } = await import(OUTPUT.href);
+		if (BUILTIN_PROVIDERS.length === 0) {
+			console.error(`${fileURLToPath(OUTPUT)} lists no providers. Run: npm run generate-catalog`);
+			process.exit(1);
+		}
+		console.log(
+			`Provider catalog: ${BUILTIN_PROVIDERS.length} providers, not compared against pi ` +
+				"(no local @earendil-works/pi-ai found).",
+		);
 		process.exit(0);
 	}
 	console.error("Cannot locate @earendil-works/pi-ai. Set PI_AI_DIR or install pi first.");

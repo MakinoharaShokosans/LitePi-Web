@@ -9,7 +9,7 @@ phone in your pocket. Nothing is hosted for you: you start the bridge.
 [![CI](https://github.com/MakinoharaShokosans/LitePi-Web/actions/workflows/ci.yml/badge.svg)](https://github.com/MakinoharaShokosans/LitePi-Web/actions/workflows/ci.yml)
 [![Demo](https://img.shields.io/badge/demo-open_in_browser-2b6cb0.svg)](https://makinoharashokosans.github.io/LitePi-Web/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Node](https://img.shields.io/badge/node-%E2%89%A522.18-informational.svg)](package.json)
+[![Node](https://img.shields.io/badge/node-%E2%89%A522.22-informational.svg)](package.json)
 [![Tests](https://img.shields.io/badge/tests-657-brightgreen.svg)](test/)
 
 ![The console on a live session: tool calls folded into single rows, the project tree open in the right drawer](docs/screenshot.png)
@@ -49,11 +49,11 @@ window:
 | reading a session you are not in | another terminal | the sidebar, over pi's session directory |
 | long conversation | scroll | oldest turns fold behind one card, open in a click |
 | provider keys, skills, MCP | the files on disk | a dialog; keys are write-only |
-| what you must install | pi | pi, and Node ≥ 22.18 |
+| what you must install | pi | pi, and Node ≥ 22.22 |
 
 ## Install
 
-**Requirements.** Node ≥ 22.18 (the bridge is TypeScript run directly by Node — no build step
+**Requirements.** Node ≥ 22.22 (the bridge is TypeScript run directly by Node — no build step
 for the server) and a working `pi` install: `pi` on `PATH`, an agent directory at
 `~/.pi/agent`, at least one provider. Built and tested against
 `@earendil-works/pi-coding-agent` 1.7.0. Runtime dependencies: four (`react`, `react-dom`,
@@ -253,7 +253,7 @@ The numbers in this repo are checks, not claims:
   that matter are the ones that can break the layering.
 - **Decisions with reasons.** `docs/architecture.md` is the map;
   [`docs/adr/`](docs/adr/) holds the five choices that look arbitrary without their reason.
-- **CI** runs type check, tests and build on Node 22.18 and 24, on every push and PR.
+- **CI** runs type check, tests and build on Node 22.22 and 24, on every push and PR.
 
 ## Notes
 
