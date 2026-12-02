@@ -6,6 +6,15 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **An entrance instead of a lie on first paint.** Every load began with a flash of `LINK LOST`
+  and an empty sidebar — the console drawing the absence of an answer from a bridge that had not
+  answered yet. A blueprint frame now covers the shell and names the two things it waits for
+  (`BRIDGE`, `TRANSCRIPT`), lifts once the payload that carries the last conversation has landed,
+  and fades onto a console that is already painted underneath. The shell keeps rendering behind
+  it, `inert`, so its own entrance animations run while nothing hidden can take a Tab stop.
+
 ### Fixed
 
 - **A `/compact` on a paged conversation relabelled the session from the top.** The seam row a

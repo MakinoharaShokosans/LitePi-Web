@@ -48,6 +48,8 @@
 .brand {
   display: flex;
   align-items: center;
+  /* Without this the lockup reads "LitePiENGINEERING" — the same lockup the entrance draws. */
+  gap: 8px;
   min-width: 0;
 }
 

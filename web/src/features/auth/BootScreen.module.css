@@ -11,8 +11,9 @@
   z-index: 95;
   display: grid;
   place-items: center;
+  /* Opaque from the first frame, deliberately: a fading background is a window onto the very
+     shell this exists to hide. Only the contents animate. */
   background: var(--bg-paper);
-  animation: boot-fade-in var(--duration-normal) var(--ease-mechanical) both;
 }
 
 .screen[data-leaving="true"] {
@@ -151,15 +152,6 @@
   height: 2px;
   background: linear-gradient(90deg, transparent, var(--ink-secondary), transparent);
   animation: boot-scan 1200ms var(--ease-mechanical) infinite;
-}
-
-@keyframes boot-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
 }
 
 @keyframes boot-leave {

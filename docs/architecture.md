@@ -295,6 +295,17 @@ write-only, and an empty box means "keep what is stored".
     one folds its road. A turn with no answer yet is not a delivered turn, so it keeps its last
     two rows instead of folding to nothing.
 
+19. **The entrance covers a console that has nothing true to say yet.** Before the first
+    payload the shell can only draw the absence of an answer — `LINK LOST` and an empty sidebar
+    over a bridge that had not replied — so a frame stands in front of it and says what it is
+    waiting for: who is answering, and whether the last conversation is in hand. The transcript
+    rides inside that same payload, so the second line is not a second request. It lifts when the
+    payload has landed *and* a floor has passed (a fast local bridge would otherwise show an
+    entrance that is over before it drew), or at a ceiling, because a bridge that never answers
+    must not keep the console hidden — at that point "connection lost" is the truth. It is
+    painted *over* the shell rather than instead of it, and the shell is `inert` meanwhile: a Tab
+    stop behind an opaque frame is a control nobody can see.
+
 ## Testing map
 
 The suite is the reason a change this size is safe to make: `pnpm test` (vitest, Node for the
@@ -304,6 +315,7 @@ test go". Which file holds which invariant:
 
 | test | holds |
 | --- | --- |
+| `test/boot-phase.test.ts` | what the entrance is allowed to say before the payload, and the floor and ceiling it lifts on |
 | `test/extension-slots.test.ts` | what an extension's `notify`, `setStatus`, `setWidget`, `setTitle` and `set_editor_text` do to the console's state |
 | `test/extension-queue.test.ts` | which extension request is drawn next, and when a dialog gives up on pi's clock |
 | `test/paint-actions.test.ts` | what a click that leaves a conversation does with it, and what a load in flight does when the reader has already left |
