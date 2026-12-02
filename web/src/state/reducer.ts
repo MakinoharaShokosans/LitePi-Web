@@ -78,6 +78,7 @@ export function consoleReducer(state: ConsoleState, action: Action): ConsoleStat
 					Object.entries(next.sessions).filter(([candidate]) => candidate !== path),
 				),
 				connection: apiClient.mode === "bridge" ? "bridge" : "demo",
+		paintedOnce: true,
 			};
 		}
 		case "set_session":

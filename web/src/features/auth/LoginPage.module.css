@@ -175,13 +175,3 @@
   color: var(--ink-hint);
 }
 
-/* The boot frame: a hairline label, no card, nothing that looks like a console. */
-.boot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-mono);
-  font-size: var(--fs-label);
-  letter-spacing: 0.04em;
-  color: var(--ink-muted);
-}

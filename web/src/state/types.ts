@@ -85,6 +85,11 @@ export interface ConsoleState {
 	extensionTitle: string | null;
 	/** When the provider config last changed, so panels can say "已更新,请查看". */
 	configChangedAt: number | null;
+	/**
+	 * True once a payload has been painted at all. The boot screen waits for this: before it the
+	 * shell can only draw the absence of an answer, not the answer.
+	 */
+	paintedOnce: boolean;
 	/** Whether this bridge asks for a password and this tab has given it. */
 	auth: AuthState;
 	/**
@@ -237,6 +242,7 @@ export const initialState: ConsoleState = {
 	configChangedAt: null,
 	// Until the bridge says otherwise, assume no password: the demo transport has none.
 	auth: { required: false, authenticated: true },
+	paintedOnce: false,
 	authKnown: false,
 	pending: false,
 	process: "stopped",

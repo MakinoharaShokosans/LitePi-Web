@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import styles from "./App.module.css";
-import { BootScreen, LoginPage } from "./features/auth/LoginPage.tsx";
+import { BootScreen } from "./features/auth/BootScreen.tsx";
+import { LoginPage } from "./features/auth/LoginPage.tsx";
+import { useBootGate } from "./features/auth/useBootGate.ts";
 import { DemoRibbon } from "./features/demo/DemoRibbon.tsx";
 import { ExtensionPrompt } from "./features/extension/ExtensionPrompt.tsx";
 import { InspectorDrawer } from "./features/inspector/InspectorDrawer.tsx";
@@ -27,6 +29,8 @@ function overlayOpen(): boolean {
 
 function ConsoleShell() {
 	const { state, setSidebarCollapsed, setInspector, setSettingsOpen, abortRun, newSession } = useConsole();
+	/** The entrance stays up until the payload that carries the last conversation has landed. */
+	const boot = useBootGate(state);
 	const searchInputRef = useRef<HTMLInputElement | null>(null);
 	/** Esc is a two-step control: the first press asks, the second one stops. */
 	const [escArmed, setEscArmed] = useState(false);
@@ -122,7 +126,7 @@ function ConsoleShell() {
 
 	// Nothing is painted until the bridge says whether it wants a password: a console drawn
 	// first would fire every call into a 401 and only then be replaced by the login page.
-	if (!state.authKnown) return <BootScreen />;
+	if (!state.authKnown) return <BootScreen phase={boot.phase} leaving={boot.leaving} />;
 	if (state.auth.required && !state.auth.authenticated) return <LoginPage />;
 
 	// The demo build has no bridge to talk to, so it wears a strip that says so.
@@ -131,7 +135,8 @@ function ConsoleShell() {
 	return (
 		<div className={styles.page}>
 			{demo ? <DemoRibbon /> : null}
-			<div className={styles.shell}>
+			{/* Inert while the frame is up: nothing behind an opaque overlay should take a Tab stop. */}
+			<div className={styles.shell} inert={boot.show}>
 				<WorkspaceSidebar searchInputRef={searchInputRef} />
 				<div className={styles.centerCol}>
 					<TopTelemetryBar />
@@ -144,6 +149,9 @@ function ConsoleShell() {
 				<ExtensionPrompt />
 				<AbortHint open={escArmed} compacting={state.session?.isCompacting === true} />
 			</div>
+			{/* Painted over the shell, not instead of it: the frame fades out onto a conversation
+			    that is already there, and nothing arrives behind the fade. */}
+			{boot.show ? <BootScreen phase={boot.phase} leaving={boot.leaving} /> : null}
 		</div>
 	);
 }

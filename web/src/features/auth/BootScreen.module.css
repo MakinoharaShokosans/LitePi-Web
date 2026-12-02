@@ -1,0 +1,218 @@
+/*
+ * The entrance frame. Everything here animates a keyframe this module declares — the build
+ * hashes a module's animation names, so a keyframe living in `tokens/global.css` would silently
+ * do nothing (see test/animations.test.ts). Reduced motion is handled globally: durations
+ * collapse to 1ms, so the frame simply is.
+ */
+
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  background: var(--bg-paper);
+  animation: boot-fade-in var(--duration-normal) var(--ease-mechanical) both;
+}
+
+.screen[data-leaving="true"] {
+  animation: boot-leave 180ms var(--ease-mechanical) both;
+  pointer-events: none;
+}
+
+/* The frame is four hairlines, not a box: a card would read as a dialog the console is asking
+   you to dismiss, and there is nothing to dismiss. */
+.frame {
+  position: relative;
+  /* The scan travels past both edges on purpose; the frame is what stops it. */
+  overflow: hidden;
+  width: min(420px, calc(100vw - 56px));
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 26px 24px;
+}
+
+.tick {
+  position: absolute;
+  background: var(--line-strong);
+}
+
+.tickTop,
+.tickBottom {
+  left: 0;
+  right: 0;
+  height: 1px;
+  animation: boot-draw-x var(--duration-blueprint) var(--ease-mechanical) both;
+}
+
+.tickTop {
+  top: 0;
+  transform-origin: left center;
+}
+
+.tickBottom {
+  bottom: 0;
+  transform-origin: right center;
+  animation-delay: 60ms;
+}
+
+.tickLeft,
+.tickRight {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  animation: boot-draw-y var(--duration-blueprint) var(--ease-mechanical) both;
+}
+
+.tickLeft {
+  left: 0;
+  transform-origin: center top;
+  animation-delay: 30ms;
+}
+
+.tickRight {
+  right: 0;
+  transform-origin: center bottom;
+  animation-delay: 90ms;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  animation: boot-rise var(--duration-normal) var(--ease-mechanical) 120ms both;
+}
+
+.word {
+  font-family: var(--font-mono);
+  font-size: var(--fs-title);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-primary);
+}
+
+.engineering {
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: boot-rise var(--duration-normal) var(--ease-mechanical) 200ms both;
+}
+
+/* Label · rule · state: the rule is what makes the row read as a readout rather than a log. */
+.line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lineLabel {
+  flex-shrink: 0;
+  width: 88px;
+  color: var(--ink-faint);
+}
+
+.lineLead {
+  flex: 1;
+  height: 1px;
+  background: var(--line-hairline);
+}
+
+.lineState {
+  flex-shrink: 0;
+  color: var(--ink-faint);
+  transition: color var(--duration-normal) var(--ease-mechanical);
+}
+
+.lineState[data-done="true"] {
+  color: var(--ink-secondary);
+}
+
+/* A single hairline crossing the frame's bottom edge while a line is still waiting. Two pixels,
+   so it reads as light travelling along the rule rather than as the rule itself flickering. */
+.scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--ink-secondary), transparent);
+  animation: boot-scan 1200ms var(--ease-mechanical) infinite;
+}
+
+@keyframes boot-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes boot-leave {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes boot-draw-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes boot-draw-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes boot-rise {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes boot-scan {
+  from {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}

@@ -102,19 +102,3 @@ export function LoginPage() {
 	);
 }
 
-/**
- * The first frame of every load: the bridge has not said whether it wants a password yet.
- *
- * It is deliberately empty of console chrome: drawing the shell first and replacing it with
- * the login page one request later is how a tab ends up firing a screenful of 401s.
- */
-export function BootScreen() {
-	return (
-		<div className={styles.page}>
-			<div className={`${styles.boot} anim-two-stroke`}>
-				<span className={styles.codeTag}>litepi-web</span>
-				<span>连接 bridge…</span>
-			</div>
-		</div>
-	);
-}

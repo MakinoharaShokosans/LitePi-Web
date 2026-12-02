@@ -29,6 +29,27 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 /** Every probe: the line to break, and the tests that are supposed to notice. */
 const PROBES = [
 	{
+		name: "the entrance draws the transcript line before the payload lands",
+		file: "web/src/features/auth/boot.ts",
+		find: '	if (!state.authKnown) return "bridge";',
+		replace: '	if (!state.authKnown) return "session";',
+		tests: ["test/boot-phase.test.ts"],
+	},
+	{
+		name: "the entrance lifts on a payload that arrived before the frame finished drawing",
+		file: "web/src/features/auth/boot.ts",
+		find: "	return input.ceilingReached || (input.phase === \"ready\" && input.floorReached);",
+		replace: '	return input.ceilingReached || input.phase === "ready";',
+		tests: ["test/boot-phase.test.ts"],
+	},
+	{
+		name: "a silent bridge keeps the console behind the entrance",
+		file: "web/src/features/auth/boot.ts",
+		find: "	return input.ceilingReached || (input.phase === \"ready\" && input.floorReached);",
+		replace: '	return input.phase === "ready" && input.floorReached;',
+		tests: ["test/boot-phase.test.ts"],
+	},
+	{
 		name: "a switch deletes an empty session that still has turns on screen",
 		file: "web/src/state/paint-actions.ts",
 		find: "if (unsulliedSession(current) === null) return;",
