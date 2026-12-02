@@ -29,6 +29,34 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 /** Every probe: the line to break, and the tests that are supposed to notice. */
 const PROBES = [
 	{
+		name: "a stop leaves the console believing the process is alive",
+		file: "web/src/state/paint-actions.ts",
+		find: '				dispatch({ type: "set_process", process: "stopped" });',
+		replace: '				void 0;',
+		tests: ["test/paint-actions.test.ts"],
+	},
+	{
+		name: "a page joins the fold marker instead of the cut turn",
+		file: "web/src/state/reducer.ts",
+		find: '			const head = state.turns.find((turn) => turn.id !== "turn_compaction");',
+		replace: '			const head = state.turns[0];',
+		tests: ["test/reducer.test.ts"],
+	},
+	{
+		name: "a settled run is failed by an error it inherited",
+		file: "web/src/state/events.ts",
+		find: '			const failed = state.turns.at(-1)?.status === "error";',
+		replace: '			const failed = state.turns.some((turn) => turn.status === "error");',
+		tests: ["test/reducer.test.ts"],
+	},
+	{
+		name: "an older click paints over a newer one",
+		file: "web/src/state/paint-actions.ts",
+		find: '			if (newestPaint !== path) return;',
+		replace: "			if (newestPaint !== path && false) return;",
+		tests: ["test/paint-actions.test.ts"],
+	},
+	{
 		name: "the telemetry refresh starts a pi process",
 		file: "server/api/session/runtime.ts",
 		find: '			? context.pool.get(request.session)',
