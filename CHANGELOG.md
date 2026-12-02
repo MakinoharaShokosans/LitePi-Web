@@ -17,6 +17,43 @@ All notable changes are listed here. The format follows
 
 ### Fixed
 
+- **A read could start pi.** `GET /api/state` on a session with no process spawned one, so
+  polling a stale tab, or opening one, cost 200–450 MB for a process nobody asked for. The read
+  answers 409 "that session has no process" now, and a prompt that would have been refused
+  (unknown `cwd`, missing file, too many images) is refused before the pool is touched. Two tabs
+  opening the same cold session at once still start one process, not two.
+- **An answer landed on the wrong conversation.** A send's undelivered timer and its failure
+  both acted on whatever session was painted when they fired: a switch followed by a send let
+  the first send's timer clear the second's pending flag, and a late failure marked the new
+  conversation's turn as failed and put the old text in its composer. A cold session that took a
+  second to start could paint over a warmer one clicked later. Every paint and command carries
+  the session it was asked for and drops its answer if that is no longer the one on screen.
+- **`/api/session/stop` left the console believing the process was alive.** The transcript went
+  on offering model, reasoning and command calls into a process that no longer existed, and the
+  start button refused to restart it. A stop now says `stopped`.
+- **A page that opens on a fold marker joined the question to the marker.** `prepend_older` took
+  the first row as the cut turn, which is the seam row when a compaction is older than everything
+  on the page: the question landed on the fold and two rows carried the same number. The join
+  looks past the marker, and the marker numbers itself from the page's offset.
+- **A settled run inherited an older failure.** The sidebar dot was red after a successful retry
+  because the check asked whether *any* turn had failed; it reads the turn that just settled.
+- **Six readable values were painted in the decoration colour.** The entrance frame's two readout
+  labels and its two waiting states, the background-session origin, the tool card's argument
+  labels and the extension prompt's repeat count were `--ink-faint` — 1.8:1, the tier the
+  contrast test asserts must stay below AA so it cannot be used for text.
+- **Two fills referenced tokens that do not exist.** `--surface-raised` and `--surface-sunken` in
+  a `background` shorthand invalidate the whole declaration, so the file chip above the composer
+  and the composer's notice bar had been drawing no fill at all.
+- **A menu a keyboard could not reach.** The sidebar row menu declared `role="menu"`, took no
+  focus and returned none, so rename/stop/delete were reachable only by tabbing through the rest
+  of the rail. It takes focus, walks its items with the arrow keys, Home and End, and hands focus
+  back to the ⋯ button. Escape while renaming the session from the top bar also armed "abort the
+  turn". Combobox and completion options selected on mousedown alone, which is nothing to a
+  screen reader; the settings switch said "off" to a screen reader where the screen said 未告知;
+  the error card's「换个模型重试」clicked a picker that is absent whenever no process runs.
+- **A settings pane claimed nothing was configured while it was still reading.** The provider
+  rail drew "还没有配置任何供应商" and a count of `0` until the first snapshot arrived.
+
 - **A `/compact` on a paged conversation relabelled the session from the top.** The seam row a
   compaction leaves behind when no turn is on screen was created as turn `#1`, so the next
   prompt opened as `#2` in a session whose page starts at `#26`. The marker now carries the
@@ -462,6 +499,20 @@ All notable changes are listed here. The format follows
 
 ### Internal
 
+- **The mutation probe counted crashes as kills.** `scripts/mutation-probe.mjs` caught every
+  throw and called it KILLED, so a renamed test file, a missing `npx` or a vitest that died before
+  collecting anything all scored as "caught". It reads the exit status now: 0 survives, 1 is a red
+  run, anything else — including the runner's own "no test files found" — is ERROR, which the
+  summary counts as not caught.
+- **`npm run check`'s provider-catalog step verified nothing on CI.** Without a local pi it
+  printed "skipped" and exited 0. It imports the checked-in file, fails if it lists no providers,
+  and says what it did and did not compare.
+- **The Node floor was a version the test dependency refuses.** jsdom 31 declares
+  `^22.22.2 || ^24.15.0 || >=26.0.0`; `.nvmrc`, `engines`, the CI matrix, the Pages workflow and
+  both READMEs said 22.18. All five say 22.22.
+- **A CSS module that loops must stop under reduced motion.** `test/animations.test.ts` gained
+  the guard; the entrance frame's scan was looping `infinite` with no `prefers-reduced-motion`
+  block, which the global rule collapses into a 1ms strobe.
 - **The four boundaries are a check, not a habit.** `scripts/check-boundaries.mjs` (no
   dependencies, ~150 lines) runs inside `npm run check`: `server/` may not import `web/`,
   `web/` may not import `server/`, `shared/` imports nothing of ours, a feature may not

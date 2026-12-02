@@ -230,7 +230,9 @@ write-only, and an empty box means "keep what is stored".
    name inside a module into a hashed, scoped name; pointing one at a keyframe in
    `tokens/global.css` therefore animates nothing at all, silently. Shared motion lives in
    `global.css` as an `.anim-*` utility — spin, pulse, entrance — applied next to the module's
-   own class, and `test/animations.test.ts` refuses the other arrangement.
+   own class, and `test/animations.test.ts` refuses the other arrangement. The same test refuses
+   a module that loops (`infinite`) without its own `prefers-reduced-motion` block: the global
+   rule collapses every duration to 1ms, which turns a loop into a strobe.
 8. **The file is the archive; a running process is the truth.** A session with a process is
    painted from its own `get_messages`, which holds the assistant message being written — the
    session file does not have it until `message_end`. So switching away and back shows what
@@ -306,6 +308,14 @@ write-only, and an empty box means "keep what is stored".
     painted *over* the shell rather than instead of it, and the shell is `inert` meanwhile: a Tab
     stop behind an opaque frame is a control nobody can see.
 
+20. **An answer belongs to the conversation that asked for it.** A switch does not cancel a
+    request in flight, so every paint and every command carries the session it was asked for and
+    drops its answer if that is no longer the session on screen: a slow cold start must not paint
+    over a later click, a page must not land in front of another conversation, and a send's
+    undelivered timer or its failure must not clear the *next* session's pending flag or write its
+    text into the composer. Reading the live cell at call time is what makes the comparison
+    possible; a closure would compare against a render that has already been replaced.
+
 ## Testing map
 
 The suite is the reason a change this size is safe to make: `pnpm test` (vitest, Node for the
@@ -318,7 +328,7 @@ test go". Which file holds which invariant:
 | `test/boot-phase.test.ts` | what the entrance is allowed to say before the payload, and the floor and ceiling it lifts on |
 | `test/extension-slots.test.ts` | what an extension's `notify`, `setStatus`, `setWidget`, `setTitle` and `set_editor_text` do to the console's state |
 | `test/extension-queue.test.ts` | which extension request is drawn next, and when a dialog gives up on pi's clock |
-| `test/paint-actions.test.ts` | what a click that leaves a conversation does with it, and what a load in flight does when the reader has already left |
+| `test/paint-actions.test.ts` | what a click that leaves a conversation does with it: an empty one is deleted, a busy one is kept, and a slow answer to a click the reader has already replaced is dropped |
 | `test/messages-page.test.ts` | the route in front of the paging arithmetic: what an omitted `before` means, what is clamped, what is a 400 |
 | `test/auth.test.ts` | the password gate: constant-time compare, the cookie and its rotation, the wildcard refusal, and the five-failure throttle |
 | `test/static.test.ts` | where a static request lands, including the malformed escape that used to reach the handler's catch |
