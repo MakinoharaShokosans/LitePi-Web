@@ -142,14 +142,6 @@
   color: var(--ink-secondary);
 }
 
-/* The global reduced-motion rule would run this at 1ms — a strobe. The boot frame is the one
-   screen with nothing else to look at, so it stops instead. */
-@media (prefers-reduced-motion: reduce) {
-  .scan {
-    animation: none;
-  }
-}
-
 /* A single hairline crossing the frame's bottom edge while a line is still waiting. Two pixels,
    so it reads as light travelling along the rule rather than as the rule itself flickering. */
 .scan {
@@ -160,6 +152,14 @@
   height: 2px;
   background: linear-gradient(90deg, transparent, var(--ink-secondary), transparent);
   animation: boot-scan 1200ms var(--ease-mechanical) infinite;
+}
+
+/* The global reduced-motion rule would run this at 1ms — a strobe. The boot frame is the one
+   screen with nothing else to look at, so it stops instead. */
+@media (prefers-reduced-motion: reduce) {
+  .scan {
+    animation: none;
+  }
 }
 
 @keyframes boot-leave {

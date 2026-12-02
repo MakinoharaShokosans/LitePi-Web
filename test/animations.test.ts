@@ -96,6 +96,19 @@ describe("CSS module animations", () => {
 		expect(offenders, offenders.join("\n")).toEqual([]);
 	});
 
+	it("stops a loop it declares when the reader asked for less motion", () => {
+		// The global rule collapses `*` to 1ms; a module that loops needs to stop instead, or the
+		// loop becomes a strobe — the boot frame's scan ran `infinite` with no guard at all.
+		const offenders: string[] = [];
+		for (const path of files(ROOT)) {
+			const css = readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+			if (!/(?:^|[;{\s])(animation-name|animation)\s*:[^;}]*\binfinite\b/.test(css)) continue;
+			if (/@media\s*\(prefers-reduced-motion:\s*reduce\)/.test(css)) continue;
+			offenders.push(`${relative(ROOT, path)} loops and has no @media (prefers-reduced-motion: reduce)`);
+		}
+		expect(offenders, offenders.join("\n")).toEqual([]);
+	});
+
 	it("finds the modules at all, so a broken glob cannot pass silently", () => {
 		expect(files(ROOT).length).toBeGreaterThan(20);
 	});
