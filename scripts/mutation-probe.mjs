@@ -61,6 +61,20 @@ const PROBES = [
 		tests: ["test/paint-actions.test.ts"],
 	},
 	{
+		name: "a fresh tab claims it lost a link it never had",
+		file: "web/src/state/types.ts",
+		find: '\tconnection: "connecting",',
+		replace: '\tconnection: "reconnecting",',
+		tests: ["test/reducer.test.ts"],
+	},
+	{
+		name: "one refused probe settles for the demo while the bridge is still starting",
+		file: "web/src/api/adaptive-client.ts",
+		find: "const deadline = Date.now() + (options.probeGraceMs ?? 4_000);",
+		replace: "const deadline = Date.now();",
+		tests: ["test/adaptive-client.test.ts"],
+	},
+	{
 		name: "the telemetry refresh starts a pi process",
 		file: "server/api/session/runtime.ts",
 		find: '			? context.pool.get(request.session)',

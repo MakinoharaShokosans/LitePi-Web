@@ -27,7 +27,14 @@ import type {
 
 export type ThinkingDisplayMode = "collapsed" | "expanded" | "hidden";
 
-export type ConnectionStatus = "bridge" | "demo" | "reconnecting";
+/**
+ * What the console knows about the link.
+ *
+ * `connecting` is the state of a page that has not heard an answer yet: a fresh tab, not a
+ * broken one. It exists because the initial value used to be `reconnecting`, so every load
+ * could paint "连接断开了，后台可能已退出" over a bridge that had simply not been asked yet.
+ */
+export type ConnectionStatus = "connecting" | "bridge" | "demo" | "reconnecting";
 
 /** Which read-only panel the right drawer shows; `null` keeps the drawer closed. */
 export type InspectorPanel = "session" | "files" | "extension";
@@ -218,7 +225,7 @@ export const initialState: ConsoleState = {
 	// The transcript and diffs get the width; the monitor is opt-in.
 	inspector: null,
 	settingsOpen: false,
-	connection: "reconnecting",
+	connection: "connecting",
 	workspaces: [],
 	project: null,
 	projects: [],

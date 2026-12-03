@@ -37,7 +37,20 @@ export interface AdaptiveOptions {
 	 * console with failed requests behind a transcript that was never going to connect.
 	 */
 	demoOnly?: boolean;
+	/**
+	 * How long a page keeps looking for the bridge before it settles for the demo. The default
+	 * matches the entrance frame's own ceiling (`MAX_BOOT_MS`): while the frame says 连接中 the
+	 * tab has not decided, and deciding the other way would paint a demo transcript behind it.
+	 *
+	 * A tab opened by the launcher can land before the server is listening, and the first
+	 * probe then fails on a console that was always going to connect: one refusal used to be
+	 * enough to paint the demo transcript and "未连接 bridge" over a bridge two seconds away.
+	 */
+	probeGraceMs?: number;
 }
+
+/** The pause between probes while the startup grace is running. */
+const PROBE_RETRY_MS = 300;
 
 export function createAdaptiveClient(
 	bridge: ConsoleApi,
@@ -70,22 +83,30 @@ export function createAdaptiveClient(
 			active = await loadDemo();
 			return active;
 		}
-		try {
-			await bridge.workspaces();
-			active = bridge;
-			everBridge = true;
-		} catch (error) {
-			// A 401 proves the bridge is there and wants a password: falling back to the demo
-			// would hide the login screen behind a convincing transcript of nothing.
-			if (error instanceof UnauthorizedError) {
+		const deadline = Date.now() + (options.probeGraceMs ?? 4_000);
+		for (;;) {
+			try {
+				await bridge.workspaces();
 				active = bridge;
 				everBridge = true;
-				throw error;
+				return active;
+			} catch (error) {
+				// A 401 proves the bridge is there and wants a password: falling back to the demo
+				// would hide the login screen behind a convincing transcript of nothing.
+				if (error instanceof UnauthorizedError) {
+					active = bridge;
+					everBridge = true;
+					throw error;
+				}
+				// A bridge that talked to this tab and then stopped is not starting up.
+				if (everBridge) throw error;
+				if (Date.now() >= deadline) {
+					active = await loadDemo();
+					return active;
+				}
+				await new Promise((rest) => setTimeout(rest, PROBE_RETRY_MS));
 			}
-			if (everBridge) throw error;
-			active = await loadDemo();
 		}
-		return active;
 	};
 
 	/** One forwarding member: resolve the transport, then call the same member on it. */
@@ -115,19 +136,21 @@ export function createAdaptiveClient(
 			bridge.setSession(sessionFile);
 		},
 		subscribe(onEvent, onLink) {
-			if (options.demoOnly === true) {
-				// Subscribed before the transport exists: hold the callbacks until it does.
-				let stop: (() => void) | null = null;
-				let closed = false;
-				void resolve().then((transport) => {
+			// Subscribed before the transport is chosen: hold the callbacks until it is. Opening
+			// the bridge's EventSource first is what told a tab that had not decided yet that its
+			// link was down — the error fired before anything had been sent, and the banner
+			// claimed a lost connection over a console that was still starting.
+			let stop: (() => void) | null = null;
+			let closed = false;
+			void resolve()
+				.then((transport) => {
 					if (!closed) stop = transport.subscribe(onEvent, onLink);
-				});
-				return () => {
-					closed = true;
-					stop?.();
-				};
-			}
-			return (active ?? bridge).subscribe(onEvent, onLink);
+				})
+				.catch(() => undefined);
+			return () => {
+				closed = true;
+				stop?.();
+			};
 		},
 		bootstrap: forward("bootstrap"),
 		workspaces: forward("workspaces"),

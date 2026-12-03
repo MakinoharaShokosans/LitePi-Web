@@ -70,7 +70,7 @@ describe("picking a transport", () => {
 	it("falls back to the demo transport when the bridge does not answer", async () => {
 		const bridge = fakeTransport(true);
 		const demo = fakeTransport();
-		const client = createAdaptiveClient(bridge, demo);
+		const client = createAdaptiveClient(bridge, demo, { probeGraceMs: 0 });
 
 		await client.bootstrap();
 
@@ -79,10 +79,36 @@ describe("picking a transport", () => {
 		expect(client.mode).toBe("demo");
 	});
 
+	it("keeps looking for a bridge that is still starting", async () => {
+		// The launcher opens the tab and starts the server at the same time: the first probe
+		// fails on a console that was always going to connect, and one refusal used to paint
+		// the demo transcript over a bridge that answered 400ms later.
+		let attempts = 0;
+		const bridge = fakeTransport();
+		const down = new Proxy(bridge, {
+			get(target, property, receiver) {
+				if (property !== "workspaces") return Reflect.get(target, property, receiver) as unknown;
+				return async () => {
+					attempts += 1;
+					if (attempts < 3) throw new Error("bridge is starting");
+					return undefined;
+				};
+			},
+		});
+		const demo = fakeTransport();
+		const client = createAdaptiveClient(down as ConsoleApi, demo, { probeGraceMs: 5_000 });
+
+		await client.bootstrap();
+
+		expect(attempts).toBe(3);
+		expect(client.mode).toBe("bridge");
+		expect(demo.calls).toEqual([]);
+	});
+
 	it("keeps the choice for later calls and re-probes only after reset", async () => {
 		const bridge = fakeTransport(true);
 		const demo = fakeTransport();
-		const client = createAdaptiveClient(bridge, demo);
+		const client = createAdaptiveClient(bridge, demo, { probeGraceMs: 0 });
 
 		await client.abort();
 		await client.abort();
@@ -160,7 +186,7 @@ describe("forwarding", () => {
 	it("sends the workspace to the bridge even when the demo is active", async () => {
 		const bridge = fakeTransport(true);
 		const demo = fakeTransport();
-		const client = createAdaptiveClient(bridge, demo);
+		const client = createAdaptiveClient(bridge, demo, { probeGraceMs: 0 });
 
 		await client.bootstrap();
 		client.setWorkspace("/tmp/project");
@@ -172,7 +198,7 @@ describe("forwarding", () => {
 	it("sends the session to the bridge even when the demo is active", async () => {
 		const bridge = fakeTransport(true);
 		const demo = fakeTransport();
-		const client = createAdaptiveClient(bridge, demo);
+		const client = createAdaptiveClient(bridge, demo, { probeGraceMs: 0 });
 
 		await client.bootstrap();
 		client.setSession("/sessions/a.jsonl");
@@ -181,16 +207,22 @@ describe("forwarding", () => {
 		expect(demo.calls).toEqual(["bootstrap"]);
 	});
 
-	it("subscribes through the transport it has chosen", async () => {
+	it("subscribes through the transport it has chosen, not the one it might have", async () => {
 		const bridge = fakeTransport(true);
 		const demo = fakeTransport();
-		const client = createAdaptiveClient(bridge, demo);
+		const client = createAdaptiveClient(bridge, demo, { probeGraceMs: 0 });
 
+		// The stream is attached only once the transport is decided: an EventSource opened at
+		// the bridge before the probe reported "connection lost" on a console that had not
+		// asked anything yet, which is the banner a fresh tab used to show for a second.
 		client.subscribe(() => {});
-		expect(bridge.calls).toEqual(["subscribe(2)"]);
+		await new Promise((rest) => setTimeout(rest, 0));
+		expect(bridge.calls).toEqual(["workspaces"]);
+		expect(demo.calls).toEqual(["subscribe(2)"]);
 
 		await client.bootstrap();
 		client.subscribe(() => {});
-		expect(demo.calls).toEqual(["bootstrap", "subscribe(2)"]);
+		await new Promise((rest) => setTimeout(rest, 0));
+		expect(demo.calls).toEqual(["subscribe(2)", "bootstrap", "subscribe(2)"]);
 	});
 });

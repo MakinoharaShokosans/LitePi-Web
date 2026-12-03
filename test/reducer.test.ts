@@ -71,6 +71,18 @@ function lastTurn(state: ConsoleState): Turn {
 	return turn;
 }
 
+describe("a fresh console", () => {
+	it("has not lost a link it never had", () => {
+		// The initial value used to be `reconnecting`, which the telemetry bar draws as
+		// "连接断开了，后台可能已退出" — over a tab whose first request was still on its way.
+		expect(initialState.connection).toBe("connecting");
+	});
+
+	it("says bridge or demo only after a payload arrived", () => {
+		expect(consoleReducer(initialState, { type: "hydrate", payload: bootstrap() }).connection).toBe("bridge");
+	});
+});
+
 describe("hydrate", () => {
 	it("paints the session the bridge reported", () => {
 		const state = hydrated([

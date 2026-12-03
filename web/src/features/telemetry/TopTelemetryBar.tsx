@@ -8,7 +8,7 @@
  * row of equally weighted mono figures is what the bar used to be and what nobody read.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ContextUsage, SessionStats } from "../../api/types.ts";
 import { SvgIcon, useLeadTip } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
@@ -127,6 +127,23 @@ export function TopTelemetryBar() {
 	const [draftTitle, setDraftTitle] = useState("");
 	/** The BG panel is this bar's own popover; nothing else in the console reads its state. */
 	const [bgOpen, setBgOpen] = useState(false);
+	/**
+	 * Whether the console has been waiting long enough to mention it.
+	 *
+	 * A page that has not heard an answer says nothing at first — the entrance frame covers
+	 * that window and a bar that appears for 200 ms is a flicker, not information. Past two
+	 * seconds silence stops being polite: the reader is looking at a console with no data and
+	 * no reason for it.
+	 */
+	const [waitingLong, setWaitingLong] = useState(false);
+	useEffect(() => {
+		if (state.connection !== "connecting") {
+			setWaitingLong(false);
+			return;
+		}
+		const timer = setTimeout(() => setWaitingLong(true), 2000);
+		return () => clearTimeout(timer);
+	}, [state.connection]);
 
 	const editTip = useLeadTip("重命名当前会话");
 	const refreshTip = useLeadTip("刷新会话统计与上下文占用");
@@ -190,6 +207,16 @@ export function TopTelemetryBar() {
 					<span>与 pi bridge 的连接断开了。后台可能已退出；重连会重新拉取当前会话。</span>
 					<button type="button" className={styles.offlineAction} onClick={() => void reconnect()}>
 						重连
+					</button>
+				</div>
+			) : null}
+
+			{state.connection === "connecting" && waitingLong ? (
+				<div className={styles.offlineBanner} role="status">
+					<span className={styles.offlineTag}>CONNECTING</span>
+					<span>正在连接 bridge…</span>
+					<button type="button" className={styles.offlineAction} onClick={() => void retryBootstrap()}>
+						重新探测
 					</button>
 				</div>
 			) : null}
