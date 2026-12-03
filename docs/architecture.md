@@ -308,7 +308,16 @@ write-only, and an empty box means "keep what is stored".
     painted *over* the shell rather than instead of it, and the shell is `inert` meanwhile: a Tab
     stop behind an opaque frame is a control nobody can see.
 
-20. **An answer belongs to the conversation that asked for it.** A switch does not cancel a
+20. **A console that has not heard an answer has not lost a link.** `connecting` is its own
+    state, drawn as 正在连接 after two seconds and never as "连接断开了": the entrance frame covers
+    the first moments and nothing truthful can be said before the first payload. The transport
+    behind it is not chosen on one refusal either — a tab opened by the launcher lands before the
+    server listens, so the probe keeps trying for the frame's own four-second ceiling before it
+    settles for the demo, and the event stream is attached only after the choice is made (an
+    `EventSource` opened at a bridge that was never found reports a lost link on a console that
+    asked nothing).
+
+21. **An answer belongs to the conversation that asked for it.** A switch does not cancel a
     request in flight, so every paint and every command carries the session it was asked for and
     drops its answer if that is no longer the session on screen: a slow cold start must not paint
     over a later click, a page must not land in front of another conversation, and a send's

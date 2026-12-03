@@ -17,6 +17,17 @@ All notable changes are listed here. The format follows
 
 ### Fixed
 
+- **A console that was still starting said its link was down.** Two causes, one symptom: the
+  page's initial connection state was `reconnecting` — the value the telemetry bar draws as
+  "连接断开了，后台可能已退出" — and `subscribe()` attached the bridge's `EventSource` before the
+  transport had been chosen, so the probe's own failure arrived as a stream error. A fresh tab
+  now starts at `connecting`, says nothing for two seconds and then says 正在连接 bridge…
+  instead of claiming a loss; the stream is attached only once the transport is decided.
+- **One refused probe was enough to paint the demo over a bridge that was starting.** The
+  launcher opens the tab and starts the server at the same time, so the first `/api/workspaces`
+  can be refused on a console that was always going to connect; 111 ms later it had painted a
+  scripted transcript and "未连接 bridge · 界面演示". The probe now keeps trying for four seconds —
+  the entrance frame's own ceiling — before settling for the demo.
 - **A read could start pi.** `GET /api/state` on a session with no process spawned one, so
   polling a stale tab, or opening one, cost 200–450 MB for a process nobody asked for. The read
   answers 409 "that session has no process" now, and a prompt that would have been refused
