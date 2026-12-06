@@ -61,8 +61,8 @@ export type BootLine = "bridge" | "session";
 export function readout(line: BootLine, phase: BootPhase): { done: boolean; mark: LineMark } {
 	const done = line === "bridge" ? phase !== "bridge" : phase === "ready";
 	const waitingOn: BootLine = phase === "bridge" ? "bridge" : "session";
-	const reading = !done && line === waitingOn;
-	return { done, mark: done ? "done" : reading ? "reading" : "pending" };
+	if (done) return { done, mark: "done" };
+	return { done, mark: line === waitingOn ? "reading" : "pending" };
 }
 
 /**

@@ -126,8 +126,8 @@ const PROBES = [
 	{
 		name: "the readout calls no line the one being read",
 		file: "web/src/features/auth/boot.ts",
-		find: "	const reading = !done && line === waitingOn;",
-		replace: "	const reading = false;",
+		find: '	const waitingOn: BootLine = phase === "bridge" ? "bridge" : "session";',
+		replace: '	const waitingOn: BootLine = "session";',
 		tests: ["test/boot-phase.test.ts"],
 	},
 	{

@@ -27,6 +27,15 @@ All notable changes are listed here. The format follows
   twelve seconds, because that is the one wait with no end and a frame that cannot finish should
   not be a trap.
 
+- **The entrance is a title block now, not a wireframe.** Four construction hairlines hold it and
+  four registered corner marks measure it; the name and a rule under it are the masthead; each line
+  of the readout is a marker square, a Latin label, a dotted leader and a value one step larger than
+  its label. A leader goes solid as its line is read, so the readout fills in rather than switching.
+  The value column is wide enough for the longest one, so both leaders end at the same edge. On the
+  frame's bottom edge one slot carries both meanings: while something is still coming a band of
+  light travels along it, and when the reading is in, the travelling stops and a 2px rule is drawn
+  across it once and stays — the frame is sealed, then let go.
+
 ### Fixed
 
 - **A console that was still starting said its link was down.** Two causes, one symptom: the
