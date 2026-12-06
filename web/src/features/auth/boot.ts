@@ -45,6 +45,26 @@ export function bootPhase(state: { authKnown: boolean; paintedOnce: boolean }): 
 	return state.paintedOnce ? "ready" : "session";
 }
 
+/** A line's marker in the readout: in, being read, or not reached yet. */
+export type LineMark = "done" | "reading" | "pending";
+
+export type BootLine = "bridge" | "session";
+
+/**
+ * What one line of the readout says.
+ *
+ * `done` is whether the value is in; `mark` is the column of squares, which is the one place
+ * that shows *which* line is being waited on — the two lines turn from pending to reading to
+ * done in order, and a frame that flipped them all at once would be reporting a result without
+ * having shown the reading.
+ */
+export function readout(line: BootLine, phase: BootPhase): { done: boolean; mark: LineMark } {
+	const done = line === "bridge" ? phase !== "bridge" : phase === "ready";
+	const waitingOn: BootLine = phase === "bridge" ? "bridge" : "session";
+	const reading = !done && line === waitingOn;
+	return { done, mark: done ? "done" : reading ? "reading" : "pending" };
+}
+
 /**
  * Whether the frame may start fading.
  *

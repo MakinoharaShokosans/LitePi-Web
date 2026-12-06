@@ -10,7 +10,7 @@
  * frame goes — the frame does not lift without it.
  */
 
-import type { BootPhase } from "./boot.ts";
+import { readout, type BootPhase } from "./boot.ts";
 import styles from "./BootScreen.module.css";
 
 /** What each line says while it is still waiting, and once it is not. */
@@ -20,10 +20,7 @@ const LINES: { key: "bridge" | "session"; label: string; waiting: string; done: 
 	{ key: "session", label: "TRANSCRIPT", waiting: "载入上一次对话", done: "已就绪" },
 ];
 
-function reached(line: (typeof LINES)[number]["key"], phase: BootPhase): boolean {
-	if (line === "bridge") return phase !== "bridge";
-	return phase === "ready";
-}
+
 
 export function BootScreen({
 	phase,
@@ -46,18 +43,32 @@ export function BootScreen({
 				<span className={`${styles.tick} ${styles.tickBottom}`} aria-hidden="true" />
 				<span className={`${styles.tick} ${styles.tickLeft}`} aria-hidden="true" />
 
-				<div className={styles.brand}>
-					<span className={styles.word}>LitePi</span>
-					<span className={styles.engineering}>ENGINEERING</span>
+				{/* The corners are the registered geometry: the edges are a construction line, the
+				    four corner marks are what the frame is actually measured by. They land last. */}
+				<span className={`${styles.corner} ${styles.cornerTL}`} aria-hidden="true" />
+				<span className={`${styles.corner} ${styles.cornerTR}`} aria-hidden="true" />
+				<span className={`${styles.corner} ${styles.cornerBR}`} aria-hidden="true" />
+				<span className={`${styles.corner} ${styles.cornerBL}`} aria-hidden="true" />
+
+				{/* A title block: the name, the rule under it, and what the frame is holding. */}
+				<div className={styles.masthead}>
+					<div className={styles.brand}>
+						<span className={styles.word}>LitePi</span>
+						<span className={styles.engineering}>ENGINEERING</span>
+					</div>
+					<span className={styles.mastheadRule} aria-hidden="true" />
 				</div>
 
 				<div className={styles.lines}>
 					{LINES.map((line) => {
-						const done = reached(line.key, phase);
+						const { done, mark } = readout(line.key, phase);
 						return (
 							<div className={styles.line} key={line.key}>
+								{/* A registration square per line: filled once the line is read, filled
+								    dimmer while it is the one being read, an outline before that. */}
+								<span className={styles.mark} data-mark={mark} aria-hidden="true" />
 								<span className={styles.lineLabel}>{line.label}</span>
-								<span className={styles.lineLead} aria-hidden="true" />
+								<span className={styles.lineLead} data-done={done ? "true" : "false"} aria-hidden="true" />
 								<span className={styles.lineState} data-done={done ? "true" : "false"}>
 									{done ? line.done : line.waiting}
 								</span>
@@ -77,8 +88,15 @@ export function BootScreen({
 					</div>
 				) : null}
 
-				{/* The scan only exists while something is still coming: a finished boot is still. */}
-				{phase === "ready" ? null : <span className={styles.scan} aria-hidden="true" />}
+				{/* One slot on the frame's bottom edge, two meanings. While something is still
+				    coming, light travels along it: the reading is in progress. Once the reading is
+				    in, the travelling stops and the rule is drawn once, left to right, and stays:
+				    the frame is sealed. */}
+				{phase === "ready" ? (
+					<span className={styles.seal} aria-hidden="true" />
+				) : (
+					<span className={styles.scan} aria-hidden="true" />
+				)}
 			</div>
 		</div>
 	);

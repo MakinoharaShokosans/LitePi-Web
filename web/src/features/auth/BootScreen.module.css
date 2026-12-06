@@ -24,19 +24,21 @@
 /* The frame is four hairlines, not a box: a card would read as a dialog the console is asking
    you to dismiss, and there is nothing to dismiss. */
 .frame {
+  --boot-gutter: 15px;
   position: relative;
   /* The scan travels past both edges on purpose; the frame is what stops it. */
   overflow: hidden;
-  width: min(420px, calc(100vw - 56px));
+  width: min(400px, calc(100vw - 48px));
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 26px 24px;
+  gap: var(--space-5);
+  padding: var(--space-6) var(--space-6) 22px;
 }
 
+/* A construction line, not a box edge: it holds the frame without claiming it. */
 .tick {
   position: absolute;
-  background: var(--line-strong);
+  background: var(--line-mid);
 }
 
 .tickTop,
@@ -78,18 +80,69 @@
   animation-delay: 90ms;
 }
 
+.masthead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  animation: boot-rise var(--duration-normal) var(--ease-mechanical) 40ms both;
+}
+
+/* Registered corners: an L at each corner, in the ink the edges do not use, so the frame reads
+   as geometry being measured rather than as a rectangle being drawn. */
+.corner {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  animation: boot-corner var(--duration-normal) var(--ease-mechanical) 220ms both;
+}
+
+.cornerTL {
+  top: 0;
+  left: 0;
+  border-top: 1px solid var(--ink-primary);
+  border-left: 1px solid var(--ink-primary);
+}
+
+.cornerTR {
+  top: 0;
+  right: 0;
+  border-top: 1px solid var(--ink-primary);
+  border-right: 1px solid var(--ink-primary);
+}
+
+.cornerBR {
+  right: 0;
+  bottom: 0;
+  border-right: 1px solid var(--ink-primary);
+  border-bottom: 1px solid var(--ink-primary);
+}
+
+.cornerBL {
+  bottom: 0;
+  left: 0;
+  border-bottom: 1px solid var(--ink-primary);
+  border-left: 1px solid var(--ink-primary);
+}
+
 .brand {
   display: flex;
   align-items: baseline;
-  gap: 10px;
-  animation: boot-rise var(--duration-normal) var(--ease-mechanical) 40ms both;
+  gap: var(--space-3);
+}
+
+/* Drawn on arrival, like the frame's own edges: the block is being ruled, not appearing. */
+.mastheadRule {
+  height: 1px;
+  background: var(--line-hairline);
+  transform-origin: left center;
+  animation: boot-draw-x var(--duration-blueprint) var(--ease-mechanical) 80ms both;
 }
 
 .word {
   font-family: var(--font-mono);
-  font-size: var(--fs-title);
+  font-size: var(--fs-display);
   font-weight: 600;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--ink-primary);
 }
@@ -105,41 +158,86 @@
 .lines {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-3);
   animation: boot-rise var(--duration-normal) var(--ease-mechanical) 120ms both;
 }
 
-/* Label · rule · state: the rule is what makes the row read as a readout rather than a log. */
+/* Mark · label · leader · state, in four fixed columns: the leaders line up end to end, so the
+   block reads as a readout tabulated against one right edge rather than as two sentences. */
 .line {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
-.lineLabel {
+/* The marker column: an outline before a line is reached, filled while it is being read, filled
+   darker once it is in. One square, three states, no motion of its own. */
+.mark {
   flex-shrink: 0;
-  width: 88px;
-  color: var(--ink-muted);
+  width: 5px;
+  height: 5px;
+  border: 1px solid var(--line-mid);
+  background: transparent;
+  transition:
+    background-color var(--duration-normal) var(--ease-mechanical),
+    border-color var(--duration-normal) var(--ease-mechanical);
 }
 
+.mark[data-mark="reading"] {
+  border-color: var(--ink-muted);
+  background: var(--ink-muted);
+}
+
+.mark[data-mark="done"] {
+  border-color: var(--ink-secondary);
+  background: var(--ink-secondary);
+}
+
+/* Latin labels take the wider tracking; the state words are Chinese and take less, so they do
+   not read as letterspaced acronyms. */
+.lineLabel {
+  flex-shrink: 0;
+  width: 92px;
+  color: var(--ink-muted);
+  letter-spacing: 0.12em;
+}
+
+/* A dotted leader — the rule a drawing index uses to hold a label to its value — which goes
+   solid as the line is read. */
 .lineLead {
   flex: 1;
   height: 1px;
-  background: var(--line-hairline);
+  background: repeating-linear-gradient(
+    90deg,
+    var(--ink-faint) 0 1px,
+    transparent 1px var(--space-1)
+  );
+  transition: background-color var(--duration-normal) var(--ease-mechanical);
 }
 
+/* The same ink, filled in: a leader that has been measured is a rule, not a dotted line. */
+.lineLead[data-done="true"] {
+  background: var(--ink-faint);
+}
+
+/* The value is a step larger than the label: a readout, where the reading outranks its name. */
 .lineState {
   flex-shrink: 0;
+  /* Wide enough for the long value (载入上一次对话 at 12px), so both leaders end at one edge. */
+  min-width: 88px;
+  font-size: var(--fs-label);
+  text-align: right;
+  letter-spacing: 0.03em;
   color: var(--ink-muted);
   transition: color var(--duration-normal) var(--ease-mechanical);
 }
 
 .lineState[data-done="true"] {
-  color: var(--ink-secondary);
+  color: var(--ink-primary);
 }
 
 /* The way out of a wait with no end: one line, one action, quieter than the lines above it
@@ -147,7 +245,9 @@
 .slow {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
+  /* Under the readout's leader column, not under its marker column. */
+  padding-left: var(--boot-gutter);
   margin: 0;
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
@@ -157,7 +257,10 @@
 }
 
 .enter {
-  padding: 2px 6px;
+  transition:
+    border-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical);
+  padding: 2px var(--space-2);
   border: 1px solid var(--line-mid);
   border-radius: 3px;
   background: transparent;
@@ -184,11 +287,25 @@
   animation: boot-scan 1200ms var(--ease-mechanical) infinite;
 }
 
+/* The same edge, settled: the travelling light stops and a rule is drawn once across it. This
+   is the frame's one authored moment — the reading completed, before the frame is let go. */
+.seal {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--ink-primary);
+  transform-origin: left center;
+  animation: boot-draw-x var(--duration-blueprint) var(--ease-mechanical) both;
+}
+
 /* The global reduced-motion rule would run this at 1ms — a strobe. The boot frame is the one
    screen with nothing else to look at, so it stops instead. */
 @media (prefers-reduced-motion: reduce) {
   .scan {
     animation: none;
+    opacity: 0.35;
   }
 }
 
@@ -216,6 +333,17 @@
   }
   to {
     transform: scaleY(1);
+  }
+}
+
+@keyframes boot-corner {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
   }
 }
 

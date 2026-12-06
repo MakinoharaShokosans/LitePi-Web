@@ -13,8 +13,19 @@ import {
 	HANDOVER_MS,
 	liftNow,
 	MIN_BOOT_MS,
+	readout,
 	SLOW_WAIT_MS,
 } from "../web/src/features/auth/boot.ts";
+
+describe("the readout", () => {
+	it("marks the line it is reading, and only that one", () => {
+		expect(readout("bridge", "bridge")).toEqual({ done: false, mark: "reading" });
+		expect(readout("session", "bridge")).toEqual({ done: false, mark: "pending" });
+		expect(readout("bridge", "session")).toEqual({ done: true, mark: "done" });
+		expect(readout("session", "session")).toEqual({ done: false, mark: "reading" });
+		expect(readout("session", "ready")).toEqual({ done: true, mark: "done" });
+	});
+});
 
 describe("the boot phase", () => {
 	it("asks the bridge first", () => {

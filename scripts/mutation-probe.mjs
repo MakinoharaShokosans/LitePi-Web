@@ -124,6 +124,13 @@ const PROBES = [
 		tests: ["test/boot-phase.test.ts"],
 	},
 	{
+		name: "the readout calls no line the one being read",
+		file: "web/src/features/auth/boot.ts",
+		find: "	const reading = !done && line === waitingOn;",
+		replace: "	const reading = false;",
+		tests: ["test/boot-phase.test.ts"],
+	},
+	{
 		name: "the entrance calls a payload ready before any was painted",
 		file: "web/src/features/auth/boot.ts",
 		find: '	return state.paintedOnce ? "ready" : "session";',
