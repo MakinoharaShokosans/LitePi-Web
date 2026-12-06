@@ -68,7 +68,10 @@ beforeEach(() => {
 
 afterEach(async () => {
 	await bench?.pool.closeAll();
-	if (bench !== undefined) rmSync(bench.root, { recursive: true, force: true });
+	// The state file is written as `<path>.<pid>.tmp` and renamed into place, so a write that was
+	// queued rather than awaited can land mid-removal and leave a directory `rmdir` then refuses.
+	// Retrying is the removal's own answer to that race; it is not a weaker assertion.
+	if (bench !== undefined) rmSync(bench.root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 	bench = undefined;
 });
 

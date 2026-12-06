@@ -38,6 +38,12 @@ All notable changes are listed here. The format follows
 
 ### Fixed
 
+- **The pool's teardown could fail on a directory it was still writing into.** The state file is
+  written as a temporary file and renamed into place, so a write queued rather than awaited can
+  land while the suite is removing that directory, leaving `rmdir` with `ENOTEMPTY` — seen once in
+  CI on Node 24, never locally in 15 runs. The removal now retries, which is the removal's own
+  answer to that race.
+
 - **A console that was still starting said its link was down.** Two causes, one symptom: the
   page's initial connection state was `reconnecting` — the value the telemetry bar draws as
   "连接断开了，后台可能已退出" — and `subscribe()` attached the bridge's `EventSource` before the
