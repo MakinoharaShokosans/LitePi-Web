@@ -126,7 +126,9 @@ function ConsoleShell() {
 
 	// Nothing is painted until the bridge says whether it wants a password: a console drawn
 	// first would fire every call into a 401 and only then be replaced by the login page.
-	if (!state.authKnown) return <BootScreen phase={boot.phase} leaving={boot.leaving} />;
+	if (!state.authKnown) {
+		return <BootScreen phase={boot.phase} leaving={boot.leaving} slowWait={boot.slowWait} onEnter={boot.enter} />;
+	}
 	if (state.auth.required && !state.auth.authenticated) return <LoginPage />;
 
 	// The demo build has no bridge to talk to, so it wears a strip that says so.
@@ -151,7 +153,9 @@ function ConsoleShell() {
 			</div>
 			{/* Painted over the shell, not instead of it: the frame fades out onto a conversation
 			    that is already there, and nothing arrives behind the fade. */}
-			{boot.show ? <BootScreen phase={boot.phase} leaving={boot.leaving} /> : null}
+			{boot.show ? (
+				<BootScreen phase={boot.phase} leaving={boot.leaving} slowWait={boot.slowWait} onEnter={boot.enter} />
+			) : null}
 		</div>
 	);
 }

@@ -112,15 +112,22 @@ const PROBES = [
 	{
 		name: "the entrance lifts on a payload that arrived before the frame finished drawing",
 		file: "web/src/features/auth/boot.ts",
-		find: "	return input.ceilingReached || (input.phase === \"ready\" && input.floorReached);",
-		replace: '	return input.ceilingReached || input.phase === "ready";',
+		find: '	return input.phase === "ready" && input.floorReached;',
+		replace: '	return input.phase === "ready";',
 		tests: ["test/boot-phase.test.ts"],
 	},
 	{
-		name: "a silent bridge keeps the console behind the entrance",
+		name: "the entrance lifts without a payload, so a slow bridge shows an empty console",
 		file: "web/src/features/auth/boot.ts",
-		find: "	return input.ceilingReached || (input.phase === \"ready\" && input.floorReached);",
-		replace: '	return input.phase === "ready" && input.floorReached;',
+		find: '	return input.phase === "ready" && input.floorReached;',
+		replace: "	return input.floorReached;",
+		tests: ["test/boot-phase.test.ts"],
+	},
+	{
+		name: "the entrance calls a payload ready before any was painted",
+		file: "web/src/features/auth/boot.ts",
+		find: '	return state.paintedOnce ? "ready" : "session";',
+		replace: '	return "ready";',
 		tests: ["test/boot-phase.test.ts"],
 	},
 	{

@@ -142,6 +142,36 @@
   color: var(--ink-secondary);
 }
 
+/* The way out of a wait with no end: one line, one action, quieter than the lines above it
+   because it is only there for the case the frame cannot finish by itself. */
+.slow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  animation: boot-rise var(--duration-normal) var(--ease-mechanical) both;
+}
+
+.enter {
+  padding: 2px 6px;
+  border: 1px solid var(--line-mid);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font: inherit;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.enter:hover {
+  border-color: var(--ink-muted);
+  color: var(--ink-primary);
+}
+
 /* A single hairline crossing the frame's bottom edge while a line is still waiting. Two pixels,
    so it reads as light travelling along the rule rather than as the rule itself flickering. */
 .scan {

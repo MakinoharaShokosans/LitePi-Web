@@ -5,8 +5,9 @@
  * It stands in front of the console for the one moment the console has nothing true to say —
  * before the first payload, when the shell would paint "LINK LOST" and an empty sidebar over a
  * bridge that had not answered yet. Two lines, both real: who is answering, and whether the
- * last conversation is in hand. The transcript arrives inside that payload, so the second line
- * is also the whole of the preload.
+ * conversation is in hand. The transcript arrives inside that payload, so the second line is
+ * also the whole of the preload, and turning to 已连接 / 已就绪 is the signal to read before the
+ * frame goes — the frame does not lift without it.
  */
 
 import type { BootPhase } from "./boot.ts";
@@ -24,7 +25,17 @@ function reached(line: (typeof LINES)[number]["key"], phase: BootPhase): boolean
 	return phase === "ready";
 }
 
-export function BootScreen({ phase, leaving }: { phase: BootPhase; leaving: boolean }) {
+export function BootScreen({
+	phase,
+	leaving,
+	slowWait,
+	onEnter,
+}: {
+	phase: BootPhase;
+	leaving: boolean;
+	slowWait: boolean;
+	onEnter: () => void;
+}) {
 	return (
 		<div className={styles.screen} data-leaving={leaving ? "true" : "false"} role="status" aria-busy="true">
 			<div className={styles.frame}>
@@ -54,6 +65,17 @@ export function BootScreen({ phase, leaving }: { phase: BootPhase; leaving: bool
 						);
 					})}
 				</div>
+
+				{/* A request that is accepted and never answered has no end, so the wait does not
+				    pretend otherwise: one line, and the way in. */}
+				{slowWait && !leaving ? (
+					<div className={styles.slow}>
+						<span>仍在等待回应…</span>
+						<button type="button" className={styles.enter} onClick={onEnter}>
+							直接进入
+						</button>
+					</div>
+				) : null}
 
 				{/* The scan only exists while something is still coming: a finished boot is still. */}
 				{phase === "ready" ? null : <span className={styles.scan} aria-hidden="true" />}

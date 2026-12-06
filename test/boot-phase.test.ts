@@ -3,11 +3,18 @@
  *
  * The console cannot paint anything true before the first payload: what it draws instead is
  * "LINK LOST" and an empty sidebar over a bridge that had not answered yet. These cases pin the
- * two lines the frame reports, so neither can be drawn as done before it is.
+ * two lines the frame reports, so neither can be drawn as done before it is — and pin that
+ * nothing but a payload ends the wait.
  */
 
 import { describe, expect, it } from "vitest";
-import { bootPhase, HANDOVER_MS, liftNow, MAX_BOOT_MS, MIN_BOOT_MS } from "../web/src/features/auth/boot.ts";
+import {
+	bootPhase,
+	HANDOVER_MS,
+	liftNow,
+	MIN_BOOT_MS,
+	SLOW_WAIT_MS,
+} from "../web/src/features/auth/boot.ts";
 
 describe("the boot phase", () => {
 	it("asks the bridge first", () => {
@@ -25,24 +32,27 @@ describe("the boot phase", () => {
 	});
 
 	it("does not lift on a payload that arrived before the frame finished drawing", () => {
-		expect(liftNow({ phase: "ready", floorReached: false, ceilingReached: false })).toBe(false);
+		expect(liftNow({ phase: "ready", floorReached: false })).toBe(false);
 	});
 
 	it("lifts once the payload has landed and the floor has passed", () => {
-		expect(liftNow({ phase: "ready", floorReached: true, ceilingReached: false })).toBe(true);
+		expect(liftNow({ phase: "ready", floorReached: true })).toBe(true);
 	});
 
-	it("lifts a bridge that never answered, ready or not", () => {
-		// Otherwise a silent bridge keeps the console behind an animation forever.
-		expect(liftNow({ phase: "bridge", floorReached: true, ceilingReached: true })).toBe(true);
-		expect(liftNow({ phase: "session", floorReached: true, ceilingReached: true })).toBe(true);
+	it("does not lift without a payload, however long the wait", () => {
+		// No ceiling: the entrance is the honest screen until data arrives. What ends a
+		// bridge-less wait is the demo probe settling (a payload of its own), and what ends an
+		// unanswered one is the reader's click, not a timer on the frame.
+		expect(liftNow({ phase: "bridge", floorReached: true })).toBe(false);
+		expect(liftNow({ phase: "session", floorReached: true })).toBe(false);
 	});
 
-	it("keeps its floor under the frame and its ceiling over a bridge that never answers", () => {
+	it("keeps its floor under the frame and a hand-over long enough to read", () => {
 		// Pinned as literals: these are product decisions, not arithmetic on each other.
 		expect(MIN_BOOT_MS).toBe(520);
-		expect(MAX_BOOT_MS).toBe(4000);
-		expect(HANDOVER_MS).toBe(180);
-		expect(MAX_BOOT_MS).toBeGreaterThan(MIN_BOOT_MS);
+		expect(HANDOVER_MS).toBe(480);
+		expect(SLOW_WAIT_MS).toBe(12_000);
+		expect(SLOW_WAIT_MS).toBeGreaterThan(MIN_BOOT_MS);
+		expect(HANDOVER_MS).toBeLessThan(MIN_BOOT_MS);
 	});
 });

@@ -14,13 +14,22 @@
 export const MIN_BOOT_MS = 520;
 
 /**
- * The ceiling: a bridge that never answers must not keep the page behind an animation. At this
- * point the console is painted anyway, because "connection lost" is then the truth.
+ * The hand-over.
+ *
+ * Not a fade for its own sake: the two lines have just turned to 已连接 and 已就绪, and this is the
+ * beat in which that is read before the frame goes. Shorter and the success signal is a smear.
  */
-export const MAX_BOOT_MS = 4000;
+export const HANDOVER_MS = 480;
 
-/** The hand-over: the shell is already painted underneath while the frame fades. */
-export const HANDOVER_MS = 180;
+/**
+ * How long a wait stops being self-explanatory.
+ *
+ * The frame stays until something is on screen, and normally something is: a bridge that
+ * answers, or the demo transcript the probe settles for when none does. A request that is
+ * accepted and never answered is the one wait with no end, so past this the frame hands the
+ * reader the way in rather than sitting on it.
+ */
+export const SLOW_WAIT_MS = 12_000;
 
 export type BootPhase = "bridge" | "session" | "ready";
 
@@ -39,15 +48,13 @@ export function bootPhase(state: { authKnown: boolean; paintedOnce: boolean }): 
 /**
  * Whether the frame may start fading.
  *
- * `ready` is not enough on its own — the floor keeps a fast local bridge from showing an
- * entrance that is over before the four edges have drawn. And the ceiling is not waiting for
- * `ready` at all: a bridge that never answers is the one case where the console must be shown
- * anyway, because "connection lost" is then the truth.
+ * Only on a payload. The floor is the other condition — a fast local bridge would otherwise
+ * show an entrance that is over before the four edges have drawn — and there is deliberately no
+ * ceiling: a console that is still connecting has nothing to show but the bars of a shell
+ * waiting for data, so the entrance is the honest screen until the data is there. What ends a
+ * bridge-less wait is not a timer on the frame but the probe settling for the demo, which is a
+ * payload like any other; what ends an unanswered one is the reader's own click.
  */
-export function liftNow(input: {
-	phase: BootPhase;
-	floorReached: boolean;
-	ceilingReached: boolean;
-}): boolean {
-	return input.ceilingReached || (input.phase === "ready" && input.floorReached);
+export function liftNow(input: { phase: BootPhase; floorReached: boolean }): boolean {
+	return input.phase === "ready" && input.floorReached;
 }

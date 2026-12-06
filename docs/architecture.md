@@ -303,8 +303,12 @@ write-only, and an empty box means "keep what is stored".
     waiting for: who is answering, and whether the last conversation is in hand. The transcript
     rides inside that same payload, so the second line is not a second request. It lifts when the
     payload has landed *and* a floor has passed (a fast local bridge would otherwise show an
-    entrance that is over before it drew), or at a ceiling, because a bridge that never answers
-    must not keep the console hidden — at that point "connection lost" is the truth. It is
+    entrance that is over before it drew) — never on a timer, because a console that is still
+    connecting has nothing to show but a shell waiting for data, and the entrance is the honest
+    screen until the data is there. Two lines turning to 已连接 / 已就绪 and a 480 ms hand-over are
+    the success signal; a bridge-less wait ends because the demo probe settles (a payload of its
+    own), and a request that is accepted and never answered ends on the reader's click, offered
+    after twelve seconds as 仍在等待回应 · 直接进入. It is
     painted *over* the shell rather than instead of it, and the shell is `inert` meanwhile: a Tab
     stop behind an opaque frame is a control nobody can see.
 
@@ -312,7 +316,7 @@ write-only, and an empty box means "keep what is stored".
     state, drawn as 正在连接 after two seconds and never as "连接断开了": the entrance frame covers
     the first moments and nothing truthful can be said before the first payload. The transport
     behind it is not chosen on one refusal either — a tab opened by the launcher lands before the
-    server listens, so the probe keeps trying for the frame's own four-second ceiling before it
+    server listens, so the probe keeps trying for four seconds before it
     settles for the demo, and the event stream is attached only after the choice is made (an
     `EventSource` opened at a bridge that was never found reports a lost link on a console that
     asked nothing).
@@ -334,7 +338,7 @@ test go". Which file holds which invariant:
 
 | test | holds |
 | --- | --- |
-| `test/boot-phase.test.ts` | what the entrance is allowed to say before the payload, and the floor and ceiling it lifts on |
+| `test/boot-phase.test.ts` | what the entrance is allowed to say before the payload, the floor it lifts on, and that nothing but a payload lifts it |
 | `test/extension-slots.test.ts` | what an extension's `notify`, `setStatus`, `setWidget`, `setTitle` and `set_editor_text` do to the console's state |
 | `test/extension-queue.test.ts` | which extension request is drawn next, and when a dialog gives up on pi's clock |
 | `test/paint-actions.test.ts` | what a click that leaves a conversation does with it: an empty one is deleted, a busy one is kept, and a slow answer to a click the reader has already replaced is dropped |

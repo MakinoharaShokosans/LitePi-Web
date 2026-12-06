@@ -15,6 +15,18 @@ All notable changes are listed here. The format follows
   and fades onto a console that is already painted underneath. The shell keeps rendering behind
   it, `inert`, so its own entrance animations run while nothing hidden can take a Tab stop.
 
+### Changed
+
+- **The entrance waits for the link instead of for a timer.** A four-second ceiling used to lift
+  the frame whether or not anything had arrived, so a slow bridge put the reader in front of a
+  sidebar with no data in it at exactly the moment the animation finished — and nothing on screen
+  said whether the connection had worked. The frame now lifts only on a payload: the two lines
+  turn to 已连接 / 已就绪, that state is held for 480 ms where it can be read, and then it goes.
+  A bridge-less tab still gets in, because the probe settling for the demo is a payload of its
+  own; a request that is accepted and never answered gets a 仍在等待回应 · 直接进入 line after
+  twelve seconds, because that is the one wait with no end and a frame that cannot finish should
+  not be a trap.
+
 ### Fixed
 
 - **A console that was still starting said its link was down.** Two causes, one symptom: the
