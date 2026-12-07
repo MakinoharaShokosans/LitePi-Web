@@ -46,7 +46,7 @@
   left: 0;
   right: 0;
   height: 1px;
-  animation: boot-draw-x var(--duration-blueprint) var(--ease-mechanical) both;
+  animation: boot-draw-x var(--duration-normal) var(--ease-mechanical) both;
 }
 
 .tickTop {
@@ -57,7 +57,7 @@
 .tickBottom {
   bottom: 0;
   transform-origin: right center;
-  animation-delay: 60ms;
+  animation-delay: 40ms;
 }
 
 .tickLeft,
@@ -65,19 +65,19 @@
   top: 0;
   bottom: 0;
   width: 1px;
-  animation: boot-draw-y var(--duration-blueprint) var(--ease-mechanical) both;
+  animation: boot-draw-y var(--duration-normal) var(--ease-mechanical) both;
 }
 
 .tickLeft {
   left: 0;
   transform-origin: center top;
-  animation-delay: 30ms;
+  animation-delay: 20ms;
 }
 
 .tickRight {
   right: 0;
   transform-origin: center bottom;
-  animation-delay: 90ms;
+  animation-delay: 60ms;
 }
 
 .masthead {
@@ -93,7 +93,7 @@
   position: absolute;
   width: 13px;
   height: 13px;
-  animation: boot-corner var(--duration-normal) var(--ease-mechanical) 220ms both;
+  animation: boot-corner 200ms var(--ease-mechanical) 120ms both;
 }
 
 .cornerTL {
@@ -135,7 +135,7 @@
   height: 1px;
   background: var(--line-hairline);
   transform-origin: left center;
-  animation: boot-draw-x var(--duration-blueprint) var(--ease-mechanical) 80ms both;
+  animation: boot-draw-x var(--duration-normal) var(--ease-mechanical) 60ms both;
 }
 
 .word {

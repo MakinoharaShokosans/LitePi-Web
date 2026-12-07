@@ -70,7 +70,7 @@ export function useConsoleEffects({
 	sendTimers,
 }: ConsoleEffectsOptions): void {
 	const { refreshStats, refreshSessions, checkPreflight, retryBootstrap } = store.actions;
-	const { flushQueue, reloadStaleConfig, bootstrapOrAnyProject, startPainted } = store;
+	const { flushQueue, reloadStaleConfig, bootstrapOrAnyProject } = store;
 
 	/**
 	 * What the subscription compares an event against. It outlives the render it was created
@@ -165,12 +165,18 @@ export function useConsoleEffects({
 				// so the console paints something explorable instead of an empty frame.
 				return bootstrapOrAnyProject();
 			})
-			.then(async (payload) => {
+			.then((payload) => {
 				if (cancelled || payload === undefined) return;
 				apiClient.setWorkspace(payload.project.cwd);
-				const painted = await startPainted(payload);
-				if (cancelled) return;
-				dispatch({ type: "hydrate", payload: painted });
+				// The file on disk is the whole of what a load needs: transcript, title, paging,
+				// the model and reasoning menus (the payload carries them), the commands. Starting
+				// pi is a separate, slow thing — MCP servers, a second at best — that no part of
+				// the page reads: every action that needs a process asks for one (a prompt opens
+				// the session, a model change opens it, a new one starts with the click). Gating
+				// the paint on it put every cold load behind a full pi boot, and the boot also
+				// rewrote the session file, which invalidated the read cache and made the next
+				// load re-parse it.
+				dispatch({ type: "hydrate", payload });
 				// After the payload paints, never before it: the check is the second thing to read.
 				void checkPreflight();
 			})
@@ -181,7 +187,7 @@ export function useConsoleEffects({
 		return () => {
 			cancelled = true;
 		};
-	}, [bootstrapOrAnyProject, checkPreflight, dispatch, startPainted]);
+	}, [bootstrapOrAnyProject, checkPreflight, dispatch]);
 
 	useEffect(() => {
 		if (state.session === null) return;

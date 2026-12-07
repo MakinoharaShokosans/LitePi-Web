@@ -98,7 +98,8 @@ until you open it. Idle sessions are stopped after an hour and restart from thei
 next click.
 
 `＋`, `Ctrl+N` or `/new` starts pi before the first message, so the model and reasoning menus
-work immediately instead of after a turn. Leaving an empty conversation deletes it
+work immediately instead of after a turn. Loading the console does not: the payload carries the
+conversation and the menus, and the first prompt starts pi for you. Leaving an empty conversation deletes it
 (`丢弃这个空会话` does the same without leaving) unless a turn, a queued message or a
 compaction is in flight.
 </details>

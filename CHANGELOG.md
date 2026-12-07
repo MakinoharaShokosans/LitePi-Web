@@ -17,6 +17,21 @@ All notable changes are listed here. The format follows
 
 ### Changed
 
+- **Loading the console no longer starts pi.** A load called `POST /api/session/open` before it
+  painted, so every tab waited for a full pi boot — node, pi's startup, its MCP servers — before
+  the transcript appeared: about 0.6 s locally and longer with servers to start. Nothing on the
+  page needs that process: the payload already carries the conversation, the model and thinking
+  menus, the commands and the paging, and every action that needs a process asks for one (a
+  prompt, a model change, a new session, an explicit open). The console now paints the file and
+  says `未启动`, which is true, until it is asked to do something. The load also stops
+  invalidating the read cache: pi rewrites the session file when it starts, so a spawning load
+  made the next load re-read the whole transcript — 0.4 s on a 40 MB session.
+- **The entrance is shorter, because it is now the only thing in the way.** Its floor is 380 ms
+  rather than 520 and the hand-over 300 ms rather than 480, and the frame's own draw was tightened
+  to about 320 ms so the floor still covers it. Measured against a warm local bridge: payload at
+  3 ms, the readout says 已连接 / 已就绪 at about 110 ms, the console is clear at about 760 ms —
+  where it used to be 1.1 s plus the pi boot in front of it.
+
 - **The entrance waits for the link instead of for a timer.** A four-second ceiling used to lift
   the frame whether or not anything had arrived, so a slow bridge put the reader in front of a
   sidebar with no data in it at exactly the moment the animation finished — and nothing on screen

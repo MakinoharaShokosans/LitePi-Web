@@ -60,8 +60,8 @@ describe("the boot phase", () => {
 
 	it("keeps its floor under the frame and a hand-over long enough to read", () => {
 		// Pinned as literals: these are product decisions, not arithmetic on each other.
-		expect(MIN_BOOT_MS).toBe(520);
-		expect(HANDOVER_MS).toBe(480);
+		expect(MIN_BOOT_MS).toBe(380);
+		expect(HANDOVER_MS).toBe(300);
 		expect(SLOW_WAIT_MS).toBe(12_000);
 		expect(SLOW_WAIT_MS).toBeGreaterThan(MIN_BOOT_MS);
 		expect(HANDOVER_MS).toBeLessThan(MIN_BOOT_MS);

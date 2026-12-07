@@ -72,6 +72,16 @@ changes which process a view talks to, and a turn in the session you left keeps 
 idle child is stopped after an hour (sweep every five minutes), which loses nothing — the next
 `open` starts pi with `--session <file>` and pi reads the conversation back from disk.
 
+**A load paints the file; it does not start pi.** `POST /api/session/open` is what spawns a
+child (about half a second: node, pi's boot, its MCP servers), and loading the console does not
+call it. The payload already carries the conversation, the model and thinking menus, the commands
+and the paging, so the page is complete without a process; every action that needs one asks for
+it — a prompt, a model change, a new session, an explicit open. The console therefore shows
+`未启动` on arrival until it is asked to do something, which is what is actually true. It also
+keeps the read cache warm: pi rewrites the session file when it starts, and a load that spawned a
+process invalidated the cache and made the *next* load re-read a whole transcript (0.4 s on a
+40 MB session).
+
 **The workspace registry is a file the bridge owns.** `<agentDir>/litepi-web/workspaces.json`
 holds which directories are in the sidebar, which was last active, and which session each
 directory painted last. `server/store.ts` parses and writes it atomically; a missing or
@@ -305,7 +315,7 @@ write-only, and an empty box means "keep what is stored".
     payload has landed *and* a floor has passed (a fast local bridge would otherwise show an
     entrance that is over before it drew) — never on a timer, because a console that is still
     connecting has nothing to show but a shell waiting for data, and the entrance is the honest
-    screen until the data is there. Two lines turning to 已连接 / 已就绪 and a 480 ms hand-over are
+    screen until the data is there. Two lines turning to 已连接 / 已就绪 and a 300 ms hand-over are
     the success signal; a bridge-less wait ends because the demo probe settles (a payload of its
     own), and a request that is accepted and never answered ends on the reader's click, offered
     after twelve seconds as 仍在等待回应 · 直接进入. It is

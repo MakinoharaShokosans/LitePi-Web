@@ -8,10 +8,12 @@
  */
 
 /**
- * The floor: long enough for the four edges to finish drawing (about 430ms with the stagger),
- * so the frame never appears already finished.
+ * The floor: long enough for the frame to finish drawing (about 320ms with the stagger) plus a
+ * beat of stillness, so it never appears already finished. It is also the reader's cost of not
+ * being shown the console: the payload may land in single-digit milliseconds, and this is how
+ * long the entrance is allowed to spend saying so.
  */
-export const MIN_BOOT_MS = 520;
+export const MIN_BOOT_MS = 380;
 
 /**
  * The hand-over.
@@ -19,7 +21,7 @@ export const MIN_BOOT_MS = 520;
  * Not a fade for its own sake: the two lines have just turned to 已连接 and 已就绪, and this is the
  * beat in which that is read before the frame goes. Shorter and the success signal is a smear.
  */
-export const HANDOVER_MS = 480;
+export const HANDOVER_MS = 300;
 
 /**
  * How long a wait stops being self-explanatory.
