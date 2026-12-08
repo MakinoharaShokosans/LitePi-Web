@@ -388,15 +388,17 @@ describe("read-only bootstrap", () => {
 
 	// 30 is the number the console pages a long conversation by, so it is asserted as a
 	// number: a suite that paged by `PAGE_SIZE` would follow the constant wherever it went.
-	it("paints the newest 30 messages of a 45-message session and says there is more", async () => {
+	it("paints the newest five turns of a 45-message session and says there is more", async () => {
+		// Each line here is its own turn, so five turns is five messages.
 		const entries = Array.from({ length: 45 }, (_, index) => messageLine("user", `m${index}`, index + 1));
 		const path = writeSessionFile(bench!, "long.jsonl", bench!.project, entries);
 
 		const payload = await api.bootstrap(contextOf(bench!), bench!.project, path);
 
-		expect(payload.messages).toHaveLength(30);
+		expect(payload.messages).toHaveLength(5);
 		expect(payload.hasMore).toBe(true);
-		expect(payload.oldestOffset).toBe(15);
+		expect(payload.oldestOffset).toBe(40);
+		expect(payload.turnOffset).toBe(40);
 	});
 
 	it("refuses a page that ends past the transcript, instead of handing back the same one", async () => {
@@ -423,10 +425,10 @@ describe("read-only bootstrap", () => {
 			api.messagePage(contextOf(bench!), { cwd: bench!.project, session: path, body });
 
 		const bodies: Record<string, string>[] = [
-			{ before: "abc", limit: "30" },
-			{ before: "1.5", limit: "30" },
-			{ before: "45", limit: "0" },
-			{ before: "45", limit: "-3" },
+			{ before: "abc", turns: "5" },
+			{ before: "1.5", turns: "5" },
+			{ before: "45", turns: "0" },
+			{ before: "45", turns: "-3" },
 		];
 		for (const body of bodies) {
 			const error = await ask(body).then(
@@ -436,9 +438,10 @@ describe("read-only bootstrap", () => {
 			expect(error?.status, JSON.stringify(body)).toBe(400);
 		}
 
-		// A size nobody asked for is clamped, because the clamp is the documented policy.
-		const clamped = await ask({ before: "45", limit: "999" });
-		expect(clamped.messages).toHaveLength(45);
+		// A turn count nobody asked for is clamped, because the clamp is the documented policy.
+		const clamped = await ask({ before: "45", turns: "999" });
+		expect(clamped.messages).toHaveLength(20);
+		expect(clamped.oldestOffset).toBe(25);
 	});
 
 	it("paints the session that has a process when the request names none", async () => {
@@ -562,24 +565,24 @@ describe("read-only bootstrap", () => {
 		expect(payload.state?.sessionFile).toBe(newer);
 	});
 
-	it("pages the newest messages and hands back the older ones", async () => {
+	it("pages the newest turns and hands back the older ones", async () => {
 		const entries = Array.from({ length: 35 }, (_, index) => messageLine("user", `m${index}`, index + 1));
 		const path = writeSessionFile(bench!, "long.jsonl", bench!.project, entries);
 
 		const payload = await api.bootstrap(contextOf(bench!), bench!.project, path);
-		expect(payload.messages).toHaveLength(30);
+		expect(payload.messages).toHaveLength(5);
 		expect(payload.hasMore).toBe(true);
-		expect(payload.oldestOffset).toBe(5);
+		expect(payload.oldestOffset).toBe(30);
 
 		// The page before the painted one needs no process either: `before` is the offset above.
 		const page = await api.messagePage(contextOf(bench!), {
 			cwd: bench!.project,
 			session: path,
-			body: { before: String(payload.oldestOffset), limit: "30" },
+			body: { before: String(payload.oldestOffset) },
 		});
 		expect(page.messages).toHaveLength(5);
-		expect(page.hasMore).toBe(false);
-		expect(page.oldestOffset).toBe(0);
+		expect(page.hasMore).toBe(true);
+		expect(page.oldestOffset).toBe(25);
 		expect(identitySessions(bench!.agentDir)).toEqual([]);
 	});
 });

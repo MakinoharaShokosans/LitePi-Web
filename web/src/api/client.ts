@@ -80,7 +80,7 @@ export interface ConsoleApi {
 	 /** Stops every process; conversations stay. */
 	stopAll(): Promise<WorkspaceInfo[]>;
 	/** One older page of the painted session, read from its file. */
-	messagePage(before: number, limit: number): Promise<MessagePage>;
+	messagePage(before: number): Promise<MessagePage>;
 	/**
 	 * The bridge's startup check: what is wrong with this machine and what it changed on
 	 * disk. `refresh` runs it again instead of returning the report from startup.

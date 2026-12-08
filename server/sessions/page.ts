@@ -1,10 +1,21 @@
 /**
- * Paging a transcript for the console: one page of messages plus the compaction seams that
+ * Paging a transcript for the console: one page of whole turns plus the compaction seams that
  * belong to it.
+ *
+ * The unit is the top-level turn — the operator's message plus everything the agent did about
+ * it, its running commentary and its final answer — because a page cut by message count lands in
+ * the middle of one. Thirty messages is one long turn's worth of tool calls, so a console that
+ * paged by messages could open a conversation showing a single turn, or half of one; a page that
+ * begins mid-turn also made the client invent a turn number for the fragment above it.
  */
 
 import type { CompactionRecord, MessagePage } from "../../shared/types.ts";
 import type { SessionTranscript, TranscriptCompaction } from "./transcript.ts";
+
+/** Top-level turns one page carries. Older ones come from another page. */
+export const TURNS_PER_PAGE = 5;
+/** More than this asks for the same turns and a longer wait. */
+export const MAX_PAGE_TURNS = 20;
 
 /** A compaction seam as the console receives it; its position stays behind. */
 function compactionRecordOf(seam: TranscriptCompaction): CompactionRecord {
@@ -16,7 +27,25 @@ function compactionRecordOf(seam: TranscriptCompaction): CompactionRecord {
 }
 
 /**
- * One page of a transcript, ending just before `end` and `limit` messages long.
+ * Where a page ending at `end` begins: the user message that opens the `turns`-th turn counting
+ * back from the end, or the first message when the transcript holds fewer.
+ *
+ * A page boundary is always a user message, so a page never starts inside a turn — which is also
+ * what makes prepending one to the painted page seamless rather than a second numbered turn.
+ */
+export function pageStart(messages: readonly { role: string }[], end: number, turns: number): number {
+	const clampedEnd = Math.min(Math.max(Math.trunc(end), 0), messages.length);
+	let seen = 0;
+	for (let index = clampedEnd - 1; index >= 0; index -= 1) {
+		if (messages[index]?.role !== "user") continue;
+		seen += 1;
+		if (seen === Math.max(1, Math.trunc(turns))) return index;
+	}
+	return 0;
+}
+
+/**
+ * One page of a transcript, ending just before `end` and `turns` whole turns long.
  *
  * Offsets are indices into the file's message entries, so a page fetched with
  * `before: oldestOffset` continues exactly where the painted one began.
@@ -31,10 +60,10 @@ function compactionRecordOf(seam: TranscriptCompaction): CompactionRecord {
  * the transcript — six folds from six different moments, all handed to a page that held one
  * of their messages, drawn together as one stack under its single turn.
  */
-export function transcriptPage(transcript: SessionTranscript, end: number, limit: number): MessagePage {
+export function transcriptPage(transcript: SessionTranscript, end: number, turns: number): MessagePage {
 	const total = transcript.messages.length;
 	const clampedEnd = Math.min(Math.max(Math.trunc(end), 0), total);
-	const start = Math.max(0, clampedEnd - Math.max(1, Math.trunc(limit)));
+	const start = pageStart(transcript.messages, clampedEnd, turns);
 	// A turn number counts user messages, so the page needs the count it did not paint.
 	const turnOffset = transcript.messages.slice(0, start).filter((message) => message.role === "user").length;
 	const compactions = transcript.compactions

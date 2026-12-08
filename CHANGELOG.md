@@ -17,6 +17,16 @@ All notable changes are listed here. The format follows
 
 ### Changed
 
+- **A page is five whole turns, not thirty messages.** The console paged a conversation by
+  message count, and a message count is not a unit of anything here: one question can be a
+  hundred messages of tool calls. Opening the 40 MB session in this repository therefore painted
+  *less than its last turn* — the tail of one turn, drawn above a synthetic continuation — while
+  calling itself a page. A page now begins on a question and runs to the next one, five of them
+  (or the whole file when it holds fewer, which is what a new conversation gets), so a load shows
+  the last five complete turns with their work and their answers. Both the bootstrap and
+  `/api/messages` cut at that boundary, so scrolling up prepends five more whole turns and never
+  splits one; `turns` replaces `limit` and is clamped at twenty. Measured on that session: five
+  turns is 544 messages and 2.4 MB, 21 ms on a warm bridge, painted in 137 ms with no long task.
 - **Loading the console no longer starts pi.** A load called `POST /api/session/open` before it
   painted, so every tab waited for a full pi boot — node, pi's startup, its MCP servers — before
   the transcript appeared: about 0.6 s locally and longer with servers to start. Nothing on the

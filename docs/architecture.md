@@ -260,7 +260,8 @@ write-only, and an empty box means "keep what is stored".
 10. **A page boundary is not a turn.** A turn number counts questions, so it cannot be read
     off how many turns a page happened to open: a page that starts mid-turn opens one synthetic
     continuation before it reaches a user message, and counting that shifted every number in the
-    page by one. The offset plus the questions the page actually holds is the number; a head
+    page by one. The bridge no longer cuts mid-turn (invariant 22), so this is now the guard for
+    a file that itself begins inside one, not the ordinary path. The offset plus the questions the page actually holds is the number; a head
     that continues the turn the older page ended is *joined* to it rather than drawn again — the
     two halves share a number by construction, and the head keeps its id because a live run may
     still be writing into it.
@@ -338,6 +339,18 @@ write-only, and an empty box means "keep what is stored".
     undelivered timer or its failure must not clear the *next* session's pending flag or write its
     text into the composer. Reading the live cell at call time is what makes the comparison
     possible; a closure would compare against a render that has already been replaced.
+
+22. **A page is whole top-level turns, five of them.** The unit a reader loads is the turn the
+    operator's message opened — their question, everything the agent did about it, its running
+    commentary and its answer — not a number of messages. Paging by message count measured
+    nothing: on a tool-heavy conversation a hundred messages is one turn's work with the middle
+    cut out, and the 40 MB session in this repository drew *less than its last turn* while the
+    console claimed to be showing a page of it. `pageStart` therefore walks back to the fifth
+    user message from the end (or the first message when there are fewer, which is also what a
+    new conversation gets), and both the bootstrap and `/api/messages` cut there, so every page
+    begins on a question and prepending one cannot produce half a turn or a second number for
+    it. `turns` overrides the count for a caller that wants more, clamped to twenty; the ceiling
+    is what stops one pathological turn from being asked for five times over.
 
 ## Testing map
 

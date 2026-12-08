@@ -54,7 +54,7 @@ export interface BridgeRequests {
 	deleteWorkspace(cwd: string): Promise<{ workspaces: WorkspaceInfo[]; projects: ProjectSessions[] }>;
 	openSession(cwd: string, path: string): Promise<BootstrapPayload>;
 	stopAll(): Promise<WorkspaceInfo[]>;
-	messagePage(before: number, limit: number): Promise<MessagePage>;
+	messagePage(before: number): Promise<MessagePage>;
 	preflight(refresh?: boolean): Promise<PreflightReport>;
 	diff(paths: string[]): Promise<DiffPayload>;
 	revert(paths: string[]): Promise<void>;
@@ -148,10 +148,10 @@ export function createRequests(core: RequestCore): BridgeRequests {
 			return data.workspaces;
 		},
 
-		messagePage(before: number, limit: number): Promise<MessagePage> {
+		messagePage(before: number): Promise<MessagePage> {
 			// The query belongs to the path, so `scoped` adds the workspace after it whatever the
-			// selection is: no workspace must still mean `/api/messages?before=30&limit=30`.
-			return fetchJson<MessagePage>(core.scoped(`/api/messages?before=${before}&limit=${limit}`), {
+			// selection is: no workspace must still mean `/api/messages?before=30`.
+			return fetchJson<MessagePage>(core.scoped(`/api/messages?before=${before}`), {
 				headers: core.headers(),
 			});
 		},

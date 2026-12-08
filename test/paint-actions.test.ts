@@ -32,7 +32,7 @@ interface FakeTransport {
 	openSession: Mock<(cwd: string, path: string) => Promise<BootstrapPayload>>;
 	deleteSession: Mock<(path: string) => Promise<ProjectSessions[]>>;
 	newSession: Mock<() => Promise<BootstrapPayload>>;
-	messagePage: Mock<(before: number, limit: number) => Promise<MessagePage>>;
+	messagePage: Mock<(before: number) => Promise<MessagePage>>;
 	setWorkspace: Mock<(cwd: string | null) => void>;
 	setSession: Mock<(file: string | null) => void>;
 	stopSession: Mock<(path: string) => Promise<WorkspaceInfo[]>>;
@@ -139,7 +139,8 @@ describe("loading an older page", () => {
 		const { client, paint, actions } = harness(paged);
 		await paint.commands.loadOlder();
 
-		expect(client.messagePage).toHaveBeenCalledWith(60, 30);
+		// One argument: the bridge decides how many whole turns a page carries.
+		expect(client.messagePage).toHaveBeenCalledWith(60);
 		// The flag goes up, the page goes in, and the flag comes down in one place — the finally.
 		expect(types(actions)).toEqual(["set_loading_older", "prepend_older", "set_loading_older"]);
 		expect(actions.at(-1)).toMatchObject({ loading: false });

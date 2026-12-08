@@ -411,9 +411,9 @@ describe("transcriptPage", () => {
 		}
 		const transcript = (await readTranscript(agentDir, await writeSession("proj", "s7.jsonl", file)))!;
 
-		expect(transcriptPage(transcript, 6, 6).turnOffset).toBe(0);
-		expect(transcriptPage(transcript, 6, 4).turnOffset).toBe(1);
-		expect(transcriptPage(transcript, 6, 2).turnOffset).toBe(2);
+		expect(transcriptPage(transcript, 6, 3).turnOffset).toBe(0);
+		expect(transcriptPage(transcript, 6, 2).turnOffset).toBe(1);
+		expect(transcriptPage(transcript, 6, 1).turnOffset).toBe(2);
 	});
 
 	it("clamps an offset past the end to the newest page", async () => {

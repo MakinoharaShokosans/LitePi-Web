@@ -33,6 +33,27 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 /** Every probe: the line to break, and the tests that are supposed to notice. */
 const PROBES = [
 	{
+		name: "a page is cut by message count instead of by turns",
+		file: "server/sessions/page.ts",
+		find: "export const TURNS_PER_PAGE = 5;",
+		replace: "export const TURNS_PER_PAGE = 30;",
+		tests: ["test/messages-page.test.ts", "test/session-pool.test.ts"],
+	},
+	{
+		name: "a page starts after the question instead of on it",
+		file: "server/sessions/page.ts",
+		find: "\t\tif (seen === Math.max(1, Math.trunc(turns))) return index;",
+		replace: "\t\tif (seen === Math.max(1, Math.trunc(turns))) return index + 1;",
+		tests: ["test/messages-page.test.ts"],
+	},
+	{
+		name: "a turn is counted from the answer instead of from the question",
+		file: "server/sessions/page.ts",
+		find: '\t\tif (messages[index]?.role !== "user") continue;',
+		replace: '\t\tif (messages[index]?.role !== "assistant") continue;',
+		tests: ["test/messages-page.test.ts"],
+	},
+	{
 		name: "a stop leaves the console believing the process is alive",
 		file: "web/src/state/paint-actions.ts",
 		find: '				dispatch({ type: "set_process", process: "stopped" });',
@@ -189,8 +210,8 @@ const PROBES = [
 	{
 		name: "an older page is appended with a bare ampersand",
 		file: "web/src/api/bridge-requests.ts",
-		find: 'core.scoped(`/api/messages?before=${before}&limit=${limit}`)',
-		replace: '`${core.scoped("/api/messages")}&before=${before}&limit=${limit}`',
+		find: 'core.scoped(`/api/messages?before=${before}`)',
+		replace: '`${core.scoped("/api/messages")}&before=${before}`',
 		tests: ["test/bridge-headers.test.ts"],
 	},
 	{
@@ -278,11 +299,11 @@ const PROBES = [
 		tests: ["test/sessions.test.ts"],
 	},
 	{
-		name: "an older page overlaps the page above it by one message",
+		name: "an older page repeats the message the newer one starts with",
 		file: "server/sessions/page.ts",
-		find: "const start = Math.max(0, clampedEnd - Math.max(1, Math.trunc(limit)));",
-		replace: "const start = Math.max(0, clampedEnd - Math.max(1, Math.trunc(limit)) - 1);",
-		tests: ["test/sessions.test.ts"],
+		find: "\t\tif (seen === Math.max(1, Math.trunc(turns))) return index;",
+		replace: "\t\tif (seen === Math.max(1, Math.trunc(turns))) return index - 1;",
+		tests: ["test/messages-page.test.ts", "test/sessions.test.ts"],
 	},
 	{
 		name: "a page asked for without a before starts at the first message",
@@ -299,10 +320,10 @@ const PROBES = [
 		tests: ["test/messages-page.test.ts"],
 	},
 	{
-		name: "a limit past the ceiling is honoured",
+		name: "a turn count past the ceiling is honoured",
 		file: "server/api/session/transcript.ts",
-		find: "Math.min(limit ?? PAGE_SIZE, MAX_PAGE_SIZE)",
-		replace: "(limit ?? PAGE_SIZE)",
+		find: "Math.min(turns ?? TURNS_PER_PAGE, MAX_PAGE_TURNS)",
+		replace: "(turns ?? TURNS_PER_PAGE)",
 		tests: ["test/messages-page.test.ts"],
 	},
 	{
@@ -397,11 +418,11 @@ const PROBES = [
 		tests: ["test/step-cluster.test.ts"],
 	},
 	{
-		name: "the page size is 25",
-		file: "server/api/session/transcript.ts",
-		find: "export const PAGE_SIZE = 30;",
-		replace: "export const PAGE_SIZE = 25;",
-		tests: ["test/session-pool.test.ts"],
+		name: "the turn ceiling is lifted to a hundred",
+		file: "server/sessions/page.ts",
+		find: "export const MAX_PAGE_TURNS = 20;",
+		replace: "export const MAX_PAGE_TURNS = 100;",
+		tests: ["test/messages-page.test.ts"],
 	},
 	{
 		name: "an idle process is reclaimed after two hours",

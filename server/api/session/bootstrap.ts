@@ -14,8 +14,10 @@ import { resolveWorkspacePath, type SessionEntry } from "../../session-pool.ts";
 import {
 	latestSession,
 	listProjects,
+	pageStart,
 	readTranscript,
 	transcriptPage,
+	TURNS_PER_PAGE,
 } from "../../sessions.ts";
 import type { BridgeContext } from "../context.ts";
 import {
@@ -26,7 +28,7 @@ import {
 	type RawModel,
 	type RawSessionState,
 } from "./state.ts";
-import { hasSessionFile, PAGE_SIZE } from "./transcript.ts";
+import { hasSessionFile } from "./transcript.ts";
 
 /** The slice of pi's session entries this bridge reads: only compaction seams matter. */
 interface RawSessionEntry {
@@ -114,7 +116,7 @@ async function liveBootstrap(context: BridgeContext, entry: SessionEntry): Promi
 	await context.pool.rememberSession(entry.cwd, entry.sessionFile);
 
 	// A long conversation is painted from its newest page; older ones come from the file.
-	const start = Math.max(0, messages.messages.length - PAGE_SIZE);
+	const start = pageStart(messages.messages, messages.messages.length, TURNS_PER_PAGE);
 	const offered = {
 		models: models.models.map(toModelChoice),
 		thinkingLevels: thinkingLevels.levels,
@@ -164,7 +166,7 @@ async function stoppedBootstrap(
 	const transcript = await readTranscript(context.config.agentDir, sessionFile);
 	const page: MessagePage = transcript === null
 		? { messages: [], compactions: [], hasMore: false, oldestOffset: 0, turnOffset: 0 }
-		: transcriptPage(transcript, transcript.messages.length, PAGE_SIZE);
+		: transcriptPage(transcript, transcript.messages.length, TURNS_PER_PAGE);
 	return {
 		project: { cwd, name: basename(cwd) || cwd },
 		workspaces: context.pool.list(),

@@ -2,12 +2,8 @@
 import { access } from "node:fs/promises";
 import type { MessagePage } from "../../../shared/types.ts";
 import { HttpError } from "../../http-error.ts";
-import { readTranscript, transcriptPage } from "../../sessions.ts";
+import { MAX_PAGE_TURNS, readTranscript, transcriptPage, TURNS_PER_PAGE } from "../../sessions.ts";
 import type { BridgeContext, BridgeRequest } from "../context.ts";
-
-/** Messages one bootstrap or one `/api/messages` page carries; older ones are paged. */
-export const PAGE_SIZE = 30;
-const MAX_PAGE_SIZE = 100;
 
 /** True when the session already has a file on disk; a session pi has not written one has none. */
 export async function hasSessionFile(path: string): Promise<boolean> {
@@ -33,7 +29,7 @@ function wholeNumber(name: string, value: unknown): number | undefined {
 }
 
 /**
- * `GET /api/messages?before=&limit=`: one older page of the painted session, read from its file.
+ * `GET /api/messages?before=&turns=`: one older page of the painted session, read from its file.
  *
  * `before` is the offset of the first message already on screen, so it has to land inside the
  * transcript. A page ending past the end would hand the client back the messages it already
@@ -52,13 +48,13 @@ export async function messagePage(
 
 	const total = transcript.messages.length;
 	const before = wholeNumber("before", request.body.before);
-	const limit = wholeNumber("limit", request.body.limit);
+	const turns = wholeNumber("turns", request.body.turns);
 	if (before !== undefined && (before < 0 || before > total)) {
 		throw HttpError.badRequest(`before must be between 0 and ${total}`);
 	}
-	if (limit !== undefined && limit < 1) throw HttpError.badRequest("limit must be at least 1");
+	if (turns !== undefined && turns < 1) throw HttpError.badRequest("turns must be at least 1");
 
 	// No `before` means the newest page, which is what the contract above promises. Passing 0
 	// asked for the page ending at the first message, which is a page with nothing in it.
-	return transcriptPage(transcript, before ?? total, Math.min(limit ?? PAGE_SIZE, MAX_PAGE_SIZE));
+	return transcriptPage(transcript, before ?? total, Math.min(turns ?? TURNS_PER_PAGE, MAX_PAGE_TURNS));
 }

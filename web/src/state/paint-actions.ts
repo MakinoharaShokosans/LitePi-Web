@@ -413,7 +413,7 @@ export function createPaintActions({
 			const painted = state.session?.sessionFile;
 			dispatch({ type: "set_loading_older", loading: true });
 			try {
-				const page = await client.messagePage(oldest, 30);
+				const page = await client.messagePage(oldest);
 				if (stateRef.current.session?.sessionFile !== painted) return;
 				dispatch({
 					type: "prepend_older",

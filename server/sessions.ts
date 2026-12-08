@@ -17,7 +17,12 @@ export {
 	type SessionTranscript,
 	type TranscriptCompaction,
 } from "./sessions/transcript.ts";
-export { transcriptPage } from "./sessions/page.ts";
+export {
+	pageStart,
+	MAX_PAGE_TURNS,
+	transcriptPage,
+	TURNS_PER_PAGE,
+} from "./sessions/page.ts";
 export {
 	appendSessionName,
 	deleteSessionFile,

@@ -103,14 +103,13 @@ describe("BridgeCore transport", () => {
 		const bridge = new BridgeCore();
 		bridge.setWorkspace(WORKSPACE);
 
-		// `/api/messages` reads one older page and needs its own `before`/`limit`: the workspace
-		// is a second parameter, not the first, so it cannot own the `?`.
-		const scoped = bridge.scoped("/api/messages?before=30&limit=30");
+		// `/api/messages` reads one older page and needs its own `before`: the workspace is a
+		// second parameter, not the first, so it cannot own the `?`.
+		const scoped = bridge.scoped("/api/messages?before=30");
 		const url = new URL(scoped, "http://bridge.invalid");
 
-		expect(scoped.startsWith("/api/messages?before=30&limit=30&cwd=")).toBe(true);
+		expect(scoped.startsWith("/api/messages?before=30&cwd=")).toBe(true);
 		expect(url.searchParams.get("before")).toBe("30");
-		expect(url.searchParams.get("limit")).toBe("30");
 		expect(url.searchParams.get("cwd")).toBe(WORKSPACE);
 	});
 
@@ -139,11 +138,11 @@ describe("paging an older transcript", () => {
 
 		// Before a workspace is chosen the path is used as written: it has to be a valid URL on
 		// its own, not one that borrows the `?` the workspace would have supplied.
-		await createRequests(core).messagePage(60, 30);
-		expect(sent[0]?.path).toBe("/api/messages?before=60&limit=30");
+		await createRequests(core).messagePage(60);
+		expect(sent[0]?.path).toBe("/api/messages?before=60");
 
 		core.setWorkspace(WORKSPACE);
-		await createRequests(core).messagePage(60, 30);
-		expect(sent[1]?.path).toBe(`/api/messages?before=60&limit=30&cwd=${encodeURIComponent(WORKSPACE)}`);
+		await createRequests(core).messagePage(60);
+		expect(sent[1]?.path).toBe(`/api/messages?before=60&cwd=${encodeURIComponent(WORKSPACE)}`);
 	});
 });

@@ -140,7 +140,7 @@ export class MockClient implements ConsoleApi {
 		return Promise.resolve(this.demoWorkspaces.stopped());
 	}
 
-	messagePage(_before: number, _limit: number): Promise<MessagePage> {
+	messagePage(_before: number): Promise<MessagePage> {
 		return Promise.resolve(emptyMessagePage());
 	}
 

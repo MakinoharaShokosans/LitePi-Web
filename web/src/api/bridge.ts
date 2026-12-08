@@ -105,7 +105,7 @@ export class BridgeCore implements RequestCore {
 	 *
 	 * The workspace is a second query parameter, not the first: `/api/messages` brings its own
 	 * `before`/`limit`, and assuming the `?` was ours turned that URL into
-	 * `/api/messages&before=30&limit=30` whenever no workspace was selected.
+	 * `/api/messages&before=30` whenever no workspace was selected.
 	 */
 	scoped(path: string): string {
 		if (this.cwd === null) return path;
