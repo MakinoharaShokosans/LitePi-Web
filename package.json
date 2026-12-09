@@ -43,7 +43,6 @@
 		"build": "vite build",
 		"build:demo": "node scripts/build-demo.mjs",
 		"start": "node server/main.ts",
-		"newstart": "pnpm build && pnpm start",
 		"typecheck": "tsc --noEmit",
 		"test": "vitest --run",
 		"probe": "node scripts/mutation-probe.mjs",

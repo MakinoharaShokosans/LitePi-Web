@@ -212,7 +212,7 @@ function isExecutable(filePath: string): boolean {
  * Resolves the `pi` executable: explicit `LITEPI_PI_BIN` wins, then `pi` on PATH,
  * then the standard managed-install locations so GUI/service launches still find it.
  */
-export function resolvePiBin(env: NodeJS.ProcessEnv, agentDir: string): string {
+function resolvePiBin(env: NodeJS.ProcessEnv, agentDir: string): string {
 	if (typeof env.LITEPI_PI_BIN === "string" && env.LITEPI_PI_BIN.trim().length > 0) {
 		return env.LITEPI_PI_BIN.trim();
 	}

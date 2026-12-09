@@ -82,7 +82,7 @@ function clip(value: string): string {
 	return value.length > SUMMARY_LIMIT ? `${value.slice(0, SUMMARY_LIMIT)}...` : value;
 }
 
-export function safeJson(value: unknown): string {
+function safeJson(value: unknown): string {
 	try {
 		return JSON.stringify(value, null, 2) ?? String(value);
 	} catch {

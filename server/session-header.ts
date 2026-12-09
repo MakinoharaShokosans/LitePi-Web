@@ -9,7 +9,7 @@
 import type { IncomingMessage } from "node:http";
 import { HttpError } from "./http-error.ts";
 
-export const SESSION_HEADER = "x-pi-session";
+const SESSION_HEADER = "x-pi-session";
 
 /** The session a request acts on, or undefined when the browser named none. */
 export function sessionFromHeaders(headers: IncomingMessage["headers"]): string | undefined {
