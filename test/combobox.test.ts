@@ -23,6 +23,8 @@ const OPTIONS: ComboboxOption[] = [
 	{ value: "google", label: "Google", meta: "GOOGLE_API_KEY" },
 	{ value: "groq", label: "Groq" },
 	{ value: "mistral", label: "Mistral" },
+	// A value whose label says something else: finding it by id is the only way in.
+	{ value: "zhipu", label: "智谱 GLM" },
 ];
 
 let root: ReturnType<typeof createRoot> | null = null;
@@ -121,7 +123,7 @@ describe("opening and filtering", () => {
 
 		await focus();
 
-		expect(rows()).toHaveLength(5);
+		expect(rows()).toHaveLength(6);
 		expect(input().getAttribute("aria-expanded")).toBe("true");
 	});
 
@@ -133,6 +135,16 @@ describe("opening and filtering", () => {
 		// "Google" matches on its label, not on its value.
 		expect(labels()).toHaveLength(1);
 		expect(labels()[0]).toContain("Google");
+	});
+
+	it("finds an option by its id when the label says something else", async () => {
+		await mount();
+		await focus();
+		await type("zhipu");
+
+		// The id is what gets written; a reader who knows it must be able to type it.
+		expect(labels()).toHaveLength(1);
+		expect(labels()[0]).toContain("智谱 GLM");
 	});
 
 	it("says so when nothing matches", async () => {
@@ -235,7 +247,7 @@ describe("picking with the mouse", () => {
 	it("closes when the pointer goes down outside it", async () => {
 		await mount();
 		await focus();
-		expect(rows()).toHaveLength(5);
+		expect(rows()).toHaveLength(6);
 
 		await act(async () => {
 			document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
@@ -258,7 +270,7 @@ describe("picking with the mouse", () => {
 		// search so the marking can be read against the whole list.
 		await type("");
 
-		expect(rows()).toHaveLength(5);
+		expect(rows()).toHaveLength(6);
 		expect(rows()[1]?.getAttribute("aria-selected")).toBe("true");
 		expect(rows()[0]?.getAttribute("aria-selected")).toBe("false");
 	});
