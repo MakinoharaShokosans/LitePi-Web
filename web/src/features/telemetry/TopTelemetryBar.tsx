@@ -240,14 +240,6 @@ export function TopTelemetryBar() {
 						</span>
 					) : null}
 
-					{/* An extension's own status line, one chip per key. It is state, not an event:
-					    the same key replaces itself, and an empty text removes the chip. */}
-					{Object.entries(state.extensionStatus).map(([key, text]) => (
-						<span key={key} className={styles.statusChip} title={key}>
-							{text}
-						</span>
-					))}
-
 					{/* Written to disk but not loaded by the running process: amber, not silent.
 					    It stays in the bar because the bar is what you look at after a save; the
 					    entry that fixes it is in the sidebar now. */}

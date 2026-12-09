@@ -197,25 +197,6 @@
 }
 
 /* Configuration written but not loaded: amber, quiet, and gone once it is applied. */
-/* A keyed extension status: quieter than the workspace chip, because it is the extension's
-   word and not the console's measurement. */
-.statusChip {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 8px;
-  flex-shrink: 0;
-  border: 1px solid var(--line-hairline);
-  border-radius: 4px;
-  font-family: var(--font-mono);
-  font-size: var(--fs-label);
-  color: var(--ink-secondary);
-  white-space: nowrap;
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .staleMark {
   display: inline-flex;
   align-items: center;
@@ -253,7 +234,6 @@
   }
 
   .workspaceChip,
-  .statusChip,
   .staleLabel {
     display: none;
   }
