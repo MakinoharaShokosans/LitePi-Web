@@ -17,6 +17,10 @@
  *   node scripts/mutation-probe.mjs turn       probes whose name matches "turn"
  *   node scripts/mutation-probe.mjs --list     what would run
  *
+ * A probe that its own test files let through re-runs the whole suite before it is believed: a
+ * `tests` list that names the wrong file is a MISFILED probe, not a hole, and saying so is what
+ * keeps this table honest about what it has actually verified.
+ *
  * It edits source files, so it refuses to start on a dirty tree, re-reads the file before
  * writing, and restores the original bytes in a `finally`: a crash must not leave a mutation
  * behind. It is deliberately not part of `npm run check` — this is an audit you ask for, not
@@ -647,7 +651,16 @@ function probe(entry) {
 		});
 		const ms = `${Date.now() - started}ms`;
 		if (run.error !== undefined) return { ...entry, verdict: "ERROR", detail: `${run.error.message}` };
-		if (run.status === 0) return { ...entry, verdict: "SURVIVED", detail: ms };
+		// A green named run is only a hole if the *whole* suite is green too: a probe whose
+		// `tests` list names the wrong file reports SURVIVED for a line the suite does catch, and
+		// a table that lies about its own coverage is worse than a short one. Survivors are rare,
+		// so the extra run costs nothing in the common case.
+		if (run.status === 0) {
+			const all = spawnSync("npx", ["vitest", "run"], { cwd: root, encoding: "utf8", timeout: 600_000 });
+			if (all.status === 1) return { ...entry, verdict: "MISFILED", detail: `${ms} — another test file catches it` };
+			if (all.status !== 0) return { ...entry, verdict: "ERROR", detail: `the full suite exited ${all.status ?? all.signal}` };
+			return { ...entry, verdict: "SURVIVED", detail: ms };
+		}
 		// Vitest's own "nothing to run" exit: the test file this probe names is gone.
 		if (`${run.stdout}${run.stderr}`.includes("No test files found")) {
 			return { ...entry, verdict: "ERROR", detail: "the test file named here does not exist" };
