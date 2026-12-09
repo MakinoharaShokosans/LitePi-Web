@@ -5,9 +5,13 @@
  * dropped, and a stopped process does not take them with it. Selecting 立即插入 hands the
  * next message to the running turn instead, which cannot be taken back — the strip says so
  * once, where the mode is chosen.
+ *
+ * The cards are laid out as a deck: the oldest sits furthest back, narrower and dimmer, and
+ * each new prompt lands on top of it. A queue is a pile of things you wrote and have not sent
+ * yet, and the pile's depth is the one thing its length should be readable as at a glance.
  */
 
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { SvgIcon, useLeadTip } from "../../primitives/index.ts";
 import type { QueueItem } from "../../state/console-store.tsx";
 import styles from "./QueueStrip.module.css";
@@ -24,6 +28,9 @@ export interface QueueStripProps {
 	/** Sends every queued follow-up, in order, once the turn is over. */
 	onFlush: () => void;
 }
+
+/** How many cards the deck fans out before the rest reuse the deepest step. */
+const DECK_DEPTH = 3;
 
 /** The first line of a queued prompt, short enough for one row. */
 function preview(text: string): string {
@@ -75,55 +82,73 @@ export function QueueStrip({ items, running, mode, onModeChange, onRemove, onUpd
 
 			{items.length > 0 ? (
 				<div className={styles.group}>
-					<span className={styles.groupLabel}>本轮结束后发送</span>
-					{items.map((item, index) =>
-						editing === item.id ? (
-							<div key={item.id} className={styles.editor}>
-								<input
-									className={styles.editorInput}
-									value={draft}
-									onChange={(event) => setDraft(event.target.value)}
-									onKeyDown={(event) => {
-										if (event.key === "Enter") commit();
-										else if (event.key === "Escape") {
-											event.preventDefault();
-											setEditing(null);
-										}
-									}}
-									aria-label={`编辑第 ${index + 1} 条排队消息`}
-								/>
-								<button type="button" className={styles.rowAction} onClick={commit}>
-									保存
-								</button>
-							</div>
-						) : (
-							<div key={item.id} className={styles.itemRow}>
-								<span className={styles.itemIndex}>第 {index + 1} 条</span>
-								<span className={styles.itemMode} data-mode={item.mode}>
-									{item.mode === "steer" ? "立即插入" : "等本轮结束"}
-								</span>
-								<button
-									type="button"
-									className={styles.itemText}
-									title="点击编辑这条排队消息"
-									onClick={() => {
-										setEditing(item.id);
-										setDraft(item.text);
-									}}
+					<div className={styles.groupHead}>
+						<span className={styles.groupLabel}>本轮结束后发送</span>
+						<span className={styles.groupCount}>{items.length} 条</span>
+					</div>
+					<div className={styles.deck}>
+						{items.map((item, index) =>
+							editing === item.id ? (
+								<div
+									key={item.id}
+									className={styles.card}
+									data-editing="true"
+									style={{ "--depth": 0 } as CSSProperties}
 								>
-									{preview(item.text)}
-								</button>
-								<button
-									type="button"
-									className={styles.rowAction}
-									aria-label={`删除第 ${index + 1} 条排队消息`}
-									onClick={() => onRemove(item.id)}
+									<input
+										className={styles.editorInput}
+										value={draft}
+										onChange={(event) => setDraft(event.target.value)}
+										onKeyDown={(event) => {
+											if (event.key === "Enter") commit();
+											else if (event.key === "Escape") {
+												event.preventDefault();
+												setEditing(null);
+											}
+										}}
+										aria-label={`编辑第 ${index + 1} 条排队消息`}
+										autoFocus
+									/>
+									<button type="button" className={styles.rowAction} onClick={commit}>
+										保存
+									</button>
+								</div>
+							) : (
+								<div
+									key={item.id}
+									className={styles.card}
+									/* The newest prompt is the front of the pile; the rest step back. */
+									style={{ "--depth": Math.min(DECK_DEPTH, items.length - 1 - index) } as CSSProperties}
 								>
-									<SvgIcon name="close" size={12} />
-								</button>
-							</div>
-						),
-					)}
+									{/* The text leads: a queue is what you wrote, and the counters are
+									    what the console knows about it. */}
+									<button
+										type="button"
+										className={styles.itemText}
+										title="点击编辑这条排队消息"
+										onClick={() => {
+											setEditing(item.id);
+											setDraft(item.text);
+										}}
+									>
+										{preview(item.text)}
+									</button>
+									<span className={styles.itemMode} data-mode={item.mode}>
+										{item.mode === "steer" ? "立即插入" : "等本轮结束"}
+									</span>
+									<span className={styles.itemIndex}>第 {index + 1} 条</span>
+									<button
+										type="button"
+										className={styles.rowAction}
+										aria-label={`删除第 ${index + 1} 条排队消息`}
+										onClick={() => onRemove(item.id)}
+									>
+										<SvgIcon name="close" size={12} />
+									</button>
+								</div>
+							),
+						)}
+					</div>
 				</div>
 			) : null}
 

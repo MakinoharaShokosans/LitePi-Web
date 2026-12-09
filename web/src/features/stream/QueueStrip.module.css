@@ -1,14 +1,23 @@
-/* The local queue and the steering mode, directly above the composer. */
+/* The local queue and the steering mode, directly above the composer.
+
+   The tray is the console's glass, the same material as the composer's menus: what you have
+   not sent yet sits on top of the field rather than behind a frame. The rows inside it are a
+   deck — each prompt is a card, the oldest furthest back — so a queue of six reads as six
+   things at a glance instead of six lines of text. */
 
 .strip {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-bottom: 6px;
-  padding: 7px 10px;
-  border: 1px solid var(--line-hairline);
-  border-radius: var(--radius-micro);
-  background: var(--bg-panel);
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  /* The tray is the page's own paper, and the cards are the raised layer above it. Tinting
+     the tray instead would invert the stack in the dark theme, where `--bg-recessed` is
+     lighter than `--bg-panel`: the same shape, read as cards pressed into a lit tray. */
+  background: var(--bg-paper);
+  box-shadow: var(--shadow-float), var(--glass-highlight);
   font-family: var(--font-mono);
   font-size: var(--fs-label);
   color: var(--ink-secondary);
@@ -18,7 +27,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
+  gap: 6px var(--space-2);
 }
 
 .modeLabel {
@@ -26,26 +35,34 @@
   white-space: nowrap;
 }
 
+/* A pill of two halves: the roundness is what makes the choice read as a switch rather than
+   as two more buttons in a row of buttons. */
 .modes {
   display: inline-flex;
-  border: 1px solid var(--line-hairline);
-  border-radius: var(--radius-micro);
-  overflow: hidden;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: var(--bg-panel);
 }
 
 .mode {
-  height: 22px;
-  padding: 0 8px;
+  height: 20px;
+  padding: 0 10px;
   border: none;
+  border-radius: 999px;
   background: transparent;
   color: var(--ink-secondary);
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
   cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical);
 }
 
-.mode + .mode {
-  border-left: 1px solid var(--line-hairline);
+.mode:hover {
+  color: var(--ink-primary);
 }
 
 .mode[data-active="true"] {
@@ -62,36 +79,97 @@
 .group {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 5px;
   min-width: 0;
 }
 
-.groupLabel {
-  align-self: flex-start;
-  padding: 0 5px;
-  border: 1px solid var(--line-hairline);
-  border-radius: var(--radius-micro);
-  font-size: var(--fs-micro);
-  color: var(--ink-hint);
+.groupHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
-.itemRow {
+.groupLabel {
+  color: var(--ink-hint);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.02em;
+}
+
+.groupCount {
+  padding: 0 5px;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  color: var(--ink-hint);
+  font-size: var(--fs-micro);
+  font-variant-numeric: tabular-nums;
+}
+
+.deck {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  /* A pile of slips, not a full-bleed table: the cards stop short of the tray so the stack
+     has a silhouette to read. */
+  max-width: 620px;
+}
+
+/* One queued prompt. `--depth` is 0 for the newest and grows backwards from it: the pile is
+   drawn as narrower and quieter the further back a card sits, and a card you touch comes all
+   the way forward. */
+.card {
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
+  padding: 7px var(--space-2);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  background: var(--bg-panel);
+  box-shadow: var(--glass-highlight), 0 1px 2px color-mix(in srgb, var(--ink-primary) 7%, transparent);
+  /* Deeper cards step back from the right edge, so the stack has a staircase on one side
+     and every line of text stays on the left where it is read. */
+  margin-right: calc(var(--depth, 0) * 18px);
+  opacity: calc(1 - var(--depth, 0) * 0.16);
+  transform: scale(calc(1 - var(--depth, 0) * 0.008));
+  transform-origin: top center;
+  transition:
+    opacity var(--duration-fast) var(--ease-mechanical),
+    transform var(--duration-fast) var(--ease-mechanical),
+    margin var(--duration-normal) var(--ease-mechanical);
+  animation: queue-card-in var(--duration-normal) var(--ease-mechanical) both;
+  animation-delay: calc(var(--depth, 0) * 40ms);
+}
+
+/* The card under the cursor is the one being read: it comes to the front and stays full size. */
+.card:hover,
+.card:focus-within {
+  opacity: 1;
+  transform: none;
+}
+
+.card[data-editing="true"] {
+  opacity: 1;
+  transform: none;
+  border-color: var(--line-mid);
 }
 
 .itemIndex {
   flex-shrink: 0;
-  font-variant-numeric: tabular-nums;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bg-recessed);
   color: var(--ink-hint);
+  font-size: var(--fs-micro);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .itemMode {
   flex-shrink: 0;
-  font-size: var(--fs-micro);
   color: var(--ink-hint);
+  font-size: var(--fs-micro);
+  white-space: nowrap;
 }
 
 .itemMode[data-mode="steer"] {
@@ -117,7 +195,7 @@
 }
 
 .itemText:hover {
-  border-color: var(--line-hairline);
+  border-color: var(--glass-border);
   color: var(--ink-primary);
 }
 
@@ -129,7 +207,7 @@
   height: 20px;
   padding: 0 5px;
   border: none;
-  border-radius: 4px;
+  border-radius: 999px;
   background: transparent;
   color: var(--ink-secondary);
   font-family: var(--font-mono);
@@ -142,19 +220,13 @@
   color: var(--ink-primary);
 }
 
-.editor {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
 .editorInput {
   flex: 1;
   min-width: 0;
   height: 22px;
   padding: 0 6px;
   border: 1px solid var(--line-mid);
-  border-radius: 4px;
+  border-radius: 6px;
   background: var(--bg-paper);
   font-family: var(--font-mono);
   font-size: var(--fs-label);
@@ -173,14 +245,17 @@
   align-items: center;
   gap: 4px;
   height: 22px;
-  padding: 0 7px;
-  border: 1px solid var(--line-hairline);
-  border-radius: var(--radius-micro);
-  background: transparent;
+  padding: 0 9px;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: var(--bg-panel);
   color: var(--ink-secondary);
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
   cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical);
 }
 
 .clear:hover:not(:disabled) {
@@ -190,6 +265,24 @@
 
 .clear:disabled {
   opacity: 0.45;
+}
+
+/* A card lands on the pile: it slides in from the field and settles. */
+@keyframes queue-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: calc(1 - var(--depth, 0) * 0.14);
+    transform: scale(calc(1 - var(--depth, 0) * 0.008));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
 }
 
 @media (hover: none) {
