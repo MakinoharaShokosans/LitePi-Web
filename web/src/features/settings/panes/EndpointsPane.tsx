@@ -9,12 +9,12 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { SettingsSnapshot } from "../../api/types.ts";
-import { SaveButton } from "../../primitives/index.ts";
-import { useConsole } from "../../state/console-store.tsx";
-import { ProvidersPanel } from "../providers/ProvidersPanel.tsx";
-import styles from "./SettingsControls.module.css";
-import shellStyles from "./SettingsDialog.module.css";
+import type { SettingsSnapshot } from "../../../api/types.ts";
+import { SaveButton } from "../../../primitives/index.ts";
+import { useConsole } from "../../../state/console-store.tsx";
+import { ProvidersPanel } from "../../providers/ProvidersPanel.tsx";
+import styles from "../SettingsControls.module.css";
+import shellStyles from "../SettingsDialog.module.css";
 
 /** The three leaves this section owns; everything else in the file is not its business. */
 const DEFAULTS = {
@@ -47,7 +47,7 @@ function textOf(values: Record<string, unknown>, key: string): string {
 	return typeof raw === "string" ? raw : "";
 }
 
-export function EndpointsSection() {
+export function EndpointsPane() {
 	const { state, settings, saveSettings } = useConsole();
 	const [snapshot, setSnapshot] = useState<SettingsSnapshot | null>(null);
 	const [saved, setSaved] = useState<Defaults>(EMPTY);

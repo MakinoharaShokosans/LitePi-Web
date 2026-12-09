@@ -10,10 +10,10 @@
 
 import { useEffect, useState } from "react";
 
-import { useConsole } from "../../state/console-store.tsx";
-import { Badge, Group, Row } from "./controls.tsx";
-import styles from "./AppearanceSection.module.css";
-import shellStyles from "./SettingsDialog.module.css";
+import { useConsole } from "../../../state/console-store.tsx";
+import { Badge, Group, Row } from "../controls.tsx";
+import styles from "./AppearancePane.module.css";
+import shellStyles from "../SettingsDialog.module.css";
 
 const THEMES = [
 	{ value: "light", label: "纸面浅色", code: "PAPER" },
@@ -37,7 +37,7 @@ function useSystemPreference(query: string): boolean {
 	return reduced;
 }
 
-export function AppearanceSection() {
+export function AppearancePane() {
 	const { state, toggleTheme } = useConsole();
 	const dark = state.theme === "dark";
 	const reducedMotion = useSystemPreference("(prefers-reduced-motion: reduce)");

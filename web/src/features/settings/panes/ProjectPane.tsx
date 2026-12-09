@@ -14,12 +14,12 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import type { ProjectConfigSnapshot, ProjectFileView } from "../../api/types.ts";
-import { EmptyHint } from "../../primitives/index.ts";
-import { CopyButton } from "../../primitives/CopyButton.tsx";
-import { useConsole } from "../../state/console-store.tsx";
-import styles from "./ProjectTab.module.css";
-import fileStyles from "./ProjectTabFiles.module.css";
+import type { ProjectConfigSnapshot, ProjectFileView } from "../../../api/types.ts";
+import { EmptyHint } from "../../../primitives/index.ts";
+import { CopyButton } from "../../../primitives/CopyButton.tsx";
+import { useConsole } from "../../../state/console-store.tsx";
+import styles from "./ProjectPane.module.css";
+import fileStyles from "./ProjectPaneFiles.module.css";
 
 const TRUST_TEXT: Record<ProjectConfigSnapshot["trust"], { label: string; detail: string }> = {
 	trusted: { label: "已信任", detail: "pi 会加载这个目录的 .pi 设置、MCP 服务器和扩展。" },
@@ -135,7 +135,7 @@ function FileTable({
 	);
 }
 
-export function ProjectTab() {
+export function ProjectPane() {
 	const { projectConfig, projectFile } = useConsole();
 	const [snapshot, setSnapshot] = useState<ProjectConfigSnapshot | null>(null);
 	const [error, setError] = useState<string | null>(null);

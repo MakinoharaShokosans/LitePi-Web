@@ -15,10 +15,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { ReactElement } from "react";
-import type { McpServerView, ProjectConfigSnapshot } from "../../api/types.ts";
-import { BlueprintModal, EmptyHint, SvgIcon } from "../../primitives/index.ts";
-import { useConsole } from "../../state/console-store.tsx";
-import styles from "./McpSection.module.css";
+import type { McpServerView, ProjectConfigSnapshot } from "../../../api/types.ts";
+import { BlueprintModal, EmptyHint, SvgIcon } from "../../../primitives/index.ts";
+import { useConsole } from "../../../state/console-store.tsx";
+import styles from "./McpPane.module.css";
 
 /**
  * The same words 项目文件 uses for `trust.json`, kept in step by hand because that table is
@@ -174,7 +174,7 @@ function ServerDialog({
 	);
 }
 
-export function McpSection(): ReactElement {
+export function McpPane(): ReactElement {
 	const { projectConfig } = useConsole();
 	const [snapshot, setSnapshot] = useState<ProjectConfigSnapshot | null>(null);
 	const [error, setError] = useState<string | null>(null);

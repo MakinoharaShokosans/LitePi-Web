@@ -11,7 +11,7 @@
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AppearanceSection } from "../../web/src/features/settings/AppearanceSection.tsx";
+import { AppearancePane } from "../../web/src/features/settings/panes/AppearancePane.tsx";
 import { stubLayoutApis } from "../dom-stubs.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -35,7 +35,7 @@ async function mount(): Promise<void> {
 	document.body.append(container);
 	root = createRoot(container);
 	await act(async () => {
-		root?.render(createElement(AppearanceSection));
+		root?.render(createElement(AppearancePane));
 	});
 	await settle();
 }

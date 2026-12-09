@@ -9,11 +9,11 @@
  */
 
 import { type ReactElement, useCallback, useEffect, useState } from "react";
-import type { SkillSource, SkillView } from "../../api/types.ts";
-import { BlueprintModal, EmptyHint, SvgIcon } from "../../primitives/index.ts";
-import { useConsole } from "../../state/console-store.tsx";
-import { CopyButton } from "../../primitives/CopyButton.tsx";
-import styles from "./SkillsSection.module.css";
+import type { SkillSource, SkillView } from "../../../api/types.ts";
+import { BlueprintModal, EmptyHint, SvgIcon } from "../../../primitives/index.ts";
+import { useConsole } from "../../../state/console-store.tsx";
+import { CopyButton } from "../../../primitives/CopyButton.tsx";
+import styles from "./SkillsPane.module.css";
 
 type SkillsPayload = { skills: SkillView[]; problems: string[] };
 type SkillFile = { path: string; text: string; bytes: number };
@@ -70,7 +70,7 @@ function ScanProblems({ problems }: { problems: string[] }): ReactElement | null
 	);
 }
 
-export function SkillsSection(): ReactElement {
+export function SkillsPane(): ReactElement {
 	const { skills: listSkills, skill: readSkill } = useConsole();
 	const [payload, setPayload] = useState<SkillsPayload | null>(null);
 	const [listError, setListError] = useState<string | null>(null);

@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { McpServerView } from "../../shared/types.ts";
-import { describeServers, serverState } from "../../web/src/features/settings/McpSection.tsx";
+import { describeServers, serverState } from "../../web/src/features/settings/panes/McpPane.tsx";
 
 function server(overrides: Partial<McpServerView> = {}): McpServerView {
 	return {

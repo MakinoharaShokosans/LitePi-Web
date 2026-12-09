@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { SkillSource, SkillView } from "../../shared/types.ts";
-import { describeSkill, groupSkills } from "../../web/src/features/settings/SkillsSection.tsx";
+import { describeSkill, groupSkills } from "../../web/src/features/settings/panes/SkillsPane.tsx";
 
 function skill(name: string, source: SkillSource, overrides: Partial<SkillView> = {}): SkillView {
 	return {

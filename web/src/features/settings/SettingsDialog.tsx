@@ -17,13 +17,13 @@ import { useEffect, useRef, useState } from "react";
 import { BlueprintModal, SvgIcon } from "../../primitives/index.ts";
 import type { SvgIconName } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
-import { AppearanceSection } from "./AppearanceSection.tsx";
-import { AccountSection } from "./AccountSection.tsx";
-import { EndpointsSection } from "./EndpointsSection.tsx";
-import { McpSection } from "./McpSection.tsx";
-import { ProjectTab } from "./ProjectTab.tsx";
-import { SessionTab } from "./SessionTab.tsx";
-import { SkillsSection } from "./SkillsSection.tsx";
+import { AppearancePane } from "./panes/AppearancePane.tsx";
+import { AccountPane } from "./panes/AccountPane.tsx";
+import { EndpointsPane } from "./panes/EndpointsPane.tsx";
+import { McpPane } from "./panes/McpPane.tsx";
+import { ProjectPane } from "./panes/ProjectPane.tsx";
+import { SessionPane } from "./panes/SessionPane.tsx";
+import { SkillsPane } from "./panes/SkillsPane.tsx";
 import styles from "./SettingsDialog.module.css";
 
 const SECTIONS = [
@@ -125,13 +125,13 @@ export function SettingsDialog() {
 				>
 					{/* The rail already names the pane. A title here repeated it at twice the size,
 					    with a drafting rule under the repetition. */}
-					{section === "session" ? <SessionTab /> : null}
-					{section === "skills" ? <SkillsSection /> : null}
-					{section === "mcp" ? <McpSection /> : null}
-					{section === "endpoints" ? <EndpointsSection /> : null}
-					{section === "appearance" ? <AppearanceSection /> : null}
-					{section === "project" ? <ProjectTab /> : null}
-					{section === "account" ? <AccountSection /> : null}
+					{section === "session" ? <SessionPane /> : null}
+					{section === "skills" ? <SkillsPane /> : null}
+					{section === "mcp" ? <McpPane /> : null}
+					{section === "endpoints" ? <EndpointsPane /> : null}
+					{section === "appearance" ? <AppearancePane /> : null}
+					{section === "project" ? <ProjectPane /> : null}
+					{section === "account" ? <AccountPane /> : null}
 				</div>
 			</div>
 		</BlueprintModal>

@@ -9,19 +9,19 @@
  * automatic retry — is a control that can only lie about what it did.
  */
 
-import type { QueueMode } from "../../api/types.ts";
+import type { QueueMode } from "../../../api/types.ts";
 
-import { EmptyHint } from "../../primitives/index.ts";
-import { useConsole } from "../../state/console-store.tsx";
-import { Group, Segmented, Switch } from "./controls.tsx";
-import styles from "./SettingsDialog.module.css";
+import { EmptyHint } from "../../../primitives/index.ts";
+import { useConsole } from "../../../state/console-store.tsx";
+import { Group, Segmented, Switch } from "../controls.tsx";
+import styles from "../SettingsDialog.module.css";
 
 const QUEUE_MODES: { value: QueueMode; label: string }[] = [
 	{ value: "one-at-a-time", label: "一次一条" },
 	{ value: "all", label: "全部" },
 ];
 
-export function SessionTab() {
+export function SessionPane() {
 	const { state, setAutoCompaction, setSteeringMode, setFollowUpMode } = useConsole();
 	const session = state.session;
 

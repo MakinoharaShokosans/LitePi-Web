@@ -13,7 +13,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ModelChoice, SettingsSnapshot } from "../../web/src/api/types.ts";
-import { EndpointsSection } from "../../web/src/features/settings/EndpointsSection.tsx";
+import { EndpointsPane } from "../../web/src/features/settings/panes/EndpointsPane.tsx";
 import { stubLayoutApis } from "../dom-stubs.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -61,7 +61,7 @@ async function mount(): Promise<void> {
 	document.body.append(container);
 	root = createRoot(container);
 	await act(async () => {
-		root?.render(createElement(EndpointsSection));
+		root?.render(createElement(EndpointsPane));
 	});
 	await settle();
 }

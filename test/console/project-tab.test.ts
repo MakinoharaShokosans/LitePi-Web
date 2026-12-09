@@ -16,7 +16,7 @@ import {
 	groupFiles,
 	sizeOf,
 	whenOf,
-} from "../../web/src/features/settings/ProjectTab.tsx";
+} from "../../web/src/features/settings/panes/ProjectPane.tsx";
 
 /** A row of the project table: `.pi/settings.json`, present and sized unless told otherwise. */
 function file(overrides: Partial<ProjectFileView> = {}): ProjectFileView {

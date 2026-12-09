@@ -8,12 +8,12 @@
 
 import { useEffect, useState } from "react";
 
-import { useConsole } from "../../state/console-store.tsx";
-import { Badge, Group, Row } from "./controls.tsx";
-import styles from "./SettingsControls.module.css";
-import shellStyles from "./SettingsDialog.module.css";
+import { useConsole } from "../../../state/console-store.tsx";
+import { Badge, Group, Row } from "../controls.tsx";
+import styles from "../SettingsControls.module.css";
+import shellStyles from "../SettingsDialog.module.css";
 
-export function AccountSection() {
+export function AccountPane() {
 	const { state, logout } = useConsole();
 	const required = state.auth.required;
 	const authenticated = state.auth.authenticated;
