@@ -241,10 +241,11 @@ visit.
 
 The numbers in this repo are checks, not claims:
 
-- **657 tests across 46 files** (`pnpm test`), covering the reducer's transitions, the wire
-  contract, session paging off disk, seam placement, both folds and the class names every
-  stylesheet must define.
-- **Maximum file length 482 lines.** A dependency-free script in `pnpm run check` refuses a file
+- **65 test files** (`pnpm test`), covering the reducer's transitions, the wire contract,
+  session paging off disk and the round trip back through the console, seam placement, both
+  folds, whose frames may change the transcript, the DOM a turn is actually drawn as, and the
+  class names every stylesheet must define.
+- **Maximum file length 498 lines.** A dependency-free script in `pnpm run check` refuses a file
   over 500 lines, warns over 400, and will not let a grandfathered file grow — the ratchet only
   shrinks. Nine files of a thousand lines came down to none.
 - **Four runtime dependencies**, one of them a markdown sanitiser.

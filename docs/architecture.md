@@ -402,6 +402,10 @@ test go". Which file holds which invariant:
 | `test/sessions.test.ts` | discovery and paging off disk: the summary cache, page boundaries, and the fence that keeps a rename, fork or delete inside the session tree |
 | `test/compaction-seams.test.ts` | where a seam is drawn, how many lines it takes, and that folding a turn never hides it (ADR 0001, ADR 0002) |
 | `test/turn-window.test.ts` | the five-turn window: a sixth turn pushes the oldest out, a prepend does not, and the page edge follows the window |
+| `test/turn-render.test.ts` | what a turn is actually drawn as: the fold between the steps it interrupted, the spinner that stops, the fold that survives folding, no question row on a continuation |
+| `test/paging-roundtrip.test.ts` | the server's page asked for with the offset the console holds, merged back through the reducer: every question once, numbered once, in order |
+| `test/session-isolation.test.ts` | whose frames may change the transcript: another session lights its own dot, another workspace is ignored, and a repaint is asked for only when the link came back or the session went away |
+| `test/readme-claims.test.ts` | the two numbers the README calls checks: the test-file count and the longest source file |
 | `test/step-cluster.test.ts` | the middle of a long run folding, and what may never fold (ADR 0003) |
 | `test/turn-rail.test.ts` | which turns get a node, and that a fold marker gets none |
 | `test/turn-facts.test.ts` | what number the next turn wears, and when the list must say a turn is starting |
