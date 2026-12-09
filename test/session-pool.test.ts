@@ -495,6 +495,28 @@ describe("read-only bootstrap", () => {
 		expect(identitySessions(bench!.agentDir)).toHaveLength(1);
 	});
 
+	it("places a live session's fold where the log put it, not at the top of it", async () => {
+		const entries: string[] = [];
+		for (let turn = 0; turn < 3; turn += 1) {
+			entries.push(messageLine("user", `q${turn}`, turn * 2 + 1));
+			entries.push(messageLine("assistant", `a${turn}`, turn * 2 + 2));
+		}
+		const path = writeSessionFile(bench!, "seams.jsonl", bench!.project, entries);
+		// The fixture writes its fold after the six messages, so the log states its position:
+		// counting messages off timestamps instead put every seam at the top of the page.
+		process.env.FAKE_PI_COMPACTION = "1";
+		try {
+			const live = await bench!.pool.open(bench!.project, path);
+
+			const payload = await api.bootstrap(contextOf(bench!), bench!.project, live.sessionFile);
+
+			expect(payload.compactions).toHaveLength(1);
+			expect(payload.compactions[0]).toMatchObject({ offset: 6, tokensBefore: 1200 });
+		} finally {
+			delete process.env.FAKE_PI_COMPACTION;
+		}
+	});
+
 	it("pages a live session from its entry log, not from the list a fold shrank", async () => {
 		// Six turns, and a fold that left the live list holding only the last two messages: the
 		// messages a fold replaced are gone from `get_messages` but still in the entry log.

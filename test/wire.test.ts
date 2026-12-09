@@ -261,13 +261,14 @@ describe("compaction seams in a replayed history", () => {
 
 	it("opens no turn for a user message that says nothing and attaches nothing", () => {
 		const empty: PiMessage = { role: "user", content: [{ type: "text", text: "  " }], timestamp: 1000 };
+		const asked = prompt("真问题", 2000);
 
-		const turns = turnsFromMessages([empty, assistant([{ type: "text", text: "还是回答" }])], []);
+		const turns = turnsFromMessages([empty, asked, assistant([{ type: "text", text: "回答" }])], []);
 
-		// One turn, and it is the answer: the bookkeeping message neither opened a turn of its own
-		// nor moved the numbering, so this answer stays in the turn the reader actually asked.
+		// One turn, numbered one: the bookkeeping message neither opened a turn of its own nor
+		// moved the numbering, so the question a reader asked is still `#1`.
 		expect(turns).toHaveLength(1);
-		expect(turns[0]?.userPrompt).toBe("");
+		expect(turns[0]?.userPrompt).toBe("真问题");
 		expect(turns[0]?.index).toBe(1);
 		expect(turns[0]?.entries.map((entry) => entry.kind)).toEqual(["markdown"]);
 	});
