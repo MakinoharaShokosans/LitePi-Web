@@ -7,9 +7,9 @@
  */
 
 import { type KeyboardEvent, type ReactElement, useEffect, useState } from "react";
-import type { FsEntry, FsListing } from "../../api/types.ts";
-import { SvgIcon } from "../../primitives/index.ts";
-import { useConsole } from "../../state/console-store.tsx";
+import type { FsEntry, FsListing } from "../../../api/types.ts";
+import { SvgIcon } from "../../../primitives/index.ts";
+import { useConsole } from "../../../state/console-store.tsx";
 import styles from "./DirectoryPicker.module.css";
 
 export interface DirectoryPickerProps {

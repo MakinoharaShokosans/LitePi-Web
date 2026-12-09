@@ -16,7 +16,7 @@ import {
 	DeleteSessionModal,
 	RenameSessionModal,
 	StopProcessModal,
-} from "../../web/src/features/sidebar/SidebarDialogs.tsx";
+} from "../../web/src/features/sidebar/dialogs/SidebarDialogs.tsx";
 import { stubLayoutApis } from "../dom-stubs.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

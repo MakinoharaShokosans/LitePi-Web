@@ -6,8 +6,8 @@
  * state while these functions own the rules.
  */
 
-import type { ProjectSessions, WorkspaceInfo } from "../../api/types.ts";
-import { sessionLabel } from "../../state/model/labels.ts";
+import type { ProjectSessions, WorkspaceInfo } from "../../../api/types.ts";
+import { sessionLabel } from "../../../state/model/labels.ts";
 import type { ProjectEntry } from "./ProjectGroup.tsx";
 
 /**

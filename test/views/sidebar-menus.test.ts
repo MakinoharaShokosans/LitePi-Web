@@ -12,7 +12,7 @@
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type OpenMenu, SidebarMenus } from "../../web/src/features/sidebar/SidebarMenus.tsx";
+import { type OpenMenu, SidebarMenus } from "../../web/src/features/sidebar/chrome/SidebarMenus.tsx";
 import type { WorkspaceInfo } from "../../web/src/api/types.ts";
 import { stubLayoutApis } from "../dom-stubs.ts";
 

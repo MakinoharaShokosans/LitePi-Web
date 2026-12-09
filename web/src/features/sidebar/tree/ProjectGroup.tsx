@@ -5,10 +5,10 @@
  */
 
 import { memo } from "react";
-import type { ProjectSessions } from "../../api/types.ts";
-import { SvgIcon } from "../../primitives/index.ts";
-import type { SessionFlag } from "../../state/console-store.tsx";
-import { sessionLabel } from "../../state/model/labels.ts";
+import type { ProjectSessions } from "../../../api/types.ts";
+import { SvgIcon } from "../../../primitives/index.ts";
+import type { SessionFlag } from "../../../state/console-store.tsx";
+import { sessionLabel } from "../../../state/model/labels.ts";
 import styles from "./SidebarRows.module.css";
 import treeStyles from "./SidebarTree.module.css";
 

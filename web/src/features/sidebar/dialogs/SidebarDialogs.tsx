@@ -7,10 +7,10 @@
  */
 
 import { useEffect, useState } from "react";
-import { BlueprintConfirmModal, BlueprintModal, SvgIcon, useLeadTip } from "../../primitives/index.ts";
-import { useConsole } from "../../state/console-store.tsx";
+import { BlueprintConfirmModal, BlueprintModal, SvgIcon, useLeadTip } from "../../../primitives/index.ts";
+import { useConsole } from "../../../state/console-store.tsx";
 import { DirectoryPicker } from "./DirectoryPicker.tsx";
-import { workspaceSuggestions } from "./sidebar-selection.ts";
+import { workspaceSuggestions } from "../tree/sidebar-selection.ts";
 import styles from "./SidebarDialogs.module.css";
 
 /** The session a rename or a delete dialog was opened for. */

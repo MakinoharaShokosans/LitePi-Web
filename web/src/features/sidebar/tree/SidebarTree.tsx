@@ -3,12 +3,12 @@
  * container, plus the hint that says the list is empty rather than still loading.
  */
 
-import { EngineeringScrollbar } from "../../primitives/index.ts";
-import type { SessionFlag } from "../../state/console-store.tsx";
+import { EngineeringScrollbar } from "../../../primitives/index.ts";
+import type { SessionFlag } from "../../../state/console-store.tsx";
 import { type MenuTarget, ProjectGroup, type ProjectEntry } from "./ProjectGroup.tsx";
 import styles from "./SidebarTree.module.css";
 import { isProjectExpanded, sessionMenuPathOf } from "./sidebar-selection.ts";
-import shellStyles from "./WorkspaceSidebar.module.css";
+import shellStyles from "../WorkspaceSidebar.module.css";
 
 export interface SidebarTreeProps {
 	/** Rows after the filter: a project survives when its name or one of its sessions matches. */

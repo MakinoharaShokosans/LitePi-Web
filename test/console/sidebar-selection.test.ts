@@ -12,7 +12,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ProjectSessions, SessionSummary, WorkspaceInfo } from "../../web/src/api/types.ts";
-import type { ProjectEntry } from "../../web/src/features/sidebar/ProjectGroup.tsx";
+import type { ProjectEntry } from "../../web/src/features/sidebar/tree/ProjectGroup.tsx";
 import {
 	filterEntries,
 	isProjectExpanded,
@@ -20,7 +20,7 @@ import {
 	menuPlacement,
 	sessionMenuPathOf,
 	workspaceSuggestions,
-} from "../../web/src/features/sidebar/sidebar-selection.ts";
+} from "../../web/src/features/sidebar/tree/sidebar-selection.ts";
 
 const session = (path: string, preview: string, name?: string): SessionSummary => ({
 	path,

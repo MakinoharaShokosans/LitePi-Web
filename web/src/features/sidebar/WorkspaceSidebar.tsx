@@ -7,8 +7,8 @@
 import { type RefObject, useCallback, useMemo, useState } from "react";
 import { SidebarMorphIcon, SvgIcon, useLeadTip } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
-import { DeleteProjectModal, type DeleteProjectTarget } from "./DeleteProjectModal.tsx";
-import type { MenuTarget } from "./ProjectGroup.tsx";
+import { DeleteProjectModal, type DeleteProjectTarget } from "./dialogs/DeleteProjectModal.tsx";
+import type { MenuTarget } from "./tree/ProjectGroup.tsx";
 import {
 	AddProjectModal,
 	DeleteSessionModal,
@@ -16,13 +16,13 @@ import {
 	StopProcessModal,
 	type SessionDialogTarget,
 	type StopTarget,
-} from "./SidebarDialogs.tsx";
-import { SidebarFooter } from "./SidebarFooter.tsx";
-import { SidebarMenus, type OpenMenu } from "./SidebarMenus.tsx";
-import { SidebarSearch } from "./SidebarSearch.tsx";
-import { SidebarTree } from "./SidebarTree.tsx";
-import { projectEntries } from "./project-entries.ts";
-import { filterEntries, liveSessionMap, menuPlacement } from "./sidebar-selection.ts";
+} from "./dialogs/SidebarDialogs.tsx";
+import { SidebarFooter } from "./chrome/SidebarFooter.tsx";
+import { SidebarMenus, type OpenMenu } from "./chrome/SidebarMenus.tsx";
+import { SidebarSearch } from "./chrome/SidebarSearch.tsx";
+import { SidebarTree } from "./tree/SidebarTree.tsx";
+import { projectEntries } from "./tree/project-entries.ts";
+import { filterEntries, liveSessionMap, menuPlacement } from "./tree/sidebar-selection.ts";
 import styles from "./WorkspaceSidebar.module.css";
 
 export interface WorkspaceSidebarProps {

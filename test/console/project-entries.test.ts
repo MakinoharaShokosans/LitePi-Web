@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ProjectSessions, WorkspaceInfo } from "../../shared/types.ts";
-import { projectEntries } from "../../web/src/features/sidebar/project-entries.ts";
+import { projectEntries } from "../../web/src/features/sidebar/tree/project-entries.ts";
 
 function session(path: string, updatedAt: string): ProjectSessions["sessions"][number] {
 	return { path, id: path, cwd: "/work", preview: `preview ${path}`, messageCount: 1, updatedAt };

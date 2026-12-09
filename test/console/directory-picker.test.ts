@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { FsEntry } from "../../shared/types.ts";
-import { filterFsEntries, hiddenCount } from "../../web/src/features/sidebar/DirectoryPicker.tsx";
+import { filterFsEntries, hiddenCount } from "../../web/src/features/sidebar/dialogs/DirectoryPicker.tsx";
 
 function entry(name: string, hidden = false): FsEntry {
 	return { name, path: `/home/dev/${name}`, hidden };

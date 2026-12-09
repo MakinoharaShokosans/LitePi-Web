@@ -3,7 +3,7 @@
  * directory, so the rail never lists a directory twice and never hides a running session.
  */
 
-import type { ProjectSessions, WorkspaceInfo } from "../../api/types.ts";
+import type { ProjectSessions, WorkspaceInfo } from "../../../api/types.ts";
 import type { ProjectEntry } from "./ProjectGroup.tsx";
 
 /**

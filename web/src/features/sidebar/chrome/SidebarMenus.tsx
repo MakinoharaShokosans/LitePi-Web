@@ -9,10 +9,10 @@
  */
 
 import { useEffect, useRef } from "react";
-import type { WorkspaceInfo } from "../../api/types.ts";
-import type { DeleteProjectTarget } from "./DeleteProjectModal.tsx";
-import type { MenuTarget } from "./ProjectGroup.tsx";
-import type { SessionDialogTarget, StopTarget } from "./SidebarDialogs.tsx";
+import type { WorkspaceInfo } from "../../../api/types.ts";
+import type { DeleteProjectTarget } from "../dialogs/DeleteProjectModal.tsx";
+import type { MenuTarget } from "../tree/ProjectGroup.tsx";
+import type { SessionDialogTarget, StopTarget } from "../dialogs/SidebarDialogs.tsx";
 import styles from "./SidebarMenus.module.css";
 
 /** Where an open menu sits: its target, plus the viewport point it was placed at. */

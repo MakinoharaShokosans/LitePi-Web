@@ -4,8 +4,8 @@
  */
 
 import type { RefObject } from "react";
-import { SvgIcon, useLeadTip } from "../../primitives/index.ts";
-import styles from "./WorkspaceSidebar.module.css";
+import { SvgIcon, useLeadTip } from "../../../primitives/index.ts";
+import styles from "../WorkspaceSidebar.module.css";
 
 export interface SidebarSearchProps {
 	/** The console's search input: Ctrl+K focuses this field through the shell. */

@@ -3,9 +3,9 @@
  * so the footer keeps a single line instead of a control strip.
  */
 
-import { SvgIcon, useLeadTip } from "../../primitives/index.ts";
+import { SvgIcon, useLeadTip } from "../../../primitives/index.ts";
 import styles from "./SidebarFooter.module.css";
-import shellStyles from "./WorkspaceSidebar.module.css";
+import shellStyles from "../WorkspaceSidebar.module.css";
 
 export interface SidebarFooterProps {
 	/** Written to disk but not loaded by the running pi: the entry says so in amber. */

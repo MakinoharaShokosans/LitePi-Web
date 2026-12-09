@@ -16,7 +16,7 @@ import {
 	ProjectGroup,
 	type ProjectGroupProps,
 	worstFlagOf,
-} from "../../web/src/features/sidebar/ProjectGroup.tsx";
+} from "../../web/src/features/sidebar/tree/ProjectGroup.tsx";
 import type { SessionFlag } from "../../web/src/state/console-store.tsx";
 
 // React only narrates warnings out of act() when the test environment says it may.

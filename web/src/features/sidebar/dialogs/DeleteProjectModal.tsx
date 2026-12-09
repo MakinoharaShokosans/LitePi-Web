@@ -7,8 +7,8 @@
  */
 
 import { useState } from "react";
-import { BlueprintModal, SvgIcon, useLeadTip } from "../../primitives/index.ts";
-import { useConsole } from "../../state/console-store.tsx";
+import { BlueprintModal, SvgIcon, useLeadTip } from "../../../primitives/index.ts";
+import { useConsole } from "../../../state/console-store.tsx";
 import styles from "./DeleteProjectModal.module.css";
 
 export interface DeleteProjectTarget {
