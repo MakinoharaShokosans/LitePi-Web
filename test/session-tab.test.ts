@@ -138,12 +138,15 @@ describe("the two queue modes", () => {
 		expect(console_.setFollowUpMode).toHaveBeenCalledWith("all");
 	});
 
-	it("marks the mode the session is in", async () => {
-		console_.state.session = session({ steeringMode: "all" });
+	it("marks each row's own mode, not the other row's", async () => {
+		// The two modes differ, so a row reading the wrong field cannot pass by coincidence.
+		console_.state.session = session({ steeringMode: "all", followUpMode: "one-at-a-time" });
 		await mount();
 
 		expect(button("插话（steering）", "全部")?.getAttribute("aria-pressed")).toBe("true");
 		expect(button("插话（steering）", "一次一条")?.getAttribute("aria-pressed")).toBe("false");
+		expect(button("跟进（follow-up）", "一次一条")?.getAttribute("aria-pressed")).toBe("true");
+		expect(button("跟进（follow-up）", "全部")?.getAttribute("aria-pressed")).toBe("false");
 	});
 
 	it("re-sends the mode already in use, which pi answers with no change", async () => {
