@@ -33,6 +33,41 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 /** Every probe: the line to break, and the tests that are supposed to notice. */
 const PROBES = [
 	{
+		name: "the cluster keeps every step instead of the newest five",
+		file: "web/src/features/stream/rows.ts",
+		find: "\t\t\thidden: run.length - CLUSTER_KEEP,",
+		replace: "\t\t\thidden: 0,",
+		tests: ["test/step-cluster.test.ts"],
+	},
+	{
+		name: "a window is centred on the newest turn whatever the reader is reading",
+		file: "web/src/features/stream/turnFacts.ts",
+		find: "\tconst center = activeIndex === -1 ? nodes.length - 1 : activeIndex;",
+		replace: "\tconst center = nodes.length - 1;",
+		tests: ["test/turn-facts.test.ts"],
+	},
+	{
+		name: "a run with no active turn is not waiting for one",
+		file: "web/src/features/stream/turnFacts.ts",
+		find: "\treturn input.pending || (input.running && input.activeTurnId === null);",
+		replace: "\treturn input.pending;",
+		tests: ["test/turn-facts.test.ts"],
+	},
+	{
+		name: "a page carries the folds of every page above it",
+		file: "server/sessions/page.ts",
+		find: "\t\t\t\tseam.boundary >= start &&",
+		replace: "\t\t\t\tseam.boundary >= 0 &&",
+		tests: ["test/messages-page.test.ts", "test/sessions.test.ts"],
+	},
+	{
+		name: "a page of turns is not clamped to the ceiling",
+		file: "server/api/session/transcript.ts",
+		find: "\treturn transcriptPage(transcript, before ?? total, Math.min(turns ?? TURNS_PER_PAGE, MAX_PAGE_TURNS));",
+		replace: "\treturn transcriptPage(transcript, before ?? total, turns ?? TURNS_PER_PAGE);",
+		tests: ["test/messages-page.test.ts", "test/session-pool.test.ts"],
+	},
+	{
 		name: "another workspace's frames reach this transcript",
 		file: "web/src/state/effects.ts",
 		find: "\t\t\tif (workspace !== undefined && workspace !== activeCwdRef.current) return;",
