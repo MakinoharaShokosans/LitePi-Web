@@ -43,7 +43,17 @@ describe("nodeWindow", () => {
 		expect(windowed.turns.at(-1)?.index).toBe(27);
 	});
 
-	it("centres on the active turn", () => {
+	it("centres on the active turn, so a jump does not land on a hidden one", () => {
+		const turns = Array.from({ length: MAX_TURN_NODES + 4 }, (_, index) => turn(index + 1));
+		// Turn 15 of 28 is in the middle: a window pinned to the newest would leave it out.
+		const windowed = nodeWindow(turns, turns[14]?.id ?? null);
+		expect(windowed.hiddenBefore).toBeGreaterThan(0);
+		expect(windowed.hiddenAfter).toBeGreaterThan(0);
+		expect(windowed.turns.map((entry) => entry.index)).toContain(15);
+		expect(windowed.turns).toHaveLength(MAX_TURN_NODES);
+	});
+
+	it("shows the first turns when the active one is near the top", () => {
 		const turns = Array.from({ length: MAX_TURN_NODES + 4 }, (_, index) => turn(index + 1));
 		const windowed = nodeWindow(turns, turns[1]?.id ?? null);
 		expect(windowed.turns[0]?.index).toBe(1);

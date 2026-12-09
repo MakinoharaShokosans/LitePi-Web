@@ -44,7 +44,7 @@ const PROBES = [
 		file: "web/src/features/stream/turnFacts.ts",
 		find: "\tconst center = activeIndex === -1 ? nodes.length - 1 : activeIndex;",
 		replace: "\tconst center = nodes.length - 1;",
-		tests: ["test/turn-facts.test.ts"],
+		tests: ["test/turn-rail.test.ts"],
 	},
 	{
 		name: "a run with no active turn is not waiting for one",
