@@ -7,8 +7,8 @@
  */
 
 import { useState } from "react";
-import type { ToolCallView } from "../../api/types.ts";
-import { SvgIcon } from "../../primitives/index.ts";
+import type { ToolCallView } from "../../../api/types.ts";
+import { SvgIcon } from "../../../primitives/index.ts";
 import { ToolCallCard } from "./ToolCallCard.tsx";
 import styles from "./ToolGroup.module.css";
 

@@ -12,7 +12,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiffPayload } from "../web/src/api/types.ts";
-import { DiffModal } from "../web/src/features/stream/DiffModal.tsx";
+import { DiffModal } from "../web/src/features/stream/turn/DiffModal.tsx";
 import { stubLayoutApis } from "./dom-stubs.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

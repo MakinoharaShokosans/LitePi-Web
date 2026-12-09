@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Turn } from "../web/src/api/types.ts";
-import { awaitingNextTurn, nextTurnNumber } from "../web/src/features/stream/turnFacts.ts";
+import { awaitingNextTurn, nextTurnNumber } from "../web/src/features/stream/turn/turnFacts.ts";
 
 const turn = (index: number): Turn => ({
 	id: `t${index}`,

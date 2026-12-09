@@ -11,8 +11,8 @@
 import { describe, expect, it } from "vitest";
 import type { TimelineEntry, ToolCallView, Turn } from "../web/src/api/types.ts";
 import { toRows } from "../web/src/features/stream/InferenceStream.tsx";
-import { foldDelivery } from "../web/src/features/stream/rows.ts";
-import { foldsDelivery } from "../web/src/features/stream/turnFacts.ts";
+import { foldDelivery } from "../web/src/features/stream/turn/rows.ts";
+import { foldsDelivery } from "../web/src/features/stream/turn/turnFacts.ts";
 
 const thinking = (id: string): TimelineEntry => ({ id, kind: "thinking", text: `想过 ${id}` });
 const bash = (id: string, exitCode?: number): TimelineEntry => ({

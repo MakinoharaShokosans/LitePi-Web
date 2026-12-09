@@ -7,8 +7,8 @@
  */
 
 import { useState } from "react";
-import type { Turn } from "../../api/types.ts";
-import { SvgIcon, useLeadTip } from "../../primitives/index.ts";
+import type { Turn } from "../../../api/types.ts";
+import { SvgIcon, useLeadTip } from "../../../primitives/index.ts";
 import styles from "./TurnActions.module.css";
 
 export interface TurnActionsProps {

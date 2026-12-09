@@ -6,7 +6,7 @@
  * active turn — but it shows the numbers, so the turns outside it are still countable.
  */
 
-import type { Turn } from "../../api/types.ts";
+import type { Turn } from "../../../api/types.ts";
 import { formatTurnElapsed, summarizeTurn, type TurnWindow } from "./turnFacts.ts";
 import styles from "./TurnRail.module.css";
 

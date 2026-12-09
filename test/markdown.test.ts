@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { markdownToSafeHtml } from "../web/src/features/stream/Markdown.tsx";
+import { markdownToSafeHtml } from "../web/src/features/stream/entry/Markdown.tsx";
 
 /** What the browser would insert. */
 function render(markdown: string, selector: string): Element | null {

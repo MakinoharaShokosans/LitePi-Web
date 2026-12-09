@@ -6,9 +6,9 @@
  * the three first moves (resume, new, another project) instead of "正在加载会话".
  */
 
-import type { PreflightChange } from "../../api/types.ts";
-import { SvgIcon } from "../../primitives/index.ts";
-import { useConsole } from "../../state/console-store.tsx";
+import type { PreflightChange } from "../../../api/types.ts";
+import { SvgIcon } from "../../../primitives/index.ts";
+import { useConsole } from "../../../state/console-store.tsx";
 import { EmptySurveyCanvas } from "./EmptySurveyCanvas.tsx";
 import styles from "./EmptyTranscript.module.css";
 

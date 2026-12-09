@@ -12,7 +12,7 @@
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { QueueStrip } from "../web/src/features/stream/QueueStrip.tsx";
+import { QueueStrip } from "../web/src/features/stream/composer/QueueStrip.tsx";
 import type { QueueItem } from "../web/src/state/console-store.tsx";
 import { stubLayoutApis } from "./dom-stubs.ts";
 

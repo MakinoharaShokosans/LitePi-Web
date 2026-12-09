@@ -1,6 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useRef } from "react";
-import { EngineeringCanvas } from "../../primitives/index.ts";
-import { useConsole } from "../../state/console-store.tsx";
+import { EngineeringCanvas } from "../../../primitives/index.ts";
+import { useConsole } from "../../../state/console-store.tsx";
 import styles from "./EmptySurveyCanvas.module.css";
 
 export interface EmptySurveyCanvasProps {

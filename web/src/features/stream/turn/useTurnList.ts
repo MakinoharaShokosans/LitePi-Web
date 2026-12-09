@@ -9,7 +9,7 @@
  */
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
-import type { Turn } from "../../api/types.ts";
+import type { Turn } from "../../../api/types.ts";
 import { nodeWindow, tailStreamSignature, type TurnWindow } from "./turnFacts.ts";
 
 export interface TurnListState {

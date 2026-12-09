@@ -7,9 +7,9 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { FileEntry, ImageAttachment } from "../../api/types.ts";
-import { SvgIcon } from "../../primitives/index.ts";
-import { useConsole } from "../../state/console-store.tsx";
+import type { FileEntry, ImageAttachment } from "../../../api/types.ts";
+import { SvgIcon } from "../../../primitives/index.ts";
+import { useConsole } from "../../../state/console-store.tsx";
 import styles from "./EngineeringComposer.module.css";
 import {
 	imageFiles,
@@ -19,8 +19,8 @@ import {
 	withInlinedFile,
 	withoutAttachmentAt,
 	withoutInlinedFile,
-} from "./composer/attachments.ts";
-import { runLocalCommand } from "./composer/commands.ts";
+} from "./attachments.ts";
+import { runLocalCommand } from "./commands.ts";
 import {
 	buildMentionCandidates,
 	buildSlashCandidates,
@@ -31,11 +31,11 @@ import {
 	withAcceptedMention,
 	withInsertedToken,
 	withoutMentionToken,
-} from "./composer/completion.ts";
-import { ComposerAttachments, ComposerDropZone } from "./composer/ComposerAttachments.tsx";
-import { ComposerControls } from "./composer/ComposerControls.tsx";
-import { ComposerCompletionPopover, ComposerInput } from "./composer/ComposerInput.tsx";
-import { ComposerQueue } from "./composer/ComposerQueue.tsx";
+} from "./completion.ts";
+import { ComposerAttachments, ComposerDropZone } from "./ComposerAttachments.tsx";
+import { ComposerControls } from "./ComposerControls.tsx";
+import { ComposerCompletionPopover, ComposerInput } from "./ComposerInput.tsx";
+import { ComposerQueue } from "./ComposerQueue.tsx";
 
 export function EngineeringComposer() {
 	const { state, sendPrompt, abortRun, setDraft, newSession, compact, listFiles } = useConsole();

@@ -11,7 +11,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { BootstrapPayload, PiEvent, PiMessage, SessionState, Turn } from "../web/src/api/types.ts";
 import { consoleReducer, type ConsoleState, initialState, type SessionFlag } from "../web/src/state/console-store.tsx";
-import { awaitingNextTurn } from "../web/src/features/stream/turnFacts.ts";
+import { awaitingNextTurn } from "../web/src/features/stream/turn/turnFacts.ts";
 
 function bootstrap(overrides: Partial<BootstrapPayload> = {}): BootstrapPayload {
 	return {

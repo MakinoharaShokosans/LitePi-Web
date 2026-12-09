@@ -7,8 +7,8 @@
  */
 
 import { memo, useCallback, useMemo } from "react";
-import type { Turn } from "../../api/types.ts";
-import { EntryRow } from "./EntryRow.tsx";
+import type { Turn } from "../../../api/types.ts";
+import { EntryRow } from "../entry/EntryRow.tsx";
 import { toRows } from "./rows.ts";
 import { TurnActions } from "./TurnActions.tsx";
 import { formatTurnElapsed, isSeamOnlyTurn } from "./turnFacts.ts";

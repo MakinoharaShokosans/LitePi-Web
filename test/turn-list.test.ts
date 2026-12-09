@@ -15,7 +15,7 @@ import { act, createElement, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Turn } from "../web/src/api/types.ts";
-import { useTurnList, type TurnListState } from "../web/src/features/stream/useTurnList.ts";
+import { useTurnList, type TurnListState } from "../web/src/features/stream/turn/useTurnList.ts";
 import { newTurn } from "../web/src/state/turns.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

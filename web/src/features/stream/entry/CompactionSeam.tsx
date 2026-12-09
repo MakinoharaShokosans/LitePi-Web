@@ -14,7 +14,7 @@
 
 import { useState } from "react";
 import { Markdown } from "./Markdown.tsx";
-import type { CompactionEntry } from "./rows.ts";
+import type { CompactionEntry } from "../turn/rows.ts";
 import styles from "./CompactionSeam.module.css";
 
 /** `123456` → `123.5k`, because a token count is read, not added up. */

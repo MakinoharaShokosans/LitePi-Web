@@ -12,8 +12,8 @@
  */
 
 import { type CSSProperties, useState } from "react";
-import { SvgIcon, useLeadTip } from "../../primitives/index.ts";
-import type { QueueItem } from "../../state/console-store.tsx";
+import { SvgIcon, useLeadTip } from "../../../primitives/index.ts";
+import type { QueueItem } from "../../../state/console-store.tsx";
 import styles from "./QueueStrip.module.css";
 
 export interface QueueStripProps {

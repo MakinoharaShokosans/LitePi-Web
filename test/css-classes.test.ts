@@ -106,18 +106,18 @@ const asked = new Set(references.map(({ module, name }) => `${module} ${name}`))
 const UNUSED = [
 	// AnsiText paints its palette by name — `styles[tone.className]`, fed from `PALETTE` and
 	// `BASIC_256` — so none of the twelve ever appears as a literal `styles.x`.
-	"features/stream/AnsiText.module.css black",
-	"features/stream/AnsiText.module.css blue",
-	"features/stream/AnsiText.module.css bold",
-	"features/stream/AnsiText.module.css brightBlack",
-	"features/stream/AnsiText.module.css cyan",
-	"features/stream/AnsiText.module.css dim",
-	"features/stream/AnsiText.module.css green",
-	"features/stream/AnsiText.module.css magenta",
-	"features/stream/AnsiText.module.css red",
-	"features/stream/AnsiText.module.css white",
-	"features/stream/AnsiText.module.css whiteBright",
-	"features/stream/AnsiText.module.css yellow",
+	"features/stream/entry/AnsiText.module.css black",
+	"features/stream/entry/AnsiText.module.css blue",
+	"features/stream/entry/AnsiText.module.css bold",
+	"features/stream/entry/AnsiText.module.css brightBlack",
+	"features/stream/entry/AnsiText.module.css cyan",
+	"features/stream/entry/AnsiText.module.css dim",
+	"features/stream/entry/AnsiText.module.css green",
+	"features/stream/entry/AnsiText.module.css magenta",
+	"features/stream/entry/AnsiText.module.css red",
+	"features/stream/entry/AnsiText.module.css white",
+	"features/stream/entry/AnsiText.module.css whiteBright",
+	"features/stream/entry/AnsiText.module.css yellow",
 ];
 
 describe("a class name a component asks for", () => {

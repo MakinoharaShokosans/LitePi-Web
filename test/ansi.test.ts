@@ -8,7 +8,7 @@
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it } from "vitest";
-import { type AnsiSegment, AnsiText, parseAnsi } from "../web/src/features/stream/AnsiText.tsx";
+import { type AnsiSegment, AnsiText, parseAnsi } from "../web/src/features/stream/entry/AnsiText.tsx";
 
 // React only narrates warnings out of act() when the test environment says it may.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

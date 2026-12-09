@@ -7,7 +7,7 @@
  */
 
 import { useConsole } from "../../../state/console-store.tsx";
-import { QueueStrip } from "../QueueStrip.tsx";
+import { QueueStrip } from "./QueueStrip.tsx";
 
 export interface ComposerQueueProps {
 	/** How the next send behaves while a turn runs: queued locally, or steered in. */

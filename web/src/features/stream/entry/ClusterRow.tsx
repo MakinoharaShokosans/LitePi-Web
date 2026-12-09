@@ -12,7 +12,7 @@
 
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { CLUSTER_KEEP, clusterSummary, stepTotal, type Row } from "./rows.ts";
+import { CLUSTER_KEEP, clusterSummary, stepTotal, type Row } from "../turn/rows.ts";
 import styles from "./ClusterRow.module.css";
 
 export interface ClusterRowProps {

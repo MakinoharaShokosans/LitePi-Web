@@ -18,22 +18,22 @@ import {
 } from "../../primitives/index.ts";
 import type { ThinkingDisplayMode } from "../../state/console-store.tsx";
 import { useConsole } from "../../state/console-store.tsx";
-import { DiffModal } from "./DiffModal.tsx";
-import { EmptyTranscript } from "./EmptyTranscript.tsx";
+import { DiffModal } from "./turn/DiffModal.tsx";
+import { EmptyTranscript } from "./empty/EmptyTranscript.tsx";
 import { canSwitchModel, MODEL_TRIGGER_ID } from "./composer/ComposerControls.tsx";
-import { EngineeringComposer } from "./EngineeringComposer.tsx";
+import { EngineeringComposer } from "./composer/EngineeringComposer.tsx";
 import styles from "./InferenceStream.module.css";
-import { PendingTurn } from "./PendingTurn.tsx";
-import { awaitingNextTurn, foldsDelivery, nextTurnNumber } from "./turnFacts.ts";
-import { TurnBlock } from "./TurnBlock.tsx";
-import { TurnRail } from "./TurnRail.tsx";
-import { useTurnList } from "./useTurnList.ts";
+import { PendingTurn } from "./turn/PendingTurn.tsx";
+import { awaitingNextTurn, foldsDelivery, nextTurnNumber } from "./turn/turnFacts.ts";
+import { TurnBlock } from "./turn/TurnBlock.tsx";
+import { TurnRail } from "./turn/TurnRail.tsx";
+import { useTurnList } from "./turn/useTurnList.ts";
 
 // The row model and its folding rules are this module's contract: the step-cluster and
 // compaction-seam tests read them from here, not from where they moved to.
-export { CLUSTER_KEEP, CLUSTER_MIN, clusterRows, clusterSummary, toRows } from "./rows.ts";
-export type { CompactionEntry, Row, StepCounts } from "./rows.ts";
-export { isSeamOnlyTurn } from "./turnFacts.ts";
+export { CLUSTER_KEEP, CLUSTER_MIN, clusterRows, clusterSummary, toRows } from "./turn/rows.ts";
+export type { CompactionEntry, Row, StepCounts } from "./turn/rows.ts";
+export { isSeamOnlyTurn } from "./turn/turnFacts.ts";
 
 const THINKING_MODES: HingeOption<ThinkingDisplayMode>[] = [
 	{ value: "collapsed", label: "折叠" },

@@ -7,8 +7,8 @@
  */
 
 import { useState } from "react";
-import type { ConsoleError } from "../../api/types.ts";
-import { SvgIcon } from "../../primitives/index.ts";
+import type { ConsoleError } from "../../../api/types.ts";
+import { SvgIcon } from "../../../primitives/index.ts";
 import styles from "./ErrorCard.module.css";
 
 export interface ErrorCardProps {

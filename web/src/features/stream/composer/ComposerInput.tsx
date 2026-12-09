@@ -11,8 +11,8 @@
 import { type ClipboardEvent, type KeyboardEvent, type RefObject } from "react";
 import { SendStopMorphIcon, useLeadTip } from "../../../primitives/index.ts";
 import { useConsole } from "../../../state/console-store.tsx";
-import completionStyles from "../ComposerCompletion.module.css";
-import styles from "../EngineeringComposer.module.css";
+import completionStyles from "./ComposerCompletion.module.css";
+import styles from "./EngineeringComposer.module.css";
 import { pastedImages } from "./attachments.ts";
 import type { ComposerCompletion } from "./completion.ts";
 import { resolveComposerKey } from "./keyboard.ts";

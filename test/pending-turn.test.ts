@@ -11,7 +11,7 @@
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PendingTurn } from "../web/src/features/stream/PendingTurn.tsx";
+import { PendingTurn } from "../web/src/features/stream/turn/PendingTurn.tsx";
 import { stubLayoutApis } from "./dom-stubs.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

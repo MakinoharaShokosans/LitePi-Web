@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ThinkingLevel } from "../../../api/types.ts";
 import { HingeDropdown, type HingeOption, SvgIcon, useLeadTip } from "../../../primitives/index.ts";
 import { type ConsoleState, useConsole } from "../../../state/console-store.tsx";
-import styles from "../EngineeringComposer.module.css";
+import styles from "./EngineeringComposer.module.css";
 import { ComposerSendButton } from "./ComposerInput.tsx";
 
 const THINKING_LABELS: Record<ThinkingLevel, string> = {

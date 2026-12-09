@@ -15,7 +15,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BootstrapPayload, PiEvent } from "../web/src/api/types.ts";
 import { ConsoleProvider, useConsole } from "../web/src/state/console-store.tsx";
-import { EngineeringComposer } from "../web/src/features/stream/EngineeringComposer.tsx";
+import { EngineeringComposer } from "../web/src/features/stream/composer/EngineeringComposer.tsx";
 import { stubLayoutApis } from "./dom-stubs.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

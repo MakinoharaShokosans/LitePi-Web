@@ -7,8 +7,8 @@
  */
 
 import { memo, useEffect, useState } from "react";
-import type { ToolCallView } from "../../api/types.ts";
-import { SvgIcon, useLeadTip } from "../../primitives/index.ts";
+import type { ToolCallView } from "../../../api/types.ts";
+import { SvgIcon, useLeadTip } from "../../../primitives/index.ts";
 import { AnsiText } from "./AnsiText.tsx";
 import styles from "./ToolCallCard.module.css";
 

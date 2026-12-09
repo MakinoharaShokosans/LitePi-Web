@@ -6,9 +6,9 @@
  */
 
 import { useEffect, useState } from "react";
-import type { DiffPayload } from "../../api/types.ts";
-import { BlueprintModal, SvgIcon, useLeadTip } from "../../primitives/index.ts";
-import { useConsole } from "../../state/console-store.tsx";
+import type { DiffPayload } from "../../../api/types.ts";
+import { BlueprintModal, SvgIcon, useLeadTip } from "../../../primitives/index.ts";
+import { useConsole } from "../../../state/console-store.tsx";
 import styles from "./DiffModal.module.css";
 
 export interface DiffModalProps {

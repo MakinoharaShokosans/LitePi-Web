@@ -3,7 +3,7 @@
  * all, and which turns stay mounted. Pure — the shell that draws them is `TurnBlock.tsx`.
  */
 
-import type { Turn } from "../../api/types.ts";
+import type { Turn } from "../../../api/types.ts";
 
 export const MAX_TURN_NODES = 24;
 

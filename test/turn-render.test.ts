@@ -15,7 +15,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it } from "vitest";
 import type { TimelineEntry, Turn } from "../web/src/api/types.ts";
-import { TurnBlock } from "../web/src/features/stream/TurnBlock.tsx";
+import { TurnBlock } from "../web/src/features/stream/turn/TurnBlock.tsx";
 import {
 	ConsoleContext,
 	type ConsoleContextValue,
