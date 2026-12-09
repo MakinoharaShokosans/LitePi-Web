@@ -232,13 +232,39 @@ describe("while a turn is running", () => {
 });
 
 describe("a local command", () => {
-	it("clears the field without asking pi", async () => {
+	it("runs it from the list, without asking pi", async () => {
 		await mount();
 		await type("/clear");
 		await press("Enter");
 
+		// Enter with the `/` list open accepts the highlighted row: sending here would ask pi to
+		// run a half-typed word, and a local command is answered by the console itself.
+		expect(bridge.prompt).not.toHaveBeenCalled();
+		expect(field().value).toBe("");
+	});
+
+	it("runs it when the list is closed, so a space is not a way to send it to pi", async () => {
+		await mount();
+		// The trailing space ends the token, so there is no list to accept: this is `submit`'s
+		// own routing, which has to answer the same command.
+		await type("/clear ");
+		await press("Enter");
+
 		expect(field().value).toBe("");
 		expect(bridge.prompt).not.toHaveBeenCalled();
+	});
+
+	it("fills in a command pi owns instead of sending it half-typed", async () => {
+		await mount(
+			payload({ commands: [{ name: "review", description: "评审改动", source: "prompt" }] }),
+		);
+		await type("/review");
+		await press("Enter");
+
+		// pi's own command is not the console's to run: the row completes the draft so the
+		// operator can add an argument, and the next Enter sends it.
+		expect(bridge.prompt).not.toHaveBeenCalled();
+		expect(field().value).toBe("/review ");
 	});
 
 	it("starts a session for /new", async () => {
