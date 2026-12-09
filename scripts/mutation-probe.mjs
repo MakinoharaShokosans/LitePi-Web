@@ -102,8 +102,8 @@ const PROBES = [
 	{
 		name: "a mousedown on an option commits it",
 		file: "web/src/primitives/Combobox.tsx",
-		find: "\t\t\t\t\t\t\t\t\t\tonMouseDown={(event) => event.preventDefault()}\n\t\t\t\t\t\t\t\t\t\tonClick={() => pick(index)}",
-		replace: "\t\t\t\t\t\t\t\t\t\tonMouseDown={() => pick(index)}\n\t\t\t\t\t\t\t\t\t\tonClick={() => pick(index)}",
+		find: "\t\t\t\t\t\t\tonMouseDown={(event) => event.preventDefault()}\n\t\t\t\t\t\t\tonClick={() => pick(index)}",
+		replace: "\t\t\t\t\t\t\tonMouseDown={() => pick(index)}\n\t\t\t\t\t\t\tonClick={() => pick(index)}",
 		tests: ["test/combobox.test.ts"],
 	},
 	{
