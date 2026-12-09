@@ -44,6 +44,27 @@ const PROBES = [
 		tests: ["test/step-cluster.test.ts"],
 	},
 	{
+		name: "the page is asked for one turn later than the one it starts at",
+		file: "web/src/state/paint-actions.ts",
+		find: "\t\t\t\tconst page = await client.messagePage(oldest);",
+		replace: "\t\t\t\tconst page = await client.messagePage(oldest - 1);",
+		tests: ["test/transcript-view.test.ts"],
+	},
+	{
+		name: "the older-page banner is drawn whether or not an older page exists",
+		file: "web/src/features/stream/InferenceStream.tsx",
+		find: "\t\t\t\t\t\t\t\t{state.hasMore ? (",
+		replace: "\t\t\t\t\t\t\t\t{true ? (",
+		tests: ["test/transcript-view.test.ts"],
+	},
+	{
+		name: "a turn's key carries the moment it started, so every repaint remounts it",
+		file: "web/src/state/wire.ts",
+		find: "\t\t\tid: `turn_${index}`,",
+		replace: "\t\t\tid: `turn_${index}_${startedAt ?? 0}`,",
+		tests: ["test/transcript-view.test.ts"],
+	},
+	{
 		name: "a window is centred on the newest turn whatever the reader is reading",
 		file: "web/src/features/stream/turnFacts.ts",
 		find: "\tconst center = activeIndex === -1 ? nodes.length - 1 : activeIndex;",
@@ -55,7 +76,7 @@ const PROBES = [
 		file: "web/src/features/stream/turnFacts.ts",
 		find: "\treturn input.pending || (input.running && input.activeTurnId === null);",
 		replace: "\treturn input.pending;",
-		tests: ["test/turn-facts.test.ts"],
+		tests: ["test/turn-facts.test.ts", "test/transcript-view.test.ts"],
 	},
 	{
 		name: "a page carries the folds of every page above it",
