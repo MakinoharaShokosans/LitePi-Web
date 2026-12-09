@@ -175,6 +175,7 @@ describe("what a project row offers", () => {
 		await click(items()[0] as Element);
 
 		expect(handlers.onStartSession).toHaveBeenCalledWith("/work/alpha");
+		expect(handlers.onClose).toHaveBeenCalled();
 	});
 
 	it("names the project in the delete dialog", async () => {
