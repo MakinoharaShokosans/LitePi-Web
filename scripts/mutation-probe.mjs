@@ -74,8 +74,8 @@ const PROBES = [
 	{
 		name: "a saved API key is echoed back in the provider snapshot",
 		file: "server/providers/catalog.ts",
-		find: "\t\t\tcredential: credentialOf(id, entry, auth, process.env),",
-		replace: "\t\t\tcredential: (auth[id]?.key as string | undefined) ?? credentialOf(id, entry, auth, process.env),",
+		find: "\t\t\tcredential: credentialOf(id, undefined, auth, process.env),",
+		replace: "\t\t\tcredential: (auth[id]?.key as string | undefined) ?? credentialOf(id, undefined, auth, process.env),",
 		tests: ["test/provider-credentials.test.ts"],
 	},
 	{
