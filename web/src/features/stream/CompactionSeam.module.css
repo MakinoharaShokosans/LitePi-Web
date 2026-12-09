@@ -9,6 +9,8 @@
   gap: 8px;
 }
 
+/* The same row whether it can be opened or not: only the pointer changes. */
+.compactionLine,
 .compactionToggle {
   display: flex;
   align-items: center;
@@ -21,11 +23,37 @@
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
   letter-spacing: 0.02em;
+}
+
+.compactionToggle {
   cursor: pointer;
 }
 
-.compactionToggle:disabled {
-  cursor: default;
+/* A fold in progress: the one thing on the transcript that is still moving. It stops under
+   reduced motion — a spinner is not information, the word next to it is. */
+.spinner {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border: 1px solid var(--line-mid);
+  border-top-color: var(--ink-hint);
+  border-radius: 50%;
+  vertical-align: -1px;
+  animation: compaction-spin 900ms linear infinite;
+}
+
+@keyframes compaction-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+    opacity: 0.6;
+  }
 }
 
 .compactionRule {
@@ -42,7 +70,7 @@
   white-space: nowrap;
 }
 
-.compactionToggle:hover:not(:disabled) .compactionText {
+.compactionToggle:hover .compactionText {
   color: var(--ink-primary);
 }
 

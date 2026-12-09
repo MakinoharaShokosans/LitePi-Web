@@ -252,7 +252,7 @@ write-only, and an empty box means "keep what is stored".
 
 9. **A fold marker is not a turn.** A compaction that runs with no turn on screen adds a seam
    row to hold the boundary, and that row carries the page's offset instead of a number of its
-   own: a resumed conversation whose page starts at turn 26 must open its next turn as `#27`
+   own (invariant 23 puts every other fold inside the turn it interrupted): a resumed conversation whose page starts at turn 26 must open its next turn as `#27`
    even when a `/compact` got there first. The probably-wrong `#1` relabelled the session from
    the top, and two rows then claimed the same number. It gets no node on the rail either: a
    node is a labelled jump target, and this row has no label to give it.
@@ -352,6 +352,21 @@ write-only, and an empty box means "keep what is stored".
     it. `turns` overrides the count for a caller that wants more, clamped to twenty; the ceiling
     is what stops one pathological turn from being asked for five times over.
 
+23. **A fold is a position, and the transcript is a queue.** A compaction is not a footnote
+    about the session, it is a place in it: `pi` wrote the entry between two messages, so the
+    record carries `offset` — how many message entries came before it — and the seam is drawn
+    *there*, between the step before it and the step after. Drawn from a timestamp it landed
+    wherever the clock happened to agree with a turn's start; hoisted above the page with the
+    session's other folds it said "something was folded, somewhere" and hid which stretch of work
+    went. The line has two states: `压缩中` with a spinner while `pi` folds (the one loop on the
+    transcript, and it stops under reduced motion), then `压缩完毕 · 41.2k → 9.8k tokens ·
+    点击查看` with the summary one click away. Folding an old turn down to its delivery keeps
+    every seam standing: a fold is not work, and the row that says how much work it took must not
+    swallow the row that says where the context was replaced. The window itself is a queue of
+    five top-level turns — a sixth pushes the oldest out, paging back is the reader asking for
+    more and is left alone, and the next turn closes the window again, which is what "the newest
+    five" means.
+
 ## Testing map
 
 The suite is the reason a change this size is safe to make: `pnpm test` (vitest, Node for the
@@ -372,7 +387,8 @@ test go". Which file holds which invariant:
 | `test/reducer.test.ts` | the transitions a user cannot redo: a streaming turn, a tool card that opens and closes, a run that ends the way it ended, per-session flags |
 | `test/wire.test.ts` | rebuilding a transcript from stored messages — the path every bootstrap and every session switch takes |
 | `test/sessions.test.ts` | discovery and paging off disk: the summary cache, page boundaries, and the fence that keeps a rename, fork or delete inside the session tree |
-| `test/compaction-seams.test.ts` | where a seam is drawn and how many lines it takes (ADR 0001, ADR 0002) |
+| `test/compaction-seams.test.ts` | where a seam is drawn, how many lines it takes, and that folding a turn never hides it (ADR 0001, ADR 0002) |
+| `test/turn-window.test.ts` | the five-turn window: a sixth turn pushes the oldest out, a prepend does not, and the page edge follows the window |
 | `test/step-cluster.test.ts` | the middle of a long run folding, and what may never fold (ADR 0003) |
 | `test/turn-rail.test.ts` | which turns get a node, and that a fold marker gets none |
 | `test/turn-facts.test.ts` | what number the next turn wears, and when the list must say a turn is starting |

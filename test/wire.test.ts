@@ -214,7 +214,7 @@ describe("compaction seams in a replayed history", () => {
 
 	it("puts a seam on the last turn written before it", () => {
 		const turns = turnsFromMessages([prompt("第一问", 1000), prompt("第二问", 5000)], [
-			{ at: 3000, summary: "第一个问题折叠了", tokensBefore: 900 },
+			{ at: 3000, offset: 1, summary: "第一个问题折叠了", tokensBefore: 900 },
 		]);
 		expect(turns).toHaveLength(2);
 		expect(turns[0]?.entries).toMatchObject([{ kind: "compaction", summary: "第一个问题折叠了", tokensBefore: 900 }]);
@@ -222,7 +222,9 @@ describe("compaction seams in a replayed history", () => {
 	});
 
 	it("puts a seam that predates every surviving turn above the first one", () => {
-		const turns = turnsFromMessages([prompt("只剩这一问", 5000)], [{ at: 1000, summary: "更早的对话" }]);
+		const turns = turnsFromMessages([prompt("只剩这一问", 5000)], [
+			{ at: 1000, offset: 0, summary: "更早的对话" },
+		]);
 		// Above it, as its own prompt-less block: the fold came before that message was written,
 		// so drawing it inside the turn would date the fold to after the question.
 		expect(turns).toHaveLength(2);

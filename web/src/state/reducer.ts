@@ -24,7 +24,12 @@ function hydrate(state: ConsoleState, payload: BootstrapPayload): ConsoleState {
 	// "正在准备这一轮…" over an answer still arriving, and `withActiveTurn` had no id to append
 	// the rest to. Re-attaching the last turn is what makes a revisit resume instead of restart.
 	const streaming = payload.state?.isStreaming === true;
-	const turns = turnsFromMessages(payload.messages, payload.compactions, payload.turnOffset ?? 0);
+	const turns = turnsFromMessages(
+		payload.messages,
+		payload.compactions,
+		payload.turnOffset ?? 0,
+		payload.oldestOffset ?? 0,
+	);
 	const live = streaming ? turns.at(-1) : undefined;
 	if (live !== undefined) live.status = "streaming";
 	return {
@@ -66,6 +71,34 @@ function hydrate(state: ConsoleState, payload: BootstrapPayload): ConsoleState {
 		extensionTitle: null,
 		// A half-typed message belongs to the workspace it was typed in.
 		draft: sameWorkspace ? state.draft : "",
+	};
+}
+
+/**
+ * The live window: five top-level turns, held as a queue. A sixth pushes the oldest one out, so
+ * a session left open all afternoon keeps the same amount of transcript in memory and the same
+ * amount on screen.
+ *
+ * Only a turn *appended* at the tail pushes one out. Paging back is the reader asking for more,
+ * and a queue that dropped what they just loaded would be the console arguing with them; the
+ * window closes again on the next turn, which is what "the newest five" means.
+ */
+export const MAX_TURNS = 5;
+
+function windowed(previous: ConsoleState, next: ConsoleState): ConsoleState {
+	if (next.turns.length <= MAX_TURNS) return next;
+	const appended = next.turns.at(-1)?.id !== previous.turns.at(-1)?.id;
+	if (!appended) return next;
+	const kept = next.turns.slice(-MAX_TURNS);
+	return {
+		...next,
+		turns: kept,
+		// The turns that fell out are above the window, so there is something to load again — and
+		// the next page has to start where the window now does, or `载入更早` would ask for a page
+		// that overlaps what is on screen.
+		hasMore: true,
+		pagedBack: false,
+		oldestOffset: kept[0]?.offset ?? next.oldestOffset,
 	};
 }
 
@@ -120,12 +153,12 @@ export function consoleReducer(state: ConsoleState, action: Action): ConsoleStat
 			};
 		case "begin_command_turn": {
 			const turn = newTurn(nextTurnIndex(state), action.prompt);
-			return {
+			return windowed(state, {
 				...state,
 				turns: [...state.turns, turn],
 				activeTurnId: turn.id,
 				pendingEchoTurnId: turn.id,
-			};
+			});
 		}
 		case "command_failed": {
 			const pending = state.pendingEchoTurnId;
@@ -243,7 +276,12 @@ export function consoleReducer(state: ConsoleState, action: Action): ConsoleStat
 			// Ids from the older page would collide with the painted ones, so they are rebased.
 			// Indices are not: each turn carries the number its own page gave it, which counts
 			// from the start of the conversation.
-			const older = turnsFromMessages(action.messages, action.compactions, action.turnOffset).map(
+			const older = turnsFromMessages(
+				action.messages,
+				action.compactions,
+				action.turnOffset,
+				action.oldestOffset,
+			).map(
 				(turn, index) => ({ ...turn, id: `turn_${action.oldestOffset}_${index + 1}` }),
 			);
 			/**
@@ -284,8 +322,8 @@ export function consoleReducer(state: ConsoleState, action: Action): ConsoleStat
 			};
 		}
 		case "apply_event":
-			return applyEvent(state, action.event);
+			return windowed(state, applyEvent(state, action.event));
 		case "apply_events":
-			return applyEvents(state, action.events);
+			return windowed(state, applyEvents(state, action.events));
 	}
 }

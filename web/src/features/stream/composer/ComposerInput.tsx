@@ -182,21 +182,26 @@ export function ComposerSendButton({ hasPayload, onSend }: ComposerSendButtonPro
 	const sendTip = useLeadTip(state.running ? "中止当前回合" : "发送指令", state.running ? "Esc" : "Enter");
 	// The demo transport has no pi behind it: typing would suggest a message goes out.
 	const demo = state.connection === "demo";
+	// An empty draft during a run means the click aborts; any text means it still sends.
+	const aborting = state.running && state.draft.trim().length === 0;
 
 	return (
 		<button
 			type="button"
 			className={`eng-icon-btn ${styles.sendButton}`}
 			data-pending={state.pending ? "true" : "false"}
+			data-abort={aborting ? "true" : "false"}
 			data-active={
-				state.pending || state.running || state.draft.trim().length > 0 || hasPayload ? "true" : "false"
+				!aborting && (state.pending || state.running || state.draft.trim().length > 0 || hasPayload)
+					? "true"
+					: "false"
 			}
 			// A send that pi has not acknowledged yet must not be sent twice.
 			disabled={state.pending || demo}
 			onClick={onSend}
 			{...sendTip}
 		>
-			<SendStopMorphIcon running={state.running && state.draft.trim().length === 0} size={14} />
+			<SendStopMorphIcon running={aborting} size={14} />
 			{state.pending ? <span className={styles.sendLabel}>发送中…</span> : null}
 		</button>
 	);

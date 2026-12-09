@@ -43,54 +43,23 @@ export function SidebarMorphIcon({ collapsed, size = 15 }: { collapsed: boolean;
 	);
 }
 
-/** Mechanical linkage morphing icon: Send arrow <-> Stop square */
+/** Send arrow <-> abort ring: a centred dot inside a red ring, the one glyph that reads
+ * as "stop this" without a caption. The two states cross-fade so the button never shows
+ * an in-between mark whose meaning is unclear. */
 export function SendStopMorphIcon({ running, size = 15 }: { running: boolean; size?: number }) {
-	const t = "transform 200ms var(--ease-mechanical)";
+	const t = "opacity 150ms var(--ease-mechanical)";
 	return (
 		<svg width={size} height={size} {...SVG_BASE}>
-			<line
-				x1="12"
-				y1="19"
-				x2="12"
-				y2="5"
-				style={{
-					transformOrigin: "12px 12px",
-					transform: running ? "rotate(90deg) scaleY(0.55) translateY(-5px)" : "none",
-					transition: t,
-				}}
-			/>
-			<line
-				x1="6"
-				y1="11"
-				x2="12"
-				y2="5"
-				style={{
-					transformOrigin: "12px 12px",
-					transform: running ? "rotate(-45deg) translate(3px, 4px)" : "none",
-					transition: t,
-				}}
-			/>
-			<line
-				x1="18"
-				y1="11"
-				x2="12"
-				y2="5"
-				style={{
-					transformOrigin: "12px 12px",
-					transform: running ? "rotate(45deg) translate(-3px, 4px)" : "none",
-					transition: t,
-				}}
-			/>
-			<line
-				x1="7"
-				y1="17"
-				x2="17"
-				y2="17"
-				style={{
-					opacity: running ? 1 : 0.25,
-					transition: t,
-				}}
-			/>
+			<g style={{ opacity: running ? 0 : 1, transition: t }}>
+				<line x1="12" y1="19" x2="12" y2="5" />
+				<line x1="6" y1="11" x2="12" y2="5" />
+				<line x1="18" y1="11" x2="12" y2="5" />
+				<line x1="7" y1="17" x2="17" y2="17" style={{ opacity: 0.25 }} />
+			</g>
+			<g style={{ opacity: running ? 1 : 0, transition: t }}>
+				<circle cx="12" cy="12" r="7.2" />
+				<circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none" />
+			</g>
 		</svg>
 	);
 }

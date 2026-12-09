@@ -126,6 +126,14 @@ export type TimelineEntry =
 			tokensAfter?: number;
 			/** The summary pi replaced the earlier turns with. */
 			summary?: string;
+			/**
+			 * A fold the console watched happen. `running` while pi is folding — the line spins —
+			 * and `done` once the summary is in hand, which is the only state with something to
+			 * open. History read from a file is always `done`.
+			 */
+			state?: "running" | "done";
+			/** A fold that stopped without folding anything. */
+			aborted?: boolean;
 		};
 
 export interface Turn {
@@ -137,6 +145,11 @@ export interface Turn {
 	elapsedMs: number;
 	/** Wall clock at turn start, used for the live elapsed readout. */
 	startedAt: number;
+	/**
+	 * Where this turn starts in the session file, in message entries. Only a turn painted from
+	 * the file has one; it is what lets the five-turn window say where it now begins.
+	 */
+	offset?: number;
 	model?: string;
 	/** True when the turn was stopped by 中止 instead of finishing on its own. */
 	aborted?: boolean;

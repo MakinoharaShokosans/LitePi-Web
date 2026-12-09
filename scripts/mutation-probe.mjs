@@ -33,6 +33,34 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 /** Every probe: the line to break, and the tests that are supposed to notice. */
 const PROBES = [
 	{
+		name: "a fold is placed by timestamp again, so it lands at the end of a turn",
+		file: "web/src/state/wire.ts",
+		find: "\t\tplaceSeamsBefore(index);",
+		replace: "\t\tvoid index;",
+		tests: ["test/compaction-seams.test.ts", "test/wire.test.ts"],
+	},
+	{
+		name: "folding an old turn hides the seam inside its work",
+		file: "web/src/features/stream/rows.ts",
+		find: '\t\tif (row.kind === "seams") {',
+		replace: '\t\tif (row.kind === "reads") {',
+		tests: ["test/compaction-seams.test.ts"],
+	},
+	{
+		name: "a fold in progress is counted with the finished ones",
+		file: "web/src/features/stream/rows.ts",
+		find: '\t\t\tif (entry.state === "running") {',
+		replace: '\t\t\tif (entry.state === "done") {',
+		tests: ["test/compaction-seams.test.ts"],
+	},
+	{
+		name: "the transcript grows past its window",
+		file: "web/src/state/reducer.ts",
+		find: "\tconst kept = next.turns.slice(-MAX_TURNS);",
+		replace: "\tconst kept = next.turns;",
+		tests: ["test/turn-window.test.ts"],
+	},
+	{
 		name: "a page is cut by message count instead of by turns",
 		file: "server/sessions/page.ts",
 		find: "export const TURNS_PER_PAGE = 5;",

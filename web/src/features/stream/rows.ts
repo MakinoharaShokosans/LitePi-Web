@@ -118,11 +118,35 @@ export function foldDelivery(rows: Row[]): Row[] {
 	const cut = answer > 0 ? answer : Math.max(rows.length - 2, 0);
 	const work = rows.slice(0, cut);
 	if (work.length === 0) return rows;
-	const first = work[0];
-	return [
-		{ key: `work_${first?.key ?? "0"}`, kind: "work", rows: work, counts: countSteps(work) },
-		...rows.slice(cut),
-	];
+	// A seam is not work. Folding the road must leave the folds standing, or the one line that
+	// says where the context was replaced is hidden inside the line that says how much work it
+	// took — which is exactly the part of the road a reader is looking for.
+	const folded: Row[] = [];
+	let run: Row[] = [];
+	const flush = (): void => {
+		if (run.length === 0) return;
+		const counts = countSteps(run);
+		// Nothing counted is nothing to count: a turn of pure prose folded to "本轮 0 步" hid two
+		// paragraphs behind a line that said it had done nothing. Its rows stay as they are.
+		if (stepTotal(counts) === 0) {
+			folded.push(...run);
+			run = [];
+			return;
+		}
+		const first = run[0];
+		folded.push({ key: `work_${first?.key ?? folded.length}`, kind: "work", rows: run, counts });
+		run = [];
+	};
+	for (const row of work) {
+		if (row.kind === "seams") {
+			flush();
+			folded.push(row);
+			continue;
+		}
+		run.push(row);
+	}
+	flush();
+	return [...folded, ...rows.slice(cut)];
 }
 
 /**
@@ -205,6 +229,14 @@ export function toRows(entries: TimelineEntry[]): Row[] {
 			continue;
 		}
 		if (entry.kind === "compaction") {
+			// A fold in progress is its own row: the line that spins says "now", and the finished
+			// ones around it are history. Folding them together would draw a spinner over a count.
+			if (entry.state === "running") {
+				flushSeams();
+				flush();
+				rows.push({ key: entry.id, kind: "entry", entry });
+				continue;
+			}
 			flush();
 			seams.push(entry);
 			continue;

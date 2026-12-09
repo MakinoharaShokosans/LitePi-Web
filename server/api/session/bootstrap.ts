@@ -137,7 +137,7 @@ async function liveBootstrap(context: BridgeContext, entry: SessionEntry): Promi
 		commands,
 		stats,
 		messages: messages.messages.slice(start),
-		compactions: compactionsFrom(entries),
+		compactions: compactionsFrom(entries, messages.messages),
 	};
 }
 
@@ -200,8 +200,14 @@ async function emptyBootstrap(context: BridgeContext, cwd: string): Promise<Boot
 	};
 }
 
-/** pi's compaction entries are the only record of where the context was folded. */
-function compactionsFrom(entries: RawSessionEntry[]): CompactionRecord[] {
+/**
+ * pi's compaction entries are the only record of where the context was folded.
+ *
+ * The seam's position is how many messages came before it, counted off their timestamps: the
+ * entries and the messages arrive in two separate answers, and the message list is what the
+ * console places the seam against. A message pi did not stamp counts as written before the fold.
+ */
+function compactionsFrom(entries: RawSessionEntry[], messages: PiMessage[]): CompactionRecord[] {
 	return entries.flatMap((entry) => {
 		if (entry.type !== "compaction" || entry.summary === undefined) return [];
 		const at = entry.timestamp === undefined ? Number.NaN : Date.parse(entry.timestamp);
@@ -209,6 +215,7 @@ function compactionsFrom(entries: RawSessionEntry[]): CompactionRecord[] {
 		return [
 			{
 				at,
+				offset: messages.filter((message) => (message.timestamp ?? 0) <= at).length,
 				summary: entry.summary,
 				...(entry.tokensBefore !== undefined ? { tokensBefore: entry.tokensBefore } : {}),
 			},

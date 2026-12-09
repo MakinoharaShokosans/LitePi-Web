@@ -124,55 +124,8 @@
   flex-shrink: 0;
 }
 
-/* A reading, not a control: filled, borderless, and wider than its contents so the figures
-   sit in air instead of against a frame. */
-.meterGroup {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 6px 14px;
-  border: none;
-  border-radius: 999px;
-  background: var(--bg-recessed);
-  box-shadow: var(--shadow-card);
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  color: var(--ink-secondary);
-}
-
-/* The context meter and the cost are the only two figures left; a gap wider than the
-   one inside them keeps them readable as two readings rather than one string. */
-.ctx {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.ctxLabel {
-  font-size: var(--fs-micro);
-  letter-spacing: 0.04em;
-  color: var(--ink-muted);
-}
-
-/* The percent is the number the bar exists for: primary ink, a fixed width so the
-   segments beside it do not shift as the digits change. */
-.ctxValue {
-  min-width: 34px;
-  font-size: var(--fs-label);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-primary);
-  text-align: right;
-}
-
-/* The money figure stays visible but stays quiet: `$` is the unit, so it needs no label. */
-.cost {
-  font-size: var(--fs-label);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-secondary);
-}
-
-/* Background spend: same readout as the meter group, on its own so a phone keeps it. */
+/* Background spend: sessions outside the transcript still cost money, so their total
+   stays visible on its own pill. */
 .bgMeter {
   display: flex;
   align-items: center;
@@ -197,43 +150,6 @@
 
 .bgMeter span[data-level="warn"] {
   color: var(--state-warn);
-}
-
-.segments {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-
-/* Unfilled ticks use the mid line, not the hairline: ten steps have to be countable. */
-/* Unfilled slots use the hairline-plus ink so the scale is countable at 0%. */
-.seg {
-  width: 3px;
-  height: 10px;
-  border-radius: 2px;
-  background: var(--ink-faint);
-}
-
-.seg[data-filled="true"] {
-  background: var(--ink-primary);
-}
-
-/* Context pressure: a quiet readout until the window starts to fill, then a wash of colour
-   behind it. A tint says "look here" without the frame a border would draw. */
-.meterGroup[data-level="warn"] {
-  background: color-mix(in srgb, var(--state-warn) 10%, var(--bg-recessed));
-}
-
-.meterGroup[data-level="high"] {
-  background: color-mix(in srgb, var(--state-danger) 10%, var(--bg-recessed));
-}
-
-.ctxValue[data-level="warn"] {
-  color: var(--state-warn);
-}
-
-.ctxValue[data-level="high"] {
-  color: var(--state-danger);
 }
 
 .offlineBanner {
@@ -355,51 +271,6 @@
   white-space: nowrap;
 }
 
-.statusPill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: var(--bg-recessed);
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  white-space: nowrap;
-}
-
-.calibDot {
-  position: relative;
-  width: 10px;
-  height: 10px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.calibRing {
-  position: absolute;
-  inset: 0;
-  border: 1px solid var(--ink-primary);
-  border-radius: 50%;
-}
-
-.calibRing[data-demo="true"] {
-  border-style: dashed;
-}
-
-.calibCore {
-  width: 4px;
-  height: 4px;
-  background: var(--ink-primary);
-}
-
-/* Idle keeps one quiet dot instead of a capsule that says nothing. */
-@media (max-width: 1099px) {
-  .meterGroup {
-    display: none;
-  }
-}
-
 /*
  * Narrow screens: the title is the one thing that has to survive, so the workspace chip
  * and the provider label give up their room first. The glyphs stay, so nothing becomes
@@ -427,18 +298,8 @@
     min-width: 0;
   }
 
-  .right {
+	.right {
     gap: 4px;
-  }
-
-  /* The run pill says what the abort button already says, so on a phone it keeps the ring
-     and gives its words back to the title. */
-  .statusPill {
-    padding: 3px 9px;
-  }
-
-  .statusLabel {
-    display: none;
   }
 }
 

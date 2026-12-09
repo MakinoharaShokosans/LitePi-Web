@@ -7,7 +7,7 @@
  * pi did not report.
  */
 
-import type { AssistantEvent, ExtensionRequest, PiEvent, TimelineEntry } from "../api/types.ts";
+import type { AssistantEvent, ExtensionRequest, PiEvent } from "../api/types.ts";
 import { foldNotice } from "./notices.ts";
 import type { ConsoleState, ExtensionNotice } from "./types.ts";
 import {
@@ -20,7 +20,9 @@ import {
 	lastToolId,
 	newTurn,
 	nextTurnIndex,
-	setCompactionNotice,
+	beginCompactionSeam,
+	clearCompactionSeam,
+	endCompactionSeam,
 	upsertTool,
 	withActiveTurn,
 	withCompactionTarget,
@@ -153,8 +155,10 @@ export function applyEvent(state: ConsoleState, event: PiEvent): ConsoleState {
 		}
 
 		case "compaction_start":
+			// The seam goes in where the work stopped, so the reader can see which stretch of it
+			// the fold took; it spins until the summary arrives.
 			return {
-				...withCompactionTarget(state, (turn) => setCompactionNotice(turn, "上下文压缩中…")),
+				...withCompactionTarget(state, (turn) => beginCompactionSeam(turn, event.reason)),
 				session: state.session ? { ...state.session, isCompacting: true } : state.session,
 			};
 
@@ -163,26 +167,23 @@ export function applyEvent(state: ConsoleState, event: PiEvent): ConsoleState {
 				...state,
 				session: state.session ? { ...state.session, isCompacting: false } : state.session,
 			};
-			if (event.aborted) {
-				return withCompactionTarget(next, (turn) => setCompactionNotice(turn, "压缩已中止"));
-			}
-			if (event.errorMessage) {
-				return withCompactionTarget(next, (turn) => appendError(turn, `压缩失败：${event.errorMessage}`));
-			}
-			const entry: TimelineEntry = {
-				id: `compaction_${Date.now()}`,
-				kind: "compaction",
-				reason: event.reason,
+			const done = {
 				...(event.result?.tokensBefore !== undefined ? { tokensBefore: event.result.tokensBefore } : {}),
 				...((event.result?.estimatedTokensAfter ?? event.result?.tokensAfter) !== undefined
 					? { tokensAfter: event.result?.estimatedTokensAfter ?? event.result?.tokensAfter }
 					: {}),
 				...(event.result?.summary !== undefined ? { summary: event.result.summary } : {}),
 			};
-			return withCompactionTarget(next, (turn) => {
-				const cleared = setCompactionNotice(finalizeStreaming(turn), null);
-				return { ...cleared, entries: [...cleared.entries, entry] };
-			});
+			if (event.errorMessage) {
+				// A fold that failed folded nothing: the spinner would be a lie, so it goes and the
+				// error takes its place.
+				return withCompactionTarget(next, (turn) =>
+					appendError(clearCompactionSeam(finalizeStreaming(turn)), `压缩失败：${event.errorMessage}`),
+				);
+			}
+			return withCompactionTarget(next, (turn) =>
+				endCompactionSeam(finalizeStreaming(turn), event.reason, event.aborted ? { ...done, aborted: true } : done),
+			);
 		}
 
 		case "auto_retry_start":

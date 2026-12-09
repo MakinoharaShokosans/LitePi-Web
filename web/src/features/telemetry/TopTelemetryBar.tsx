@@ -1,11 +1,9 @@
 /**
- * Top telemetry bar: session title, workspace, the context meter, one cost figure, run
- * state and the two drawer toggles.
+ * Top telemetry bar: session title, workspace, background spend, run state and the two
+ * drawer toggles.
  *
- * Only two numbers earn a permanent slot here: how full the context window is, because
- * that changes what you do next, and what the session has cost. The token split and the
- * rest of the frame live in the meter's hover sentence (`formatTelemetry().detail`) — a
- * row of equally weighted mono figures is what the bar used to be and what nobody read.
+ * The context meter and the session cost readout used to have a permanent slot here. They
+ * are gone; `formatTelemetry` stays exported so the reading keeps one formatter and one test.
  */
 
 import { useEffect, useState } from "react";
@@ -14,8 +12,6 @@ import { SvgIcon, useLeadTip } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
 import { BackgroundSessionsPanel } from "./BackgroundSessionsPanel.tsx";
 import styles from "./TopTelemetryBar.module.css";
-
-const SEG_SLOTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
 /**
  * A stats frame as it can arrive: absent before the first refresh, and with a context
@@ -28,13 +24,13 @@ export type TelemetryInput =
 	| null
 	| undefined;
 
-/** What the bar prints at rest, plus the sentence that carries the numbers it dropped. */
+/** The session reading: the context percentage, the money figure and a sentence. */
 export interface TelemetryReading {
-	/** Percent full, rounded for a mono readout; null means pi has not said. */
+	/** Percent full, rounded for a readout; null means pi has not said. */
 	ctxPercent: number | null;
-	/** The one money figure that stays visible, `$` included; `--` before stats land. */
+	/** The money figure, `$` included; `--` before stats land. */
 	cost: string;
-	/** Context, token split and cost as one sentence for the meter's title and label. */
+	/** Context, token split and cost as one sentence for a tooltip or a label. */
 	detail: string;
 }
 
@@ -76,9 +72,9 @@ function present(parts: Array<string | null>): string[] {
 }
 
 /**
- * The bar's whole telemetry reduced to the two figures it prints and the sentence behind
- * them. `ctxPercent` is null whenever pi has no answer, so the meter can print `--`
- * instead of a confident `0%`.
+ * The session's telemetry reduced to the two figures and the sentence behind them.
+ * `ctxPercent` is null whenever pi has no answer, so a caller can print `--` instead of a
+ * confident `0%`.
  */
 export function formatTelemetry(t: TelemetryInput): TelemetryReading {
 	const usage = t?.contextUsage;
@@ -152,33 +148,11 @@ export function TopTelemetryBar() {
 	const extensionPanelTip = useLeadTip("扩展面板：扩展写进来的状态与进度");
 
 	const session = state.session;
-	const stats = state.stats;
-	// The two figures the bar prints, and the sentence behind them; see formatTelemetry.
-	const telemetry = formatTelemetry(stats);
-	const percentText = telemetry.ctxPercent === null ? "--" : `${telemetry.ctxPercent}%`;
-	const queued = state.queued.steering.length + state.queued.followUp.length;
 	// Compaction runs with no turn of its own: without this readout the bar looks idle.
 	const compacting = state.session?.isCompacting === true;
 	// pi's abort stops a compaction as well as a turn, so the control covers both.
 	const abortTip = useLeadTip(compacting ? "中止压缩" : "中止当前回合（Esc 需按两次）", "Esc");
 	const bgTip = useLeadTip("后台会话：其它还在跑的 pi 进程");
-	// 70% is where speed and cost start to move; 85% is where compaction is imminent.
-	const contextLevel =
-		telemetry.ctxPercent === null
-			? "ok"
-			: telemetry.ctxPercent >= 85
-				? "high"
-				: telemetry.ctxPercent >= 70
-					? "warn"
-					: "ok";
-	// A nearly full window is the moment to act, so the advice rides along on the hover.
-	const contextAdvice =
-		contextLevel === "high"
-			? "接近上限：压缩或开新会话能省钱也更快"
-			: contextLevel === "warn"
-				? "注意速度和费用"
-				: "";
-	const meterTitle = contextAdvice ? `${telemetry.detail}；${contextAdvice}` : telemetry.detail;
 	const title = session?.sessionName ?? (state.turns.length > 0 ? "未命名会话" : "新会话");
 
 	// Sessions running outside the painted one still cost money; without this the spend
@@ -299,41 +273,7 @@ export function TopTelemetryBar() {
 				</div>
 
 				<div className={styles.center}>
-					{/* One meter, two figures, no click: it is a readout, and the numbers it no longer
-					    prints line by line are in `title` and in the label the cursor cannot show. */}
-					<div
-						className={styles.meterGroup}
-						data-level={contextLevel}
-						role="group"
-						aria-label={telemetry.detail}
-						title={meterTitle}
-					>
-						<span className={styles.ctx} aria-hidden="true">
-							<span className={styles.ctxLabel}>CTX</span>
-							<span className={styles.segments}>
-								{SEG_SLOTS.map((slot) => (
-									<span
-										key={slot}
-										className={styles.seg}
-										data-filled={
-											telemetry.ctxPercent !== null && telemetry.ctxPercent >= (slot + 1) * 10
-												? "true"
-												: "false"
-										}
-									/>
-								))}
-							</span>
-							<span className={styles.ctxValue} data-level={contextLevel}>
-								{percentText}
-							</span>
-						</span>
-						<span className={styles.cost} aria-hidden="true">
-							{telemetry.cost}
-						</span>
-					</div>
-
-					{/* Its own pill rather than part of the meter group: a phone hides the meter,
-					    and the spend of sessions outside the transcript has to stay visible. */}
+					{/* The spend of sessions outside the transcript stays visible on its own pill. */}
 					{background.length > 0 ? (
 						<button
 							type="button"
@@ -357,28 +297,6 @@ export function TopTelemetryBar() {
 					{state.process === "stopped" && !state.running && !compacting ? (
 						<span className={styles.idlePill} title="没有 pi 进程在跑：点开会话或发送消息时才会启动">
 							○ 未启动
-						</span>
-					) : null}
-
-					{state.running || compacting || queued > 0 || state.connection === "demo" ? (
-						<span className={styles.statusPill}>
-							<span className={styles.calibDot} aria-hidden="true">
-								<span
-									className={`${styles.calibRing} ${state.running || compacting ? "anim-spin-slow" : "anim-pulse-slow"}`}
-									data-state={state.running || compacting ? "running" : "idle"}
-									data-demo={state.connection === "demo" ? "true" : "false"}
-								/>
-								<span className={styles.calibCore} />
-							</span>
-							<span className={styles.statusLabel}>
-								{compacting
-									? "压缩中"
-									: state.running
-										? "运行中"
-										: queued > 0
-											? `排队 ${queued}`
-											: "演示数据"}
-							</span>
 						</span>
 					) : null}
 

@@ -33,7 +33,7 @@ import { initialState, type ConsoleState, type InspectorPanel, type ThinkingDisp
 
 // Where the pieces used to be: a call site never has to learn that the reducer or a type
 // moved into a module of its own.
-export { consoleReducer } from "./reducer.ts";
+export { consoleReducer, MAX_TURNS } from "./reducer.ts";
 export { initialState } from "./types.ts";
 export type {
 	ConnectionStatus,

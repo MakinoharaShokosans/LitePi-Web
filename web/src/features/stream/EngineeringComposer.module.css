@@ -100,6 +100,17 @@
   padding: 0 10px;
 }
 
+/* Abort is the one destructive control in the composer: a red ring around a centre dot
+   reads as stop at a glance, and the tint only appears under the cursor. */
+.sendButton[data-abort="true"] {
+  color: var(--state-danger);
+}
+
+.sendButton[data-abort="true"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--state-danger) 12%, transparent);
+  color: var(--state-danger);
+}
+
 .sendLabel {
   font-family: var(--font-mono);
   font-size: var(--fs-label);

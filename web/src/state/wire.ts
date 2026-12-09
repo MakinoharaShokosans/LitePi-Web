@@ -114,15 +114,23 @@ function toolEntryFromCall(call: ToolCallBlock, status: ToolCallView["status"]):
  * Rebuild numbered turns from the session's message history (bootstrap path).
  *
  * `turnOffset` is how many user messages the session holds before these, so a page painted
- * mid-conversation numbers its first turn `#27` instead of `#1`.
+ * mid-conversation numbers its first turn `#27` instead of `#1`. `pageOffset` is where this page
+ * starts in the file, which is what puts a fold back where it happened: a seam carries the
+ * message index it sits before, and that index only means something next to the page's own.
  */
 export function turnsFromMessages(
 	messages: PiMessage[],
 	compactions: CompactionRecord[] = [],
 	turnOffset = 0,
+	pageOffset = 0,
 ): Turn[] {
 	const turns: Turn[] = [];
 	const tools = new Map<string, ToolCallView>();
+	/** Seams still to be placed, oldest first. */
+	const seams = [...compactions].sort((left, right) => left.offset - right.offset);
+	/** Folds that happened before this page's first message: they belong above the page. */
+	const leading: TimelineEntry[] = [];
+	let nextSeam = 0;
 	let current: Turn | null = null;
 	/**
 	 * How many user messages of *this page* have opened a turn.
@@ -134,7 +142,41 @@ export function turnsFromMessages(
 	 */
 	let usersSeen = 0;
 
-	const openTurn = (userPrompt: string, startedAt?: number, fromUser = false): Turn => {
+	/**
+	 * The seam for one fold, as the transcript draws it.
+	 *
+	 * A fold is a session entry, not a message: pi replaced earlier turns with a summary. Drawn
+	 * where it happened — inside the turn whose work it interrupted — the conversation keeps its
+	 * shape; drawn at the end of the turn, or hoisted above the page with the others, it says
+	 * "something was folded, somewhere" and hides which part of the work it swallowed.
+	 */
+	const seamEntry = (seam: CompactionRecord): TimelineEntry => ({
+		id: `compaction_${seam.at}`,
+		kind: "compaction",
+		reason: "history",
+		state: "done",
+		...(seam.tokensBefore !== undefined ? { tokensBefore: seam.tokensBefore } : {}),
+		...(seam.tokensAfter !== undefined ? { tokensAfter: seam.tokensAfter } : {}),
+		summary: seam.summary,
+	});
+
+	/** Places every seam that sits before message `index` of this page. */
+	const placeSeamsBefore = (index: number): void => {
+		while (nextSeam < seams.length && (seams[nextSeam] as CompactionRecord).offset - pageOffset <= index) {
+			const seam = seams[nextSeam] as CompactionRecord;
+			nextSeam += 1;
+			const entry = seamEntry(seam);
+			if (current === null) leading.push(entry);
+			else current.entries.push(entry);
+		}
+	};
+
+	const openTurn = (
+		userPrompt: string,
+		startedAt?: number,
+		fromUser = false,
+		offset?: number,
+	): Turn => {
 		if (fromUser) usersSeen += 1;
 		const index = Math.max(turnOffset + usersSeen, 1);
 		const turn: Turn = {
@@ -145,20 +187,22 @@ export function turnsFromMessages(
 			status: "streaming",
 			elapsedMs: 0,
 			startedAt: startedAt ?? Date.now(),
+			...(offset !== undefined ? { offset } : {}),
 		};
 		turns.push(turn);
 		current = turn;
 		return turn;
 	};
 
-	for (const message of messages) {
+	for (const [index, message] of messages.entries()) {
+		placeSeamsBefore(index);
 		if (message.role === "user") {
-			openTurn(textFromContent(message.content), message.timestamp, true);
+			openTurn(textFromContent(message.content), message.timestamp, true, pageOffset + index);
 			continue;
 		}
 
 		if (message.role === "bashExecution") {
-			const turn = current ?? openTurn("");
+			const turn = current ?? openTurn("", undefined, false, pageOffset + index);
 			turn.entries.push({
 				id: `${turn.id}_bash_${turn.entries.length}`,
 				kind: "bash",
@@ -176,7 +220,7 @@ export function turnsFromMessages(
 		}
 
 		if (message.role === "assistant") {
-			const turn = current ?? openTurn("");
+			const turn = current ?? openTurn("", undefined, false, pageOffset + index);
 			turn.model = message.model;
 			for (const block of message.content) {
 				if (block.type === "thinking") {
@@ -203,49 +247,12 @@ export function turnsFromMessages(
 		}
 	}
 
+	// Anything left is a fold after this page's last message, or a page with no messages at all.
+	placeSeamsBefore(Number.POSITIVE_INFINITY);
 	for (const turn of turns) {
 		turn.status = "done";
 	}
-	return withCompactions(turns, compactions, turnOffset);
-}
-
-/**
- * Puts the compaction seams back where pi cut them.
- *
- * A compaction is a session entry, not a message: pi folds earlier turns away and writes a
- * summary. Replaying only the surviving messages would show a conversation that silently
- * lost its beginning, so each seam goes on the turn that was last written before it.
- *
- * A seam older than every turn in hand is *history this page does not contain* — the
- * transcript was painted from its newest page, whose first message already comes after the
- * fold. Those go above the first turn, in fold order. They used to be appended to the last
- * turn instead, which drew six folds from six different moments as a ladder under the
- * newest answer; `unshift` in a loop also reversed them, so the oldest read as the newest.
- */
-export function withCompactions(turns: Turn[], compactions: CompactionRecord[], turnOffset = 0): Turn[] {
-	if (compactions.length === 0) return turns;
-	const next = turns.map((turn) => ({ ...turn, entries: [...turn.entries] }));
-	/** Folds that happened before the first turn this page holds, oldest first. */
-	const leading: TimelineEntry[] = [];
-	const folded: CompactionRecord[] = [];
-	for (const compaction of [...compactions].sort((left, right) => left.at - right.at)) {
-		const entry: TimelineEntry = {
-			id: `compaction_${compaction.at}`,
-			kind: "compaction",
-			reason: "history",
-			...(compaction.tokensBefore !== undefined ? { tokensBefore: compaction.tokensBefore } : {}),
-			summary: compaction.summary,
-		};
-		const target = next.findLast((turn) => turn.startedAt <= compaction.at);
-		if (target !== undefined) {
-			target.entries.push(entry);
-			continue;
-		}
-		leading.push(entry);
-		folded.push(compaction);
-	}
-
-	if (leading.length === 0) return next;
+	if (leading.length === 0) return turns;
 	// The folds belong above the conversation, not inside its first turn: a turn block would
 	// print `#1 · 完成` over a prompt the fold came before. This block has no prompt and holds
 	// only seams, so the stream draws it as a banner and the numbering stays with real turns.
@@ -259,9 +266,10 @@ export function withCompactions(turns: Turn[], compactions: CompactionRecord[], 
 		entries: leading,
 		status: "done",
 		elapsedMs: 0,
-		startedAt: leading[0]?.kind === "compaction" ? (folded[0]?.at ?? 0) : 0,
+		startedAt: seams[0]?.at ?? 0,
+		offset: pageOffset,
 	};
-	return [seamTurn, ...next];
+	return [seamTurn, ...turns];
 }
 
 /** Tool results arrive after the assistant message that requested them. */

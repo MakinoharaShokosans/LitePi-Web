@@ -17,6 +17,19 @@ All notable changes are listed here. The format follows
 
 ### Changed
 
+- **A compaction is drawn where it happened, not stacked with the others.** The seam had no
+  position of its own — only a timestamp — so a fold landed wherever the clock agreed with a
+  turn's start, and every fold the session had ever made was hoisted above the page as one
+  banner: `以上对话已压缩为摘要 ×6`. The record now carries the message index it sits at, and the
+  line is drawn inside the turn whose work it interrupted, between the step before it and the
+  step after. A fold the console watches happen is the same line in two states: `压缩中` with a
+  spinner, then `压缩完毕 · 41.2k → 9.8k tokens · 点击查看` once the summary is in hand. Folding an
+  old turn down to its delivery no longer swallows the seam — a fold is not work — and a turn of
+  pure prose is no longer folded into a line claiming `本轮 0 步`.
+- **The transcript is a queue of five turns.** A session left open all afternoon kept every turn
+  it had ever been sent, all still in the DOM. A sixth turn now pushes the oldest out, so what is
+  in memory is what a reader can reach without asking for more. Paging back is an explicit
+  request and is left alone; the next turn closes the window again.
 - **A page is five whole turns, not thirty messages.** The console paged a conversation by
   message count, and a message count is not a unit of anything here: one question can be a
   hundred messages of tool calls. Opening the 40 MB session in this repository therefore painted

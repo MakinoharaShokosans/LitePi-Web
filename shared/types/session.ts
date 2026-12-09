@@ -210,6 +210,16 @@ export interface PiUsage {
 export interface CompactionRecord {
 	/** Epoch milliseconds of the entry that folded the context. */
 	at: number;
+	/**
+	 * How many message entries of the file came before the seam.
+	 *
+	 * This is the seam's position, in the same index space as `oldestOffset`: it says where in
+	 * the transcript the fold happened, which a timestamp can only approximate. A fold that
+	 * happened in the middle of a turn belongs in the middle of that turn.
+	 */
+	offset: number;
 	summary: string;
 	tokensBefore?: number;
+	/** What the context weighed after the fold, when the entry recorded it. */
+	tokensAfter?: number;
 }

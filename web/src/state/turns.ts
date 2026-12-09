@@ -35,9 +35,6 @@ export function withActiveTurn(state: ConsoleState, update: (turn: Turn) => Turn
 	};
 }
 
-/** The row a compaction notice belongs to while nothing is streaming. */
-const COMPACTION_PENDING_ID = "compaction_pending";
-
 /**
  * Compaction is not tied to a turn: a manual /compact runs while the session is idle, and a
  * threshold check folds the context before the next prompt starts. Either way the seam has
@@ -59,13 +56,48 @@ export function withCompactionTarget(state: ConsoleState, update: (turn: Turn) =
 	};
 }
 
-/** Replaces the "in progress" line, so a finished compaction does not leave it behind. */
-export function setCompactionNotice(turn: Turn, text: string | null): Turn {
-	const entries = turn.entries.filter((entry) => entry.id !== COMPACTION_PENDING_ID);
-	if (text === null) return { ...turn, entries };
+/** What a finished fold has to say: the tokens it took, the summary it left. */
+type CompactionDone = Partial<Omit<Extract<TimelineEntry, { kind: "compaction" }>, "id" | "kind" | "state">>;
+
+/**
+ * The seam a running fold is drawn as: appended where the work stopped, because that is where
+ * the fold happened. It is one row, in place — a notice under the turn, or a banner above it,
+ * would say "something was folded, somewhere" and leave the reader guessing which work it took.
+ */
+export function beginCompactionSeam(turn: Turn, reason: string): Turn {
 	return {
 		...turn,
-		entries: [...entries, { id: COMPACTION_PENDING_ID, kind: "notice", level: "info", text }],
+		entries: [
+			...turn.entries,
+			{ id: `compaction_live_${Date.now()}`, kind: "compaction", reason, state: "running" },
+		],
+	};
+}
+
+/** The same row, finished: the spinner stops and the summary becomes something to open. */
+export function endCompactionSeam(turn: Turn, reason: string, done: CompactionDone): Turn {
+	let replaced = false;
+	const entries = turn.entries.map((entry) => {
+		if (replaced || entry.kind !== "compaction" || entry.state !== "running") return entry;
+		replaced = true;
+		return { ...entry, ...done, state: "done" as const };
+	});
+	if (replaced) return { ...turn, entries };
+	// A fold that started before this page was painted: there is no row to finish, so it gets one.
+	return {
+		...turn,
+		entries: [
+			...entries,
+			{ id: `compaction_${Date.now()}`, kind: "compaction", reason, state: "done", ...done },
+		],
+	};
+}
+
+/** Drops a running seam that ended without folding anything. */
+export function clearCompactionSeam(turn: Turn): Turn {
+	return {
+		...turn,
+		entries: turn.entries.filter((entry) => entry.kind !== "compaction" || entry.state !== "running"),
 	};
 }
 

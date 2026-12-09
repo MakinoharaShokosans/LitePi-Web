@@ -40,6 +40,7 @@ export interface TranscriptEntryLine {
 	level?: string;
 	summary?: string;
 	tokensBefore?: number;
+	tokensAfter?: number;
 }
 
 const MESSAGE_ROLES = new Set(["user", "assistant", "toolResult", "bashExecution"]);

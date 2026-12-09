@@ -43,9 +43,11 @@ function compactionOf(entry: TranscriptEntryLine, boundary: number): TranscriptC
 	if (Number.isNaN(at)) return null;
 	return {
 		at,
+		offset: boundary,
 		summary: entry.summary,
 		boundary,
 		...(typeof entry.tokensBefore === "number" ? { tokensBefore: entry.tokensBefore } : {}),
+		...(typeof entry.tokensAfter === "number" ? { tokensAfter: entry.tokensAfter } : {}),
 	};
 }
 

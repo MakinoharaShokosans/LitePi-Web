@@ -17,12 +17,14 @@ export const TURNS_PER_PAGE = 5;
 /** More than this asks for the same turns and a longer wait. */
 export const MAX_PAGE_TURNS = 20;
 
-/** A compaction seam as the console receives it; its position stays behind. */
+/** A compaction seam as the console receives it, with its position in the file's messages. */
 function compactionRecordOf(seam: TranscriptCompaction): CompactionRecord {
 	return {
 		at: seam.at,
+		offset: seam.boundary,
 		summary: seam.summary,
 		...(seam.tokensBefore !== undefined ? { tokensBefore: seam.tokensBefore } : {}),
+		...(seam.tokensAfter !== undefined ? { tokensAfter: seam.tokensAfter } : {}),
 	};
 }
 

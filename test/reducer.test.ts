@@ -180,7 +180,7 @@ describe("turn numbers", () => {
 			type: "hydrate",
 			payload: bootstrap({
 				messages: [{ role: "assistant", content: [{ type: "text", text: "上半段" }], timestamp: 2_000 } as PiMessage],
-				compactions: [{ at: 500, summary: "早先的对话" }],
+				compactions: [{ at: 500, offset: 30, summary: "早先的对话" }],
 				turnOffset: 26,
 				oldestOffset: 30,
 				hasMore: true,
@@ -801,9 +801,10 @@ describe("a compaction between turns", () => {
 		const finished = apply(hydrated(), oneTurn);
 		const compacting = apply(finished, [{ type: "compaction_start", reason: "manual" }]);
 		expect(compacting.session?.isCompacting).toBe(true);
+		// The seam is drawn where the work stopped and spins: it is the fold, not a notice about it.
 		expect(compacting.turns.at(-1)?.entries.at(-1)).toMatchObject({
-			kind: "notice",
-			text: "上下文压缩中…",
+			kind: "compaction",
+			state: "running",
 		});
 
 		const done = apply(compacting, [
@@ -819,7 +820,7 @@ describe("a compaction between turns", () => {
 		// The "in progress" line is replaced, not stacked above the seam.
 		expect(done.turns.at(-1)?.entries).toMatchObject([
 			{ kind: "markdown", text: "好" },
-			{ kind: "compaction", summary: "早先的对话", tokensBefore: 1200, tokensAfter: 300 },
+			{ kind: "compaction", state: "done", summary: "早先的对话", tokensBefore: 1200, tokensAfter: 300 },
 		]);
 		expect(done.turns).toHaveLength(1);
 	});
@@ -836,7 +837,9 @@ describe("a compaction between turns", () => {
 			},
 		]);
 		expect(state.turns).toHaveLength(1);
-		expect(state.turns[0]?.entries).toMatchObject([{ kind: "compaction", summary: "摘要", tokensBefore: 900 }]);
+		expect(state.turns[0]?.entries).toMatchObject([
+			{ kind: "compaction", state: "done", summary: "摘要", tokensBefore: 900 },
+		]);
 	});
 });
 
@@ -979,8 +982,10 @@ describe("a compaction that was stopped", () => {
 		]);
 		expect(state.session?.isCompacting).toBe(false);
 		const entries = state.turns.at(-1)?.entries ?? [];
-		expect(entries).toMatchObject([{ kind: "notice", text: "压缩已中止" }]);
-		expect(entries.some((entry) => entry.kind === "compaction")).toBe(false);
+		// The row stays where the fold was, and says it folded nothing: a stopped compaction that
+		// drew a finished seam would claim context had been replaced when it is all still there.
+		expect(entries).toMatchObject([{ kind: "compaction", state: "done", aborted: true }]);
+		expect(entries.some((entry) => entry.kind === "compaction" && entry.aborted !== true)).toBe(false);
 	});
 });
 

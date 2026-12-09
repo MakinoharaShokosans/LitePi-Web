@@ -323,7 +323,13 @@ describe("readTranscript", () => {
 		const transcript = await readTranscript(agentDir, path);
 
 		expect(transcript?.compactions).toEqual([
-			{ at: Date.parse("2026-01-01T00:00:02.000Z"), summary: "folded", boundary: 1, tokensBefore: 1200 },
+			{
+				at: Date.parse("2026-01-01T00:00:02.000Z"),
+				offset: 1,
+				summary: "folded",
+				boundary: 1,
+				tokensBefore: 1200,
+			},
 		]);
 	});
 
