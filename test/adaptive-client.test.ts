@@ -134,8 +134,8 @@ describe("a bridge that wants a password", () => {
 describe("a bridge that is a moment away", () => {
 	it("is waited for inside the startup grace", async () => {
 		const client = make({ probeGraceMs: 1000 });
-		bridge.calls["workspaces"]?.mockRejectedValueOnce(new Error("ECONNREFUSED"));
-		bridge.calls["workspaces"]?.mockRejectedValueOnce(new Error("ECONNREFUSED"));
+		arm(bridge, "workspaces").mockRejectedValueOnce(new Error("ECONNREFUSED"));
+		arm(bridge, "workspaces").mockRejectedValueOnce(new Error("ECONNREFUSED"));
 		const answer = client.bootstrap();
 
 		await vi.advanceTimersByTimeAsync(PROBE_MS * 2);

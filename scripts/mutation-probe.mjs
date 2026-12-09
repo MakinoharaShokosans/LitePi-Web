@@ -107,10 +107,10 @@ const PROBES = [
 		tests: ["test/adaptive-client.test.ts"],
 	},
 	{
-		name: "a reset rebuilds the demo transport",
+		name: "a reset keeps the transport it was supposed to forget",
 		file: "web/src/api/adaptive-client.ts",
-		find: "\t\tif (demoTransport === null) {",
-		replace: "\t\tif (true) {",
+		find: "\t\t\tactive = null;",
+		replace: "\t\t\tactive = active;",
 		tests: ["test/adaptive-client.test.ts"],
 	},
 	{
