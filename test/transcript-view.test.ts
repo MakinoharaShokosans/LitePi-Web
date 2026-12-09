@@ -16,23 +16,14 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BootstrapPayload, BridgeEvent, MessagePage, PiEvent } from "../web/src/api/types.ts";import { ConsoleProvider, useConsole } from "../web/src/state/console-store.tsx";
 import { InferenceStream } from "../web/src/features/stream/InferenceStream.tsx";
+import { stubLayoutApis } from "./dom-stubs.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const CWD = "/work";
 const SESSION = "/sessions/s1.jsonl";
 
-/**
- * jsdom has no ResizeObserver, and the scrollbar primitive observes the viewport it is given.
- * An observer that never fires is enough here: these tests assert what is drawn, not how a thumb
- * is sized.
- */
-class SilentResizeObserver {
-	observe(): void {}
-	unobserve(): void {}
-	disconnect(): void {}
-}
-(globalThis as { ResizeObserver?: unknown }).ResizeObserver = SilentResizeObserver;
+stubLayoutApis();
 
 const stats = {
 	sessionId: "s1",

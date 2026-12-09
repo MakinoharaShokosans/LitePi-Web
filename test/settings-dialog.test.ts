@@ -16,8 +16,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BootstrapPayload } from "../web/src/api/types.ts";
 import { ConsoleProvider, useConsole } from "../web/src/state/console-store.tsx";
 import { SettingsDialog } from "../web/src/features/settings/SettingsDialog.tsx";
+import { stubLayoutApis } from "./dom-stubs.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+stubLayoutApis();
 
 const CWD = "/work";
 
@@ -147,17 +149,6 @@ beforeEach(() => {
 	bridge.saveSettings.mockResolvedValue({ ok: true });
 	bridge.projectFile.mockResolvedValue({ path: "", text: "" });
 	bridge.providers.mockResolvedValue({ providers: [], problems: [] });
-	// jsdom implements no media queries; the appearance pane asks the system for its preference.
-	window.matchMedia = ((query: string) => ({
-		matches: false,
-		media: query,
-		onchange: null,
-		addListener: () => undefined,
-		removeListener: () => undefined,
-		addEventListener: () => undefined,
-		removeEventListener: () => undefined,
-		dispatchEvent: () => false,
-	})) as unknown as typeof window.matchMedia;
 });
 
 afterEach(() => {

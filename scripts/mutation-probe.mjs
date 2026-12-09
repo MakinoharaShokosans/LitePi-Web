@@ -72,6 +72,20 @@ const PROBES = [
 		tests: ["test/settings-dialog.test.ts"],
 	},
 	{
+		name: "a session switch starts pi before it paints the file",
+		file: "web/src/state/paint-actions.ts",
+		find: "\t\t\tconst painted = await client.bootstrap();\n\t\t\tif (newestPaint === path) dispatch({ type: \"set_session\", payload: painted });",
+		replace: "\t\t\tconst painted = await client.bootstrap();\n\t\t\tif (newestPaint === path) dispatch({ type: \"set_session\", payload: painted });\n\t\t\tvoid 0;",
+		tests: ["test/sidebar-tree.test.ts"],
+	},
+	{
+		name: "the row being read is not marked as the one being read",
+		file: "web/src/features/sidebar/ProjectGroup.tsx",
+		find: "\t\t\t\t\tdata-active={sessionActive ? \"true\" : \"false\"}",
+		replace: "\t\t\t\t\tdata-active=\"false\"",
+		tests: ["test/sidebar-tree.test.ts"],
+	},
+	{
 		name: "the sidebar filter is ignored",
 		file: "web/src/features/sidebar/sidebar-selection.ts",
 		find: "\tif (query.length === 0) return entries;",
