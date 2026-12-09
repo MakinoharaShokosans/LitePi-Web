@@ -1,0 +1,270 @@
+/**
+ * @vitest-environment jsdom
+ *
+ * 默认模型: the half of API 端点 that writes `settings.json`.
+ *
+ * Three rules make this safe to hand to a reader: only the leaves that changed are written,
+ * changing the provider clears the model (a provider/model pair from two different providers
+ * does not exist), and a value already in the file is still shown when the running bridge does
+ * not offer it — a select whose value has no option would silently display the first one.
+ */
+
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ModelChoice, SettingsSnapshot } from "../../web/src/api/types.ts";
+import { EndpointsSection } from "../../web/src/features/settings/EndpointsSection.tsx";
+import { stubLayoutApis } from "../dom-stubs.ts";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+stubLayoutApis();
+
+// The provider half has its own tests; this file is about the three leaves beside it.
+vi.mock("../../web/src/features/providers/ProvidersPanel.tsx", () => ({ ProvidersPanel: () => null }));
+
+const models: ModelChoice[] = [
+	{ provider: "anthropic", id: "claude-opus", name: "Opus", api: "messages", contextWindow: 200_000, reasoning: true },
+	{ provider: "anthropic", id: "claude-haiku", name: "Haiku", api: "messages", contextWindow: 200_000, reasoning: false },
+	{ provider: "openai", id: "gpt-5", name: "GPT-5", api: "responses", contextWindow: 400_000, reasoning: true },
+];
+
+function snapshot(values: Record<string, unknown> = {}, overrides: Partial<SettingsSnapshot> = {}): SettingsSnapshot {
+	return {
+		scope: "agent",
+		path: "/home/.pi/settings.json",
+		exists: true,
+		values,
+		unknownKeys: [],
+		problems: [],
+		fields: [],
+		schemaUrl: "",
+		...overrides,
+	};
+}
+
+const console_ = vi.hoisted(() => ({
+	state: {
+		models: [] as unknown[],
+		thinkingLevels: [] as string[],
+	},
+	settings: vi.fn(),
+	saveSettings: vi.fn(),
+}));
+
+vi.mock("../../web/src/state/console-store.tsx", () => ({ useConsole: () => console_ }));
+
+let root: ReturnType<typeof createRoot> | null = null;
+let container: HTMLDivElement | null = null;
+
+async function mount(): Promise<void> {
+	container = document.createElement("div");
+	document.body.append(container);
+	root = createRoot(container);
+	await act(async () => {
+		root?.render(createElement(EndpointsSection));
+	});
+	await settle();
+}
+
+async function settle(): Promise<void> {
+	for (let round = 0; round < 3; round += 1) {
+		await act(async () => {
+			await Promise.resolve();
+		});
+	}
+}
+
+const select = (label: string): HTMLSelectElement => {
+	const element = document.querySelector<HTMLSelectElement>(`select[aria-label='${label}']`);
+	if (element === null) throw new Error(`no select named ${label}`);
+	return element;
+};
+
+async function choose(label: string, value: string): Promise<void> {
+	await act(async () => {
+		const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set;
+		setter?.call(select(label), value);
+		select(label).dispatchEvent(new Event("change", { bubbles: true }));
+	});
+	await settle();
+}
+
+const options = (label: string): string[] =>
+	[...select(label).options].map((option) => `${option.value}|${option.textContent}`);
+
+const text = (): string => (container?.textContent ?? "").replace(/\s+/g, " ");
+
+const save = (): HTMLButtonElement => {
+	const button = document.querySelector<HTMLButtonElement>("button[aria-label='保存']");
+	if (button === null) throw new Error("no save button");
+	return button;
+};
+
+async function clickSave(): Promise<void> {
+	await act(async () => {
+		save().dispatchEvent(new MouseEvent("click", { bubbles: true }));
+	});
+	await settle();
+}
+
+beforeEach(() => {
+	vi.clearAllMocks();
+	console_.state.models = models;
+	console_.state.thinkingLevels = ["off", "medium", "high"];
+	console_.settings.mockResolvedValue(snapshot());
+	console_.saveSettings.mockImplementation(async (_scope: string, patch: Record<string, unknown>) =>
+		snapshot(patch as Record<string, unknown>),
+	);
+});
+
+afterEach(() => {
+	act(() => root?.unmount());
+	root = null;
+	container?.remove();
+	container = null;
+});
+
+describe("what it reads", () => {
+	it("shows the three stored leaves", async () => {
+		console_.settings.mockResolvedValue(
+			snapshot({ defaultProvider: "openai", defaultModel: "gpt-5", defaultThinkingLevel: "high" }),
+		);
+		await mount();
+
+		expect(select("默认供应商").value).toBe("openai");
+		expect(select("默认模型").value).toBe("gpt-5");
+		expect(select("默认思考级别").value).toBe("high");
+		// Nothing to write: the button wears the clean face, not a disabled one.
+		expect(save().getAttribute("data-state")).toBe("clean");
+	});
+
+	it("says which file it writes", async () => {
+		await mount();
+
+		expect(text()).toContain("/home/.pi/settings.json");
+	});
+
+	it("lists the models of the chosen provider only", async () => {
+		await mount();
+		expect(options("默认模型").filter((row) => row.endsWith("GPT-5"))).toHaveLength(1);
+
+		await choose("默认供应商", "anthropic");
+
+		expect(options("默认模型").filter((row) => row.endsWith("GPT-5"))).toHaveLength(0);
+	});
+
+	it("still shows a stored value the bridge does not offer", async () => {
+		console_.settings.mockResolvedValue(snapshot({ defaultProvider: "groq", defaultModel: "llama-9" }));
+		await mount();
+
+		// A select whose value has no matching option displays the first one, which would say
+		// "unset" about a file that says otherwise.
+		expect(select("默认供应商").value).toBe("groq");
+		expect(options("默认供应商")).toContain("groq|groq（当前列表里没有）");
+		expect(options("默认模型")).toContain("llama-9|llama-9（当前列表里没有）");
+	});
+
+	it("reports a file it could not read", async () => {
+		console_.settings.mockRejectedValue(new Error("EACCES: permission denied"));
+		await mount();
+
+		expect(text()).toContain("EACCES: permission denied");
+	});
+});
+
+describe("what it writes", () => {
+	it("writes only the leaf that changed", async () => {
+		console_.settings.mockResolvedValue(
+			snapshot({ defaultProvider: "anthropic", defaultModel: "claude-opus", defaultThinkingLevel: "medium" }),
+		);
+		await mount();
+
+		await choose("默认思考级别", "high");
+		await clickSave();
+
+		// The other two leaves are somebody else's business, and rewriting them would undo a
+		// hand edit the reader made while the dialog was open.
+		expect(console_.saveSettings).toHaveBeenCalledWith("agent", { defaultThinkingLevel: "high" });
+	});
+
+	it("clears the model when the provider changes", async () => {
+		console_.settings.mockResolvedValue(
+			snapshot({ defaultProvider: "anthropic", defaultModel: "claude-opus" }),
+		);
+		await mount();
+
+		await choose("默认供应商", "openai");
+
+		// A model from another provider would point at a pair that does not exist.
+		expect(select("默认模型").value).toBe("");
+		await clickSave();
+		expect(console_.saveSettings).toHaveBeenCalledWith("agent", {
+			defaultProvider: "openai",
+			defaultModel: "",
+		});
+	});
+
+	it("says the write lands on the next pi start", async () => {
+		await mount();
+		await choose("默认供应商", "openai");
+		await clickSave();
+
+		expect(text()).toContain("pi 下次启动时生效");
+		expect(save().getAttribute("data-state")).toBe("saved");
+	});
+
+	it("keeps the draft when the write is refused", async () => {
+		console_.saveSettings.mockRejectedValue(new Error("settings.json 不是合法 JSON"));
+		await mount();
+		await choose("默认供应商", "openai");
+		await clickSave();
+
+		expect(text()).toContain("settings.json 不是合法 JSON");
+		expect(select("默认供应商").value).toBe("openai");
+		// Still dirty, so the button offers the same write again rather than claiming success.
+		expect(save().getAttribute("data-state")).toBe("dirty");
+	});
+
+	it("writes nothing when nothing changed", async () => {
+		await mount();
+		await choose("默认供应商", "openai");
+		await choose("默认供应商", "");
+
+		expect(save().getAttribute("data-state")).toBe("clean");
+		await clickSave();
+		expect(console_.saveSettings).not.toHaveBeenCalled();
+	});
+
+	it("drops the draft when it is abandoned", async () => {
+		await mount();
+		await choose("默认供应商", "openai");
+		const discard = [...document.querySelectorAll("button")].find((button) => button.textContent === "放弃改动");
+		await act(async () => {
+			discard?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+		});
+		await settle();
+
+		expect(select("默认供应商").value).toBe("");
+		expect(save().getAttribute("data-state")).toBe("clean");
+	});
+});
+
+describe("the state line", () => {
+	it("says the file agrees with the screen", async () => {
+		await mount();
+		expect(text()).toContain("与磁盘一致");
+	});
+
+	it("says there are unsaved changes", async () => {
+		await mount();
+		await choose("默认供应商", "openai");
+		expect(text()).toContain("默认模型有未保存的改动");
+	});
+
+	it("says the file holds values pi does not accept", async () => {
+		console_.settings.mockResolvedValue(snapshot({}, { problems: ["defaultModel: 未知的模型"] }));
+		await mount();
+
+		expect(text()).toContain("文件里有 pi 不接受的值");
+	});
+});

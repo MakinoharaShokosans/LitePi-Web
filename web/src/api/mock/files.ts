@@ -41,7 +41,7 @@ const DEMO_TEXTS = [
 	"server/session-pool.ts",
 	"server/sessions.ts",
 	"shared/types.ts",
-	"test/files-panel.test.ts",
+	"test/console/files-panel.test.ts",
 	"web/index.html",
 	"web/src/App.tsx",
 	"web/src/api/client.ts",

@@ -247,7 +247,7 @@ write-only, and an empty box means "keep what is stored".
    name inside a module into a hashed, scoped name; pointing one at a keyframe in
    `tokens/global.css` therefore animates nothing at all, silently. Shared motion lives in
    `global.css` as an `.anim-*` utility — spin, pulse, entrance — applied next to the module's
-   own class, and `test/animations.test.ts` refuses the other arrangement. The same test refuses
+   own class, and `test/contract/animations.test.ts` refuses the other arrangement. The same test refuses
    a module that loops (`infinite`) without its own `prefers-reduced-motion` block: the global
    rule collapses every duration to 1ms, which turns a loop into a strobe.
 8. **The file is the archive; a running process is the truth.** A session with a process is
@@ -396,29 +396,29 @@ test go". Which file holds which invariant:
 
 | test | holds |
 | --- | --- |
-| `test/boot-phase.test.ts` | what the entrance is allowed to say before the payload, the floor it lifts on, and that nothing but a payload lifts it |
-| `test/extension-slots.test.ts` | what an extension's `notify`, `setStatus`, `setWidget`, `setTitle` and `set_editor_text` do to the console's state |
-| `test/extension-queue.test.ts` | which extension request is drawn next, and when a dialog gives up on pi's clock |
-| `test/paint-actions.test.ts` | what a click that leaves a conversation does with it: an empty one is deleted, a busy one is kept, and a slow answer to a click the reader has already replaced is dropped |
-| `test/messages-page.test.ts` | the route in front of the paging arithmetic: what an omitted `before` means, what is clamped, what is a 400 |
-| `test/auth.test.ts` | the password gate: constant-time compare, the cookie and its rotation, the wildcard refusal, and the five-failure throttle |
-| `test/static.test.ts` | where a static request lands, including the malformed escape that used to reach the handler's catch |
-| `test/read-cache.test.ts` | the memo both readers of a session file go through: the stamp that makes reuse safe while pi is writing, the failed read that is not remembered, and which entry leaves first |
-| `test/reducer.test.ts` | the transitions a user cannot redo: a streaming turn, a tool card that opens and closes, a run that ends the way it ended, per-session flags |
-| `test/wire.test.ts` | rebuilding a transcript from stored messages — the path every bootstrap and every session switch takes |
-| `test/sessions.test.ts` | discovery and paging off disk: the summary cache, page boundaries, and the fence that keeps a rename, fork or delete inside the session tree |
-| `test/compaction-seams.test.ts` | where a seam is drawn, how many lines it takes, and that folding a turn never hides it (ADR 0001, ADR 0002) |
-| `test/turn-window.test.ts` | the five-turn window: a sixth turn pushes the oldest out, a prepend does not, and the page edge follows the window |
-| `test/turn-render.test.ts` | what a turn is actually drawn as: the fold between the steps it interrupted, the spinner that stops, the fold that survives folding, no question row on a continuation |
-| `test/paging-roundtrip.test.ts` | the server's page asked for with the offset the console holds, merged back through the reducer: every question once, numbered once, in order |
-| `test/session-isolation.test.ts` | whose frames may change the transcript: another session lights its own dot, another workspace is ignored, and a repaint is asked for only when the link came back or the session went away |
-| `test/readme-claims.test.ts` | the two numbers the README calls checks: the test-file count and the longest source file |
-| `test/step-cluster.test.ts` | the middle of a long run folding, and what may never fold (ADR 0003) |
-| `test/turn-rail.test.ts` | which turns get a node, and that a fold marker gets none |
-| `test/turn-facts.test.ts` | what number the next turn wears, and when the list must say a turn is starting |
-| `test/tokens-contrast.test.ts` | AA for every text tier, 3:1 for the focus ring, and `--ink-faint` staying below AA |
-| `test/request-status.test.ts` | 4xx for what the bridge cannot use, 502 for what pi failed at; which validation happens before the pool is touched |
-| `test/shared-types-barrel.test.ts` | the barrel carries every contract type as its own module's declaration, and the six domain modules stay free of values |
+| `test/console/boot-phase.test.ts` | what the entrance is allowed to say before the payload, the floor it lifts on, and that nothing but a payload lifts it |
+| `test/console/extension-slots.test.ts` | what an extension's `notify`, `setStatus`, `setWidget`, `setTitle` and `set_editor_text` do to the console's state |
+| `test/console/extension-queue.test.ts` | which extension request is drawn next, and when a dialog gives up on pi's clock |
+| `test/console/paint-actions.test.ts` | what a click that leaves a conversation does with it: an empty one is deleted, a busy one is kept, and a slow answer to a click the reader has already replaced is dropped |
+| `test/bridge/messages-page.test.ts` | the route in front of the paging arithmetic: what an omitted `before` means, what is clamped, what is a 400 |
+| `test/bridge/auth.test.ts` | the password gate: constant-time compare, the cookie and its rotation, the wildcard refusal, and the five-failure throttle |
+| `test/bridge/static.test.ts` | where a static request lands, including the malformed escape that used to reach the handler's catch |
+| `test/bridge/read-cache.test.ts` | the memo both readers of a session file go through: the stamp that makes reuse safe while pi is writing, the failed read that is not remembered, and which entry leaves first |
+| `test/console/reducer.test.ts` | the transitions a user cannot redo: a streaming turn, a tool card that opens and closes, a run that ends the way it ended, per-session flags |
+| `test/console/wire.test.ts` | rebuilding a transcript from stored messages — the path every bootstrap and every session switch takes |
+| `test/bridge/sessions.test.ts` | discovery and paging off disk: the summary cache, page boundaries, and the fence that keeps a rename, fork or delete inside the session tree |
+| `test/console/compaction-seams.test.ts` | where a seam is drawn, how many lines it takes, and that folding a turn never hides it (ADR 0001, ADR 0002) |
+| `test/console/turn-window.test.ts` | the five-turn window: a sixth turn pushes the oldest out, a prepend does not, and the page edge follows the window |
+| `test/views/turn-render.test.ts` | what a turn is actually drawn as: the fold between the steps it interrupted, the spinner that stops, the fold that survives folding, no question row on a continuation |
+| `test/integration/paging-roundtrip.test.ts` | the server's page asked for with the offset the console holds, merged back through the reducer: every question once, numbered once, in order |
+| `test/views/session-isolation.test.ts` | whose frames may change the transcript: another session lights its own dot, another workspace is ignored, and a repaint is asked for only when the link came back or the session went away |
+| `test/contract/readme-claims.test.ts` | the two numbers the README calls checks: the test-file count and the longest source file |
+| `test/console/step-cluster.test.ts` | the middle of a long run folding, and what may never fold (ADR 0003) |
+| `test/console/turn-rail.test.ts` | which turns get a node, and that a fold marker gets none |
+| `test/console/turn-facts.test.ts` | what number the next turn wears, and when the list must say a turn is starting |
+| `test/contract/tokens-contrast.test.ts` | AA for every text tier, 3:1 for the focus ring, and `--ink-faint` staying below AA |
+| `test/bridge/request-status.test.ts` | 4xx for what the bridge cannot use, 502 for what pi failed at; which validation happens before the pool is touched |
+| `test/contract/shared-types-barrel.test.ts` | the barrel carries every contract type as its own module's declaration, and the six domain modules stay free of values |
 
 The rest of `test/` pins one behaviour each: `fs-browse.test.ts` for the bridge-built listings
 (including the Windows branch, driven from a Linux host), `directory-picker.test.ts` for the
