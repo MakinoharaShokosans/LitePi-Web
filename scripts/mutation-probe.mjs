@@ -107,13 +107,6 @@ const PROBES = [
 		tests: ["test/app-shell.test.ts"],
 	},
 	{
-		name: "Esc arms a stop while an extension is still waiting",
-		file: "web/src/App.tsx",
-		find: "\t\t\t\tif (state.extensions.length > 0) return;",
-		replace: "\t\t\t\tif (false) return;",
-		tests: ["test/app-shell.test.ts"],
-	},
-	{
 		name: "Ctrl+I opens the session monitor and never closes it",
 		file: "web/src/App.tsx",
 		find: "\t\t\t\tsetInspector(state.inspector === \"session\" ? null : \"session\");",

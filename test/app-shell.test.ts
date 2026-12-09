@@ -205,11 +205,13 @@ describe("the keyboard", () => {
 		await mount();
 		await settle();
 		const rail = (): Element | null => document.querySelector("aside");
-		const before = rail()?.getAttribute("data-collapsed");
+		// jsdom is 1024 wide, where the rail starts collapsed: one press only proves it expands.
+		expect(rail()?.getAttribute("data-collapsed")).toBe("true");
+		await key("b", { ctrlKey: true });
+		expect(rail()?.getAttribute("data-collapsed")).toBe("false");
 
 		await key("b", { ctrlKey: true });
-
-		expect(rail()?.getAttribute("data-collapsed")).not.toBe(before);
+		expect(rail()?.getAttribute("data-collapsed")).toBe("true");
 	});
 
 	it("opens the session monitor with Ctrl+I and closes it with the same key", async () => {

@@ -72,7 +72,6 @@ function ConsoleShell() {
 
 		const onEscape = () => {
 			if (state.running || state.session?.isCompacting === true) {
-				if (state.extensions.length > 0) return;
 				armOrAbort();
 				return;
 			}
@@ -116,7 +115,6 @@ function ConsoleShell() {
 		newSession,
 		setInspector,
 		setSidebarCollapsed,
-		state.extensions.length,
 		state.inspector,
 		state.running,
 		state.session?.isCompacting,
