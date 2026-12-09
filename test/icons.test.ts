@@ -137,7 +137,10 @@ describe("one icon", () => {
 	it("draws through the inset, not against the edge of its box", async () => {
 		const svg = await draw(createElement(SvgIcon, { name: "check" }));
 
-		expect(svg.querySelector("g")?.getAttribute("transform")).toBe(GLYPH_INSET);
+		// The literal, not the exported constant: importing it would let a change to the inset
+		// pass this test, which is the one thing it exists to stop.
+		expect(svg.querySelector("g")?.getAttribute("transform")).toBe("translate(1.8 1.8) scale(0.85)");
+		expect(GLYPH_INSET).toBe("translate(1.8 1.8) scale(0.85)");
 	});
 
 	it("keeps no <title>, which would duplicate the console's own tip", async () => {
