@@ -10,11 +10,11 @@
  * callers keep a single import.
  */
 
-export type { BridgeContext, BridgeRequest } from "./api/context.ts";
+export type { BridgeContext, BridgeRequest } from "../api/context.ts";
 
-export { extensionUi } from "./api/extension.ts";
-export { files, browse } from "./api/files.ts";
-export { preflight } from "./api/preflight.ts";
+export { extensionUi } from "../api/extension.ts";
+export { files, browse } from "../api/files.ts";
+export { preflight } from "../api/preflight.ts";
 export {
 	providers,
 	saveProviderConfig,
@@ -23,7 +23,7 @@ export {
 	signOutProviderConfig,
 	probeProviderConfig,
 	reloadModels,
-} from "./api/providers.ts";
+} from "../api/providers.ts";
 export {
 	bootstrap,
 	prompt,
@@ -47,9 +47,9 @@ export {
 	messagePage,
 	turnDiff,
 	revertFiles,
-} from "./api/session.ts";
-export { settings, saveSettings, projectConfig } from "./api/settings.ts";
-export { skills, skill, projectFile } from "./api/skills.ts";
+} from "../api/session.ts";
+export { settings, saveSettings, projectConfig } from "../api/settings.ts";
+export { skills, skill, projectFile } from "../api/skills.ts";
 export {
 	sessions,
 	workspaces,
@@ -59,4 +59,4 @@ export {
 	registerWorkspace,
 	deleteWorkspace,
 	stopAll,
-} from "./api/workspace.ts";
+} from "../api/workspace.ts";

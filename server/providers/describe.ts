@@ -15,7 +15,7 @@ import type {
 	ProviderSnapshot,
 	ProviderView,
 } from "../../shared/types.ts";
-import { BUILTIN_PROVIDERS, builtinProvider } from "../catalog.ts";
+import { BUILTIN_PROVIDERS, builtinProvider } from "../pi/catalog.ts";
 import { AUTH_FILE, asRecord, COST_KEYS, MODELS_FILE, providerEntries, readObject } from "./config.ts";
 
 /**

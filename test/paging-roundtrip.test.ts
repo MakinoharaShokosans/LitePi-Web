@@ -13,7 +13,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { transcriptPage, TURNS_PER_PAGE, type SessionTranscript } from "../server/sessions.ts";
+import { transcriptPage, TURNS_PER_PAGE, type SessionTranscript } from "../server/sessions/index.ts";
 import type { BootstrapPayload, PiMessage } from "../web/src/api/types.ts";
 import { consoleReducer, type ConsoleState, initialState } from "../web/src/state/console-store.tsx";
 

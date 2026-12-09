@@ -14,8 +14,8 @@
 
 import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import type { SettingField, SettingScope, SettingsSnapshot } from "../shared/types.ts";
-import { HttpError } from "./http-error.ts";
+import type { SettingField, SettingScope, SettingsSnapshot } from "../../shared/types.ts";
+import { HttpError } from "../http/http-error.ts";
 
 export const SETTINGS_SCHEMA_URL = "https://pi.dev/schemas/settings.schema.json";
 

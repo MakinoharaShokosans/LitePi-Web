@@ -14,8 +14,8 @@
 
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { McpServerView } from "../shared/types.ts";
-import { describeJsonError } from "./json-error.ts";
+import type { McpServerView } from "../../shared/types.ts";
+import { describeJsonError } from "../http/json-error.ts";
 
 const AGENT_FILE = "mcp.json";
 const PROJECT_FILE = join(".pi", "mcp.json");

@@ -26,7 +26,7 @@ import {
 	rotateSecret,
 	sessionCookie,
 	startupProblem,
-} from "../server/auth.ts";
+} from "../server/http/auth.ts";
 
 let stateDir: string;
 

@@ -8,7 +8,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { describeProviders, saveProvider } from "../server/providers.ts";
+import { describeProviders, saveProvider } from "../server/providers/index.ts";
 import type { ProviderInput, ProviderView } from "../shared/types.ts";
 
 let agentDir: string;

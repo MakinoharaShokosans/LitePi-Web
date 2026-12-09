@@ -10,7 +10,7 @@ import type {
 	SessionStats,
 	ThinkingLevel,
 } from "../../../shared/types.ts";
-import { resolveWorkspacePath, type SessionEntry } from "../../session-pool.ts";
+import { resolveWorkspacePath, type SessionEntry } from "../../runtime/session-pool.ts";
 import { messageOf } from "../../sessions/format.ts";
 import {
 	latestSession,
@@ -19,7 +19,7 @@ import {
 	readTranscript,
 	transcriptPage,
 	TURNS_PER_PAGE,
-} from "../../sessions.ts";
+} from "../../sessions/index.ts";
 import type { BridgeContext } from "../context.ts";
 import {
 	toModelChoice,

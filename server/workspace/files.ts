@@ -8,8 +8,8 @@
 
 import { open, readFile, readdir, realpath, stat } from "node:fs/promises";
 import { join, relative, resolve, sep } from "node:path";
-import type { FileEntry } from "../shared/types.ts";
-import { HttpError } from "./http-error.ts";
+import type { FileEntry } from "../../shared/types.ts";
+import { HttpError } from "../http/http-error.ts";
 
 const SKIPPED_DIRS = new Set([
 	"node_modules",

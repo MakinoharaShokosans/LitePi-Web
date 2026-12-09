@@ -9,7 +9,7 @@ import { appendFile, realpath, unlink } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
 import { createInterface } from "node:readline";
 import { finished } from "node:stream/promises";
-import { HttpError } from "../http-error.ts";
+import { HttpError } from "../http/http-error.ts";
 import { messageOf, type SessionEntryLine, type TranscriptEntryLine } from "./format.ts";
 
 /**

@@ -13,7 +13,7 @@ import {
 	readSettings,
 	settingsPath,
 	writeSettingsPatch,
-} from "../server/settings.ts";
+} from "../server/pi/settings.ts";
 
 let root: string;
 let agentDir: string;

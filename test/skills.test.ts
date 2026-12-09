@@ -7,7 +7,7 @@ import { chmod, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises"
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readSkills, readSkillText } from "../server/skills.ts";
+import { readSkills, readSkillText } from "../server/pi/skills.ts";
 
 let root: string;
 let project: string;

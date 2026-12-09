@@ -1,7 +1,7 @@
 import type { FileEntry, FsListing } from "../../shared/types.ts";
-import { listFiles } from "../files.ts";
-import { browseDirectory } from "../fs-browse.ts";
-import { resolveWorkspacePath } from "../session-pool.ts";
+import { listFiles } from "../workspace/files.ts";
+import { browseDirectory } from "../workspace/fs-browse.ts";
+import { resolveWorkspacePath } from "../runtime/session-pool.ts";
 import type { BridgeContext, BridgeRequest } from "./context.ts";
 
 /** The `@` completion list; it needs a directory, not a pi process. */

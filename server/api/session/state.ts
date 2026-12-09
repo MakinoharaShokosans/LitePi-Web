@@ -7,7 +7,7 @@ import type {
 	SessionStats,
 	ThinkingLevel,
 } from "../../../shared/types.ts";
-import type { SessionTranscript } from "../../sessions.ts";
+import type { SessionTranscript } from "../../sessions/index.ts";
 
 export interface RawModel {
 	provider: string;

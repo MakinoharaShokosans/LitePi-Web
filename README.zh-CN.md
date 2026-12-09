@@ -158,7 +158,7 @@ agent 污染不了你眼前的对话。请求自己说明工作区（GET 用 `?c
 `/api/model` · `/api/thinking` · `/api/compact` · `/api/providers{,/key,/probe,/remove,signout}` ·
 `/api/models/reload` · `/api/diff` · `/api/revert`
 
-路由表在 `server/routes.ts`；线路契约在 `shared/types.ts`，是两边都会 import 的那一个文件，
+路由表在 `server/http/routes.ts`；线路契约在 `shared/types.ts`，是两边都会 import 的那一个文件，
 所以浏览器不可能和 bridge 互相说错话。
 </details>
 

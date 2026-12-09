@@ -12,8 +12,8 @@ import { readdir, readFile, realpath, stat } from "node:fs/promises";
 import type { Dirent } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve, sep } from "node:path";
-import type { SkillSource, SkillView } from "../shared/types.ts";
-import { HttpError } from "./http-error.ts";
+import type { SkillSource, SkillView } from "../../shared/types.ts";
+import { HttpError } from "../http/http-error.ts";
 
 /** pi's own directory inside a project, where a workspace keeps its skills. */
 const PI_DIR = ".pi";

@@ -9,7 +9,7 @@
  * module is not part of the module's surface yet.
  */
 
-export { atLeast } from "./preflight/environment.ts";
-export { inspectState, type StateInspection } from "./preflight/state.ts";
-export { runPreflight, type PreflightOptions } from "./preflight/report.ts";
-export type { PreflightDeps } from "./preflight/deps.ts";
+export { atLeast } from "./environment.ts";
+export { inspectState, type StateInspection } from "./state.ts";
+export { runPreflight, type PreflightOptions } from "./report.ts";
+export type { PreflightDeps } from "./deps.ts";

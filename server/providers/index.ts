@@ -14,7 +14,7 @@
  * Keys travel one way: they are written here and never returned to the browser.
  */
 
-export { describeProviders } from "./providers/catalog.ts";
-export { removeProvider, saveProvider } from "./providers/config.ts";
-export { saveProviderKey, signOutProvider } from "./providers/credentials.ts";
-export { probeProvider } from "./providers/probe.ts";
+export { describeProviders } from "./describe.ts";
+export { removeProvider, saveProvider } from "./config.ts";
+export { saveProviderKey, signOutProvider } from "./credentials.ts";
+export { probeProvider } from "./probe.ts";

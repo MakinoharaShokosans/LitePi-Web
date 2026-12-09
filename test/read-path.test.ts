@@ -12,9 +12,9 @@ import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import * as api from "../server/routes.ts";
-import { HttpError } from "../server/http-error.ts";
-import { SessionPool } from "../server/session-pool.ts";
+import * as api from "../server/http/routes.ts";
+import { HttpError } from "../server/http/http-error.ts";
+import { SessionPool } from "../server/runtime/session-pool.ts";
 
 const FAKE_PI = join(import.meta.dirname, "fixtures", "fake-pi.mjs");
 

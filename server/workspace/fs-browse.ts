@@ -15,8 +15,8 @@ import { readdir, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { posix, win32 } from "node:path";
 import type { PlatformPath } from "node:path";
-import type { FsEntry, FsListing } from "../shared/types.ts";
-import { HttpError } from "./http-error.ts";
+import type { FsEntry, FsListing } from "../../shared/types.ts";
+import { HttpError } from "../http/http-error.ts";
 
 /** Past this many subdirectories the filter is a better tool than scrolling. */
 const MAX_ENTRIES = 2000;

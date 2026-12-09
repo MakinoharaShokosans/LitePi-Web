@@ -9,7 +9,7 @@
 
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { cacheControl, staticPaths } from "../server/static.ts";
+import { cacheControl, staticPaths } from "../server/http/static.ts";
 
 const WEB_ROOT = join("/srv", "litepi", "web");
 

@@ -11,7 +11,7 @@ import {
 	saveProvider,
 	saveProviderKey,
 	signOutProvider,
-} from "../providers.ts";
+} from "../providers/index.ts";
 import type { BridgeContext, BridgeRequest } from "./context.ts";
 import { bootstrap, type RawModel, type RawSessionState } from "./session.ts";
 

@@ -9,9 +9,9 @@
  * bridge would have changed is listed under `changes`, written as `would …`.
  */
 
-import type { PreflightReport } from "../shared/types.ts";
-import { loadConfig, readBridgeFileDetailed } from "./config.ts";
-import { runPreflight } from "./preflight.ts";
+import type { PreflightReport } from "../../shared/types.ts";
+import { loadConfig, readBridgeFileDetailed } from "../config.ts";
+import { runPreflight } from "./index.ts";
 
 /** The levels, padded to one column, so the ids line up under each other. */
 const LEVEL_WIDTH = 5;

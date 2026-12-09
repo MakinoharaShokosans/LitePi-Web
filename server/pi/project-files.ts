@@ -9,9 +9,9 @@
 
 import { readdir, readFile, realpath, stat } from "node:fs/promises";
 import { basename, dirname, join, resolve, sep } from "node:path";
-import type { ProjectFileView } from "../shared/types.ts";
-import { HttpError } from "./http-error.ts";
-import { describeJsonError } from "./json-error.ts";
+import type { ProjectFileView } from "../../shared/types.ts";
+import { HttpError } from "../http/http-error.ts";
+import { describeJsonError } from "../http/json-error.ts";
 
 /** pi's own directory inside a project. */
 const PI_DIR = ".pi";

@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { sessionFromHeaders } from "../server/session-header.ts";
+import { sessionFromHeaders } from "../server/http/session-header.ts";
 
 describe("sessionFromHeaders", () => {
 	it("decodes a path with non-Latin-1 characters", () => {

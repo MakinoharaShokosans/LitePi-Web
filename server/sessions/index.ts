@@ -11,21 +11,21 @@
  * only exported from its own module is not part of the module's surface yet.
  */
 
-export { latestSession, listProjects } from "./sessions/discovery.ts";
+export { latestSession, listProjects } from "./discovery.ts";
 export {
 	readTranscript,
 	type SessionTranscript,
 	type TranscriptCompaction,
-} from "./sessions/transcript.ts";
+} from "./transcript.ts";
 export {
 	pageStart,
 	MAX_PAGE_TURNS,
 	transcriptPage,
 	TURNS_PER_PAGE,
-} from "./sessions/page.ts";
+} from "./page.ts";
 export {
 	appendSessionName,
 	deleteSessionFile,
 	forkSessionFile,
 	type ForkedSession,
-} from "./sessions/files.ts";
+} from "./files.ts";

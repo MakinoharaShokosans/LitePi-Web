@@ -9,8 +9,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import * as api from "../server/routes.ts";
-import { DEFAULT_MAX_LIVE, SessionPool } from "../server/session-pool.ts";
+import * as api from "../server/http/routes.ts";
+import { DEFAULT_MAX_LIVE, SessionPool } from "../server/runtime/session-pool.ts";
 import { readState, writeState } from "../server/store.ts";
 import { awaitingNextTurn } from "../web/src/features/stream/turnFacts.ts";
 import { turnsFromMessages } from "../web/src/state/wire.ts";

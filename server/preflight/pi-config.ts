@@ -9,7 +9,7 @@
 
 import { join } from "node:path";
 import type { BridgeConfig } from "../config.ts";
-import { describeJsonError } from "../json-error.ts";
+import { describeJsonError } from "../http/json-error.ts";
 import type { PreflightDeps } from "./deps.ts";
 import type { Draft } from "./draft.ts";
 

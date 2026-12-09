@@ -1,6 +1,6 @@
 import type { PreflightReport } from "../../shared/types.ts";
 import type { BridgeConfig } from "../config.ts";
-import type { SessionPool } from "../session-pool.ts";
+import type { SessionPool } from "../runtime/session-pool.ts";
 
 export interface BridgeContext {
 	config: BridgeConfig;

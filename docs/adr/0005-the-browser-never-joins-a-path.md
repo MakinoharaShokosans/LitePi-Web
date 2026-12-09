@@ -17,7 +17,7 @@ place. Nothing in the browser knows which separator is right, and it must not gu
 
 The bridge answers with paths it built itself, and the browser uses them verbatim.
 
-- `GET /api/fs` (`server/fs-browse.ts`) returns absolute paths built with *this host's*
+- `GET /api/fs` (`server/workspace/fs-browse.ts`) returns absolute paths built with *this host's*
   separator: the listing's path, each entry's `path`, the `parent` for 上级, and one `roots`
   chip per starting point — home first, then the media and mount directories that exist on
   this host (`/media/<user>`, `/run/media/<user>`, `/mnt`, `/Volumes`), or one per drive

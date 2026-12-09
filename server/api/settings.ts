@@ -1,8 +1,8 @@
 import type { McpServerView, ProjectConfigSnapshot, SettingScope, SettingsSnapshot } from "../../shared/types.ts";
-import { HttpError } from "../http-error.ts";
-import { readMcpServers } from "../mcp.ts";
-import { readAgentFiles, readProjectFiles, readTrust } from "../project-files.ts";
-import { readSettings, writeSettingsPatch } from "../settings.ts";
+import { HttpError } from "../http/http-error.ts";
+import { readMcpServers } from "../pi/mcp.ts";
+import { readAgentFiles, readProjectFiles, readTrust } from "../pi/project-files.ts";
+import { readSettings, writeSettingsPatch } from "../pi/settings.ts";
 import type { BridgeContext, BridgeRequest } from "./context.ts";
 
 // ---------------------------------------------------------------------------

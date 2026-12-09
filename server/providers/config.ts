@@ -12,7 +12,7 @@
 import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { ModelCostInput, ModelOverrideInput, ProviderInput } from "../../shared/types.ts";
-import { HttpError } from "../http-error.ts";
+import { HttpError } from "../http/http-error.ts";
 
 export const MODELS_FILE = "models.json";
 export const AUTH_FILE = "auth.json";

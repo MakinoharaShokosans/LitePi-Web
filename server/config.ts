@@ -9,7 +9,7 @@
 import { accessSync, constants, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
-import { describeJsonError } from "./json-error.ts";
+import { describeJsonError } from "./http/json-error.ts";
 
 export interface BridgeConfig {
 	host: string;

@@ -1,7 +1,7 @@
 /** Forking a conversation: the copy, and the mark the original carries afterwards. */
 import type { BootstrapPayload } from "../../../shared/types.ts";
-import { HttpError } from "../../http-error.ts";
-import { appendSessionName, forkSessionFile, listProjects } from "../../sessions.ts";
+import { HttpError } from "../../http/http-error.ts";
+import { appendSessionName, forkSessionFile, listProjects } from "../../sessions/index.ts";
 import type { BridgeContext, BridgeRequest } from "../context.ts";
 import { bootstrap } from "./bootstrap.ts";
 

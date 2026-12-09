@@ -1,4 +1,4 @@
-import { HttpError } from "../http-error.ts";
+import { HttpError } from "../http/http-error.ts";
 import type { BridgeContext, BridgeRequest } from "./context.ts";
 
 /** Extension UI requests are answered on the session that raised them. */

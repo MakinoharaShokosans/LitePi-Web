@@ -18,7 +18,7 @@ const spawnMock = vi.hoisted(() => vi.fn());
 
 vi.mock("node:child_process", () => ({ spawn: spawnMock }));
 
-const { PiProcess } = await import("../server/pi-process.ts");
+const { PiProcess } = await import("../server/runtime/pi-process.ts");
 
 class FakeChild extends EventEmitter {
 	readonly stdout = new PassThrough();

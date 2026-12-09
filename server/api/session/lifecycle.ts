@@ -1,7 +1,7 @@
 /** Starting, opening, renaming, stopping and deleting a session. */
 import type { BootstrapPayload, ProjectSessions, WorkspaceInfo } from "../../../shared/types.ts";
-import { HttpError } from "../../http-error.ts";
-import { appendSessionName, deleteSessionFile, listProjects } from "../../sessions.ts";
+import { HttpError } from "../../http/http-error.ts";
+import { appendSessionName, deleteSessionFile, listProjects } from "../../sessions/index.ts";
 import type { BridgeContext, BridgeRequest } from "../context.ts";
 import { bootstrap } from "./bootstrap.ts";
 import { hasSessionFile, requireSessionFile } from "./transcript.ts";

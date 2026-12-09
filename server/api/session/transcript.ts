@@ -1,8 +1,8 @@
 /** What the bridge reads straight off a session file: whether it exists, and one older page. */
 import { access } from "node:fs/promises";
 import type { MessagePage } from "../../../shared/types.ts";
-import { HttpError } from "../../http-error.ts";
-import { MAX_PAGE_TURNS, readTranscript, transcriptPage, TURNS_PER_PAGE } from "../../sessions.ts";
+import { HttpError } from "../../http/http-error.ts";
+import { MAX_PAGE_TURNS, readTranscript, transcriptPage, TURNS_PER_PAGE } from "../../sessions/index.ts";
 import type { BridgeContext, BridgeRequest } from "../context.ts";
 
 /** True when the session already has a file on disk; a session pi has not written one has none. */

@@ -1,8 +1,8 @@
 /** A turn's files: the diff it produced, and putting them back. */
 import type { DiffPayload } from "../../../shared/types.ts";
-import { diffFiles, restoreFiles } from "../../diff.ts";
-import { HttpError } from "../../http-error.ts";
-import { resolveWorkspacePath } from "../../session-pool.ts";
+import { diffFiles, restoreFiles } from "../../workspace/diff.ts";
+import { HttpError } from "../../http/http-error.ts";
+import { resolveWorkspacePath } from "../../runtime/session-pool.ts";
 import type { BridgeContext, BridgeRequest } from "../context.ts";
 
 /** Validates the review's `paths` field: workspace-relative file paths. */

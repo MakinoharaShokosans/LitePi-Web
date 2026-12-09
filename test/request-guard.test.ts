@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { type BridgeBinding, requestRefusal } from "../server/request-guard.ts";
+import { type BridgeBinding, requestRefusal } from "../server/http/request-guard.ts";
 
 const loopback: BridgeBinding = { host: "127.0.0.1", port: 4319 };
 const LAN: BridgeBinding = { host: "192.168.1.5", port: 4319 };

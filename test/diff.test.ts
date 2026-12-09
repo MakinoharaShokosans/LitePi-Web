@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { diffFiles, restoreFiles } from "../server/diff.ts";
+import { diffFiles, restoreFiles } from "../server/workspace/diff.ts";
 
 const original = "one\ntwo\nthree\n";
 

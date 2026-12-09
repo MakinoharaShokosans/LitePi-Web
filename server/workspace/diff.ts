@@ -9,8 +9,8 @@
 import { spawn } from "node:child_process";
 import { realpath, stat } from "node:fs/promises";
 import { relative, resolve, sep } from "node:path";
-import type { DiffPayload, FileDiff } from "../shared/types.ts";
-import { HttpError } from "./http-error.ts";
+import type { DiffPayload, FileDiff } from "../../shared/types.ts";
+import { HttpError } from "../http/http-error.ts";
 
 interface GitResult {
 	code: number;

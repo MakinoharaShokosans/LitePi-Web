@@ -11,7 +11,7 @@ import { execFile } from "node:child_process";
 import { constants, type Stats } from "node:fs";
 import { access, chmod, mkdir, readdir, readFile, rename, rmdir, stat, statfs, writeFile } from "node:fs/promises";
 import { promisify } from "node:util";
-import { listProjects } from "../sessions.ts";
+import { listProjects } from "../sessions/index.ts";
 import { readState, writeState, type BridgeState } from "../store.ts";
 
 /** What a path looks like from here. `denied` means "do not touch it": a permission error proves nothing. */

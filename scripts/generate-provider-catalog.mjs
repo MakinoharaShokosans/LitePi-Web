@@ -1,5 +1,5 @@
 /**
- * Regenerates `server/catalog.generated.ts` from the locally installed pi's
+ * Regenerates `server/pi/catalog.generated.ts` from the locally installed pi's
  * `@earendil-works/pi-ai` package (`~/.pi/agent/install/releases/<version>/...`),
  * or `PI_AI_DIR` when provided explicitly.
  */
@@ -10,7 +10,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const OUTPUT = new URL("../server/catalog.generated.ts", import.meta.url);
+const OUTPUT = new URL("../server/pi/catalog.generated.ts", import.meta.url);
 
 /** Providers whose metadata is built from options rather than written as a literal. */
 const OVERRIDES = {

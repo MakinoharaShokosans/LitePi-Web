@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { BUILTIN_PROVIDERS } from "../server/catalog.ts";
+import { BUILTIN_PROVIDERS } from "../server/pi/catalog.ts";
 
 function installedProvidersDir(): string | undefined {
 	const agentDir = process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi", "agent");

@@ -14,7 +14,7 @@ import {
 	listProjects,
 	readTranscript,
 	transcriptPage,
-} from "../server/sessions.ts";
+} from "../server/sessions/index.ts";
 
 const PROJECT = "/tmp/litepi-project";
 

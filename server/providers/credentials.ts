@@ -6,7 +6,7 @@
  */
 
 import { join } from "node:path";
-import { HttpError } from "../http-error.ts";
+import { HttpError } from "../http/http-error.ts";
 import { AUTH_FILE, asRecord, readObject, requireString, singleLine, writeObject } from "./config.ts";
 
 /**

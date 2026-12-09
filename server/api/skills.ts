@@ -1,7 +1,7 @@
 import type { SkillView } from "../../shared/types.ts";
-import { HttpError } from "../http-error.ts";
-import { readProjectText } from "../project-files.ts";
-import { readSkills, readSkillText } from "../skills.ts";
+import { HttpError } from "../http/http-error.ts";
+import { readProjectText } from "../pi/project-files.ts";
+import { readSkills, readSkillText } from "../pi/skills.ts";
 import type { BridgeContext, BridgeRequest } from "./context.ts";
 
 /** Every skill pi would advertise in this workspace, and why any of them was skipped. */

@@ -5,7 +5,7 @@
 
 import { join } from "node:path";
 import type { ProviderProbe } from "../../shared/types.ts";
-import { HttpError } from "../http-error.ts";
+import { HttpError } from "../http/http-error.ts";
 import { AUTH_FILE, asRecord, MODELS_FILE, providerEntries, readObject } from "./config.ts";
 
 /**

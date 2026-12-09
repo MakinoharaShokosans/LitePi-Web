@@ -11,8 +11,8 @@
 import { dirname, join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import type { BridgeConfig } from "../server/config.ts";
-import { describeJsonError } from "../server/json-error.ts";
-import { atLeast, inspectState, runPreflight, type PreflightDeps } from "../server/preflight.ts";
+import { describeJsonError } from "../server/http/json-error.ts";
+import { atLeast, inspectState, runPreflight, type PreflightDeps } from "../server/preflight/index.ts";
 import type { BridgeState } from "../server/store.ts";
 import type { PreflightChange, PreflightCheck, PreflightReport } from "../shared/types.ts";
 

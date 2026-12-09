@@ -15,11 +15,11 @@
 import { stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, isAbsolute, resolve, sep } from "node:path";
-import type { BridgeEvent, SessionUsage, WorkspaceInfo } from "../shared/types.ts";
-import { HttpError } from "./http-error.ts";
+import type { BridgeEvent, SessionUsage, WorkspaceInfo } from "../../shared/types.ts";
+import { HttpError } from "../http/http-error.ts";
 import { PiProcess, type PiEvent } from "./pi-process.ts";
-import { latestSession } from "./sessions.ts";
-import { readState, writeState, type BridgeState } from "./store.ts";
+import { latestSession } from "../sessions/index.ts";
+import { readState, writeState, type BridgeState } from "../store.ts";
 
 const DEFAULT_IDLE_TTL_MS = 60 * 60 * 1000;
 const SWEEP_INTERVAL_MS = 5 * 60 * 1000;

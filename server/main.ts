@@ -22,15 +22,15 @@ import {
 	rotateSecret,
 	sessionCookie,
 	startupProblem,
-} from "./auth.ts";
+} from "./http/auth.ts";
 import { loadConfig, readBridgeFileDetailed } from "./config.ts";
-import { HttpError, statusOf } from "./http-error.ts";
-import { runPreflight } from "./preflight.ts";
-import { requestRefusal } from "./request-guard.ts";
-import * as api from "./routes.ts";
-import { sessionFromHeaders } from "./session-header.ts";
-import { SessionPool } from "./session-pool.ts";
-import { cacheControl, staticPaths } from "./static.ts";
+import { HttpError, statusOf } from "./http/http-error.ts";
+import { runPreflight } from "./preflight/index.ts";
+import { requestRefusal } from "./http/request-guard.ts";
+import * as api from "./http/routes.ts";
+import { sessionFromHeaders } from "./http/session-header.ts";
+import { SessionPool } from "./runtime/session-pool.ts";
+import { cacheControl, staticPaths } from "./http/static.ts";
 
 const configFile = readBridgeFileDetailed();
 if (configFile.syntaxError !== undefined) {

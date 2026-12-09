@@ -11,7 +11,7 @@
 
 import { basename, dirname } from "node:path";
 import type { BridgeConfig } from "../config.ts";
-import { describeJsonError } from "../json-error.ts";
+import { describeJsonError } from "../http/json-error.ts";
 import type { BridgeState } from "../store.ts";
 import type { PreflightDeps, Probe } from "./deps.ts";
 import type { Draft } from "./draft.ts";

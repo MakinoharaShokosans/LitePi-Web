@@ -6,8 +6,8 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { HttpError, statusOf } from "../server/http-error.ts";
-import * as api from "../server/routes.ts";
+import { HttpError, statusOf } from "../server/http/http-error.ts";
+import * as api from "../server/http/routes.ts";
 
 /** A context whose pool must not be reached: every case here fails before it is used. */
 const UNREACHED = {

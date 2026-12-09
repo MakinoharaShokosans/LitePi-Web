@@ -45,8 +45,15 @@ What lives where, in the terms the check uses:
 | directory | holds | may import |
 | --- | --- | --- |
 | `shared/types/` + `shared/types.ts` | the contract, split by subject and named by a barrel | nothing of ours |
-| `server/` | the bridge: route table, pi transport, session pool, files, startup check | `shared/` |
-| `server/api/` | one handler module per domain, re-exported by `server/routes.ts` | `server/`, `shared/` |
+| `server/` | the entry (`main.ts`) and the bridge's own two files: `config.ts`, `store.ts` | `shared/` |
+| `server/http/` | the route table, the session cookie, the request guard, static files, the two error shapes | `server/`, `shared/` |
+| `server/runtime/` | the pi child process and the pool that keeps one per session file | `shared/` |
+| `server/workspace/` | what the console reads about a workspace: the file listing, the directory browse, a turn's diff | `server/`, `shared/` |
+| `server/pi/` | pi's own files, read or written the documented shape: `settings.json`, the provider table, skills, MCP servers, project config | `shared/` |
+| `server/providers/` | the panel's view of a provider, and the one write path into `models.json` and `auth.json` | `server/`, `shared/` |
+| `server/sessions/` | pi's session files on disk: discovery, one transcript, a page of it, the writes | `shared/` |
+| `server/preflight/` | the startup check, concern per file; `cli.ts` is what `newstart` runs | `server/`, `shared/` |
+| `server/api/` | one handler module per domain, re-exported by `server/http/routes.ts` | `server/`, `shared/` |
 | `web/src/api/` | the transport, the demo transport, the browser's view of the contract | `shared/` |
 | `web/src/state/` | the reducer, its helpers, the provider, the commands | `api/`, `shared/` |
 | `web/src/features/` | one directory per screen or panel, with its own CSS module | `api/`, `state/`, `primitives/`, `tokens/`, `shared/` |
@@ -58,14 +65,14 @@ What lives where, in the terms the check uses:
 **pi is the source of truth.** The bridge holds no conversation state: the conversation, the
 run state, the context window and the spend belong to the pi process for that session.
 `server/api/<domain>.ts` handlers translate one console request into pi RPC commands and
-return the JSON body the browser expects; `server/routes.ts` re-exports them so a caller has
+return the JSON body the browser expects; `server/http/routes.ts` re-exports them so a caller has
 one specifier, and `server/main.ts` holds the route table.
 
-**The transport is JSON lines on stdio.** `server/pi-process.ts` writes one JSON command per
+**The transport is JSON lines on stdio.** `server/runtime/pi-process.ts` writes one JSON command per
 line (`{"id": ..., "type": ...}`), correlates the answer by `id`, and forwards every other
 line on stdout as a session event. Nothing in `server/` reads pi's internals.
 
-**The unit of attachment is the session file, not the directory.** `server/session-pool.ts`
+**The unit of attachment is the session file, not the directory.** `server/runtime/session-pool.ts`
 keeps one child per session file. pi has one active session per process and switching would
 abort the outgoing turn, so a browser binds to a session: opening another conversation only
 changes which process a view talks to, and a turn in the session you left keeps running. An
@@ -89,13 +96,13 @@ malformed file is a clean start, not an error.
 
 **The credential vault is write-only.** pi's credentials live in `auth.json` in the agent
 directory, and provider keys may also sit in `models.json`; both are edited through
-`server/providers.ts`, written owner-only (`0600`) by tmp-file-and-rename. A key travels one
+`server/providers/index.ts`, written owner-only (`0600`) by tmp-file-and-rename. A key travels one
 way. What comes back to the browser is *where* a credential comes from (`CredentialSource`:
 `config`, `auth`, `env` or `null`), the *names* of the environment variables pi would read, and
 header *names* — never a value. A save without a key keeps the stored one, which is why an
 empty field means "unchanged", not "erase".
 
-**The startup check runs before the bridge listens.** `server/preflight.ts` (concerns split
+**The startup check runs before the bridge listens.** `server/preflight/index.ts` (concerns split
 under `server/preflight/`) checks the Node version, the `pi` binary and its `--version`, the
 agent directory and its `sessions/`, the syntax of the five files pi reads at startup, the
 built UI, the free disk space, the cookie secret, and the projects the console remembers. The
@@ -193,7 +200,7 @@ renders, and a helper that mutates state in place breaks the reason the reducer 
 ## Where to add
 
 **A new API endpoint.** Handler in `server/api/<domain>.ts` (a new file if it is a new
-domain, re-exported by `server/routes.ts`), the route row in the `routes` table in
+domain, re-exported by `server/http/routes.ts`), the route row in the `routes` table in
 `server/main.ts`, the method on `ConsoleApi` in `web/src/api/client.ts`, the same method on the
 demo transport in `web/src/api/mock-transport.ts` (the `ForwardedMember` type fails the build
 if you forget it), the command in `web/src/state/actions.ts`, and the request/response types in
@@ -213,7 +220,7 @@ button at all.
 
 **A new provider field.** The leaf in `shared/types/settings.ts` (`ProviderInput`,
 `ProviderView`, or a model/override input), the wire validation in
-`server/api/providers.ts`, the file rule in `server/providers.ts`, the draft field and its
+`server/api/providers.ts`, the file rule in `server/providers/index.ts`, the draft field and its
 `toInput` mapping in `web/src/features/providers/draft.ts`, and the control in
 `web/src/features/providers/ProviderEditor.tsx`. Fields that hold secrets get the vault rule:
 write-only, and an empty box means "keep what is stored".

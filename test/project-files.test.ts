@@ -7,7 +7,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { readAgentFiles, readProjectFiles, readProjectText, readTrust } from "../server/project-files.ts";
+import { readAgentFiles, readProjectFiles, readProjectText, readTrust } from "../server/pi/project-files.ts";
 
 let root: string;
 let project: string;

@@ -1,7 +1,7 @@
 /** The runtime switches of one live session: model, thinking, compaction, retry and queues. */
 import type { ModelChoice, QueueMode, SessionState, SessionStats } from "../../../shared/types.ts";
-import { HttpError } from "../../http-error.ts";
-import { resolveWorkspacePath } from "../../session-pool.ts";
+import { HttpError } from "../../http/http-error.ts";
+import { resolveWorkspacePath } from "../../runtime/session-pool.ts";
 import type { BridgeContext, BridgeRequest } from "../context.ts";
 import { type RawSessionState, toModelChoice, toSessionState } from "./state.ts";
 

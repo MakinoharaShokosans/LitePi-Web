@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { BridgeContext, BridgeRequest } from "../server/api/context.ts";
 import { messagePage } from "../server/api/session/transcript.ts";
-import { HttpError } from "../server/http-error.ts";
+import { HttpError } from "../server/http/http-error.ts";
 
 let agentDir: string;
 let sessionFile: string;

@@ -8,7 +8,7 @@ import type { Stats } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, posix } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { browseDirectory } from "../server/fs-browse.ts";
+import { browseDirectory } from "../server/workspace/fs-browse.ts";
 
 /**
  * This machine's disk is a Linux disk, so the Windows tests answer `stat` and `readdir` from

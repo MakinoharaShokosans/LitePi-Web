@@ -182,7 +182,7 @@ behind it.
 `/api/model` · `/api/thinking` · `/api/compact` · `/api/providers{,/key,/probe,/remove,signout}` ·
 `/api/models/reload` · `/api/diff` · `/api/revert`
 
-The route table is `server/routes.ts`; the wire contract is `shared/types.ts`, the one file
+The route table is `server/http/routes.ts`; the wire contract is `shared/types.ts`, the one file
 both halves import, so the browser cannot disagree with the bridge.
 </details>
 
