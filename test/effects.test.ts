@@ -293,12 +293,14 @@ describe("a session that was deleted in another tab", () => {
 		localStorage.setItem("litepi:last-session", JSON.stringify({ [CWD]: SESSION }));
 		bridge.sessions.mockResolvedValue([]);
 		bridge.bootstrap.mockResolvedValue(payload({ state: { ...payload().state!, sessionFile: undefined } }));
+		const before = bridge.bootstrap.mock.calls.length;
 
 		await frame({ type: "sessions_changed", workspace: CWD } as unknown as PiEvent);
 		await flush();
 
 		// The painted session is gone from every list, so the console has to repaint rather than
 		// keep a transcript whose file nobody lists.
-		expect(bridge.bootstrap).toHaveBeenCalled();
+		expect(bridge.bootstrap.mock.calls.length).toBe(before + 1);
+		expect(bridge.setSession).toHaveBeenCalledWith(null);
 	});
 });
