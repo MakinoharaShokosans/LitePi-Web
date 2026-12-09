@@ -33,6 +33,27 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 /** Every probe: the line to break, and the tests that are supposed to notice. */
 const PROBES = [
 	{
+		name: "another workspace's frames reach this transcript",
+		file: "web/src/state/effects.ts",
+		find: "\t\t\tif (workspace !== undefined && workspace !== activeCwdRef.current) return;",
+		replace: "\t\t\tif (workspace !== undefined && workspace !== activeCwdRef.current && false) return;",
+		tests: ["test/session-isolation.test.ts"],
+	},
+	{
+		name: "another session's tokens land in the transcript on screen",
+		file: "web/src/state/effects.ts",
+		find: "\t\t\tif (session !== undefined && session !== activeSessionRef.current) {",
+		replace: "\t\t\tif (session !== undefined && session !== activeSessionRef.current && false) {",
+		tests: ["test/session-isolation.test.ts"],
+	},
+	{
+		name: "every link report repaints, even one that never went down",
+		file: "web/src/state/effects.ts",
+		find: "\t\t\tif (up && wasDown) {",
+		replace: "\t\t\tif (up) {",
+		tests: ["test/session-isolation.test.ts"],
+	},
+	{
 		name: "a question row is drawn even when the turn continues one",
 		file: "web/src/features/stream/TurnBlock.tsx",
 		find: "\t\t\t\t{turn.userPrompt.trim() ? (",
