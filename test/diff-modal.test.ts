@@ -263,6 +263,31 @@ describe("changing what is open", () => {
 	});
 });
 
+describe("a late answer", () => {
+	it("does not land under another file's title", async () => {
+		let resolveA: (value: DiffPayload) => void = () => {};
+		console_.loadDiff.mockReturnValue(
+			new Promise<DiffPayload>((settle) => {
+				resolveA = settle;
+			}),
+		);
+		await mount("a.ts");
+
+		// The reader gives up on the slow one and asks for a different file.
+		await render(null);
+		console_.loadDiff.mockReturnValue(new Promise<DiffPayload>(() => {}));
+		await render("b.ts");
+
+		await act(async () => {
+			resolveA(DIFF);
+		});
+		await settle();
+
+		expect(text()).toContain("读取 diff");
+		expect(lines()).toHaveLength(0);
+	});
+});
+
 describe("closing", () => {
 	it("closes from the footer button", async () => {
 		await mount("a.ts");
