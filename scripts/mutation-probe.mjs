@@ -33,6 +33,34 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 /** Every probe: the line to break, and the tests that are supposed to notice. */
 const PROBES = [
 	{
+		name: "a live session is painted from the list a fold shrank",
+		file: "server/api/session/bootstrap.ts",
+		find: "\tconst source = history.length > 0 ? history : messages.messages;",
+		replace: "\tconst source = messages.messages;",
+		tests: ["test/session-pool.test.ts"],
+	},
+	{
+		name: "a fold is placed at the top of the log instead of where it happened",
+		file: "server/api/session/bootstrap.ts",
+		find: '\t\tif (entry.type === "message") {',
+		replace: '\t\tif (entry.type === "message" && false) {',
+		tests: ["test/session-pool.test.ts", "test/compaction-seams.test.ts"],
+	},
+	{
+		name: "a prompt of pictures alone is drawn as an empty question",
+		file: "web/src/state/wire.ts",
+		find: '\treturn images === 0 ? "" : `[${images} 张图片]`;',
+		replace: '\treturn "";',
+		tests: ["test/wire.test.ts"],
+	},
+	{
+		name: "a user message that says nothing still opens a turn",
+		file: "web/src/state/wire.ts",
+		find: "\t\t\tif (prompt.length === 0) continue;",
+		replace: "\t\t\tif (prompt.length === 0 && false) continue;",
+		tests: ["test/wire.test.ts"],
+	},
+	{
 		name: "a fold is placed by timestamp again, so it lands at the end of a turn",
 		file: "web/src/state/wire.ts",
 		find: "\t\tplaceSeamsBefore(index);",

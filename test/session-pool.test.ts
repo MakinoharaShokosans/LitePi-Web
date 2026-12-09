@@ -495,6 +495,29 @@ describe("read-only bootstrap", () => {
 		expect(identitySessions(bench!.agentDir)).toHaveLength(1);
 	});
 
+	it("pages a live session from its entry log, not from the list a fold shrank", async () => {
+		// Six turns, and a fold that left the live list holding only the last two messages: the
+		// messages a fold replaced are gone from `get_messages` but still in the entry log.
+		const entries: string[] = [];
+		for (let turn = 0; turn < 6; turn += 1) {
+			entries.push(messageLine("user", `q${turn}`, turn * 2 + 1));
+			entries.push(messageLine("assistant", `a${turn}`, turn * 2 + 2));
+		}
+		const path = writeSessionFile(bench!, "folded.jsonl", bench!.project, entries);
+		writeFileSync(join(bench!.agentDir, "folded"), "");
+		const live = await bench!.pool.open(bench!.project, path);
+
+		const payload = await api.bootstrap(contextOf(bench!), bench!.project, live.sessionFile);
+
+		// Five whole turns numbered against every question the session asked — cut from the live
+		// list this page began inside turn #5 and called it #1, so the numbers repeated.
+		expect(payload.messages).toHaveLength(10);
+		expect(payload.messages[0]).toMatchObject({ role: "user", content: "q1" });
+		expect(payload.turnOffset).toBe(1);
+		expect(payload.oldestOffset).toBe(2);
+		expect(payload.hasMore).toBe(true);
+	});
+
 	it("keeps the session it painted last, over a newer one on disk", async () => {
 		const older = writeSessionFile(bench!, "older.jsonl", bench!.project, [messageLine("user", "old", 1)]);
 		writeSessionFile(bench!, "newer.jsonl", bench!.project, [messageLine("user", "new", 2)]);

@@ -10,7 +10,6 @@ import { useEffect, useState } from "react";
 import type { ContextUsage, SessionStats } from "../../api/types.ts";
 import { SvgIcon, useLeadTip } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
-import { BackgroundSessionsPanel } from "./BackgroundSessionsPanel.tsx";
 import styles from "./TopTelemetryBar.module.css";
 
 /**
@@ -121,8 +120,6 @@ export function TopTelemetryBar() {
 
 	const [editingTitle, setEditingTitle] = useState(false);
 	const [draftTitle, setDraftTitle] = useState("");
-	/** The BG panel is this bar's own popover; nothing else in the console reads its state. */
-	const [bgOpen, setBgOpen] = useState(false);
 	/**
 	 * Whether the console has been waiting long enough to mention it.
 	 *
@@ -152,17 +149,7 @@ export function TopTelemetryBar() {
 	const compacting = state.session?.isCompacting === true;
 	// pi's abort stops a compaction as well as a turn, so the control covers both.
 	const abortTip = useLeadTip(compacting ? "中止压缩" : "中止当前回合（Esc 需按两次）", "Esc");
-	const bgTip = useLeadTip("后台会话：其它还在跑的 pi 进程");
 	const title = session?.sessionName ?? (state.turns.length > 0 ? "未命名会话" : "新会话");
-
-	// Sessions running outside the painted one still cost money; without this the spend
-	// of every background turn would be invisible until it is opened again.
-	const background = state.workspaces
-		.flatMap((workspace) => workspace.sessions)
-		.filter((live) => live.path !== session?.sessionFile);
-	const backgroundTokens = background.reduce((sum, live) => sum + (live.usage?.tokens ?? 0), 0);
-	const backgroundCost = background.reduce((sum, live) => sum + (live.usage?.cost ?? 0), 0);
-	const backgroundBusy = background.filter((live) => live.busy).length;
 
 	const commitRename = () => {
 		const path = session?.sessionFile;
@@ -272,26 +259,6 @@ export function TopTelemetryBar() {
 					) : null}
 				</div>
 
-				<div className={styles.center}>
-					{/* The spend of sessions outside the transcript stays visible on its own pill. */}
-					{background.length > 0 ? (
-						<button
-							type="button"
-							className={styles.bgMeter}
-							onClick={() => setBgOpen(true)}
-							{...bgTip}
-						>
-							<span data-level={backgroundBusy > 0 ? "warn" : undefined}>BG</span>
-							<span className="tabular">
-								{background.length}
-								{backgroundBusy > 0 ? `·${backgroundBusy}` : ""}
-							</span>
-							<span className="tabular">{formatTokens(backgroundTokens)}</span>
-							<span className="tabular">{formatCost(backgroundCost)}</span>
-						</button>
-					) : null}
-				</div>
-
 				<div className={styles.right}>
 					{/* A console with no pi process says so; it is a state, not an error. */}
 					{state.process === "stopped" && !state.running && !compacting ? (
@@ -351,8 +318,6 @@ export function TopTelemetryBar() {
 					) : null}
 				</div>
 			</div>
-
-			<BackgroundSessionsPanel open={bgOpen} onClose={() => setBgOpen(false)} />
 		</header>
 	);
 }

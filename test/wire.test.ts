@@ -238,6 +238,40 @@ describe("compaction seams in a replayed history", () => {
 		expect(turns[0]?.id).toBe("turn_27");
 	});
 
+	it("says a prompt was pictures when it carried no words", () => {
+		// A pasted screenshot is a user message with an empty text block and an image. Drawn from
+		// its text alone the turn had no question at all, so the work below it looked like it
+		// belonged to nothing — and the fold it followed had already taken the question it did have.
+		const pasted: PiMessage = {
+			role: "user",
+			content: [
+				{ type: "text", text: "" },
+				{ type: "image", mimeType: "image/png" },
+				{ type: "image", mimeType: "image/png" },
+			],
+			timestamp: 1000,
+		};
+
+		const turns = turnsFromMessages([pasted, assistant([{ type: "text", text: "看图" }])], []);
+
+		expect(turns).toHaveLength(1);
+		expect(turns[0]?.userPrompt).toBe("[2 张图片]");
+		expect(turns[0]?.index).toBe(1);
+	});
+
+	it("opens no turn for a user message that says nothing and attaches nothing", () => {
+		const empty: PiMessage = { role: "user", content: [{ type: "text", text: "  " }], timestamp: 1000 };
+
+		const turns = turnsFromMessages([empty, assistant([{ type: "text", text: "还是回答" }])], []);
+
+		// One turn, and it is the answer: the bookkeeping message neither opened a turn of its own
+		// nor moved the numbering, so this answer stays in the turn the reader actually asked.
+		expect(turns).toHaveLength(1);
+		expect(turns[0]?.userPrompt).toBe("");
+		expect(turns[0]?.index).toBe(1);
+		expect(turns[0]?.entries.map((entry) => entry.kind)).toEqual(["markdown"]);
+	});
+
 	it("keeps a session without compactions exactly as it was", () => {
 		const messages = [prompt("只有一问", 1000)];
 		expect(turnsFromMessages(messages, [])).toEqual(turnsFromMessages(messages));

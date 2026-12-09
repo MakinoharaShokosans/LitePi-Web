@@ -367,6 +367,19 @@ write-only, and an empty box means "keep what is stored".
     more and is left alone, and the next turn closes the window again, which is what "the newest
     five" means.
 
+24. **A paint pages the entry log, never the live message list.** `get_messages` is what `pi`
+    holds *now*, and a fold shrinks it: after the twentieth compaction the 40 MB session in this
+    repository answered with 73 messages and 2 questions, so the page cut inside a turn, the
+    leading work had no question to sit under, and the numbering restarted at `#1` while the turn
+    before it was on screen. The entry log is the history a fold does not delete — 7384 messages
+    and 96 questions, in the order they were written — so the live paint pages that, exactly as
+    the stopped paint pages the file, and both now draw the same five turns with the same numbers.
+    `get_messages` is still asked, for the one thing the log cannot hold: the answer still
+    arriving, which `pi` writes when it ends. A prompt of pictures alone is drawn as `[2 张图片]`
+    rather than an empty question row, and a user message that says nothing and attaches nothing
+    opens no turn at all — a page whose turns are numbered by question cannot afford to count one
+    that was never asked.
+
 ## Testing map
 
 The suite is the reason a change this size is safe to make: `pnpm test` (vitest, Node for the

@@ -11,6 +11,7 @@ import type {
 	ThinkingLevel,
 } from "../../../shared/types.ts";
 import { resolveWorkspacePath, type SessionEntry } from "../../session-pool.ts";
+import { messageOf } from "../../sessions/format.ts";
 import {
 	latestSession,
 	listProjects,
@@ -30,12 +31,20 @@ import {
 } from "./state.ts";
 import { hasSessionFile } from "./transcript.ts";
 
-/** The slice of pi's session entries this bridge reads: only compaction seams matter. */
+/**
+ * The slice of pi's session entries this bridge reads.
+ *
+ * The entry log is the conversation's own history, and it is the only complete one: `get_messages`
+ * is the *live* list, which after a fold holds just the messages the fold kept. A page cut from
+ * that list began in the middle of a turn, and a page numbered against it began at `#1` again.
+ */
 interface RawSessionEntry {
 	type?: string;
 	timestamp?: string;
+	message?: unknown;
 	summary?: string;
 	tokensBefore?: number;
+	tokensAfter?: number;
 }
 
 /**
@@ -115,8 +124,15 @@ async function liveBootstrap(context: BridgeContext, entry: SessionEntry): Promi
 	]);
 	await context.pool.rememberSession(entry.cwd, entry.sessionFile);
 
-	// A long conversation is painted from its newest page; older ones come from the file.
-	const start = pageStart(messages.messages, messages.messages.length, TURNS_PER_PAGE);
+	// A long conversation is painted from its newest page of whole turns. The page is cut from the
+	// entry log — the history a fold does not shrink — so it starts on a question and numbers
+	// itself against every question the session ever asked. `get_messages` supplies only what the
+	// log cannot: the answer still arriving, which pi writes when it ends.
+	const history = historyOf(entries);
+	const source = history.length > 0 ? history : messages.messages;
+	const start = pageStart(source, source.length, TURNS_PER_PAGE);
+	const tail = source.at(-1)?.timestamp ?? 0;
+	const page = [...source.slice(start), ...messages.messages.filter((message) => (message.timestamp ?? 0) > tail)];
 	const offered = {
 		models: models.models.map(toModelChoice),
 		thinkingLevels: thinkingLevels.levels,
@@ -131,13 +147,13 @@ async function liveBootstrap(context: BridgeContext, entry: SessionEntry): Promi
 		process: "running",
 		hasMore: start > 0,
 		oldestOffset: start,
-		turnOffset: messages.messages.slice(0, start).filter((message) => message.role === "user").length,
+		turnOffset: source.slice(0, start).filter((message) => message.role === "user").length,
 		models: offered.models,
 		thinkingLevels: offered.thinkingLevels,
 		commands,
 		stats,
-		messages: messages.messages.slice(start),
-		compactions: compactionsFrom(entries, messages.messages),
+		messages: page,
+		compactions: compactionsOf(entries),
 	};
 }
 
@@ -200,25 +216,43 @@ async function emptyBootstrap(context: BridgeContext, cwd: string): Promise<Boot
 	};
 }
 
+/** The messages in pi's entry log, in the order it wrote them. */
+function historyOf(entries: RawSessionEntry[]): PiMessage[] {
+	const messages: PiMessage[] = [];
+	for (const entry of entries) {
+		if (entry.type !== "message") continue;
+		const message = messageOf(entry.message);
+		if (message !== null) messages.push(message);
+	}
+	return messages;
+}
+
 /**
  * pi's compaction entries are the only record of where the context was folded.
  *
- * The seam's position is how many messages came before it, counted off their timestamps: the
- * entries and the messages arrive in two separate answers, and the message list is what the
- * console places the seam against. A message pi did not stamp counts as written before the fold.
+ * A seam's position is how many messages were written before it, and the entry log states that
+ * order directly: the fold sits between two entries, so counting the messages walked past is the
+ * count. (Counting off timestamps — the messages and the seams used to arrive in two separate
+ * answers — put every seam in the same place as soon as a message carried no stamp.)
  */
-function compactionsFrom(entries: RawSessionEntry[], messages: PiMessage[]): CompactionRecord[] {
-	return entries.flatMap((entry) => {
-		if (entry.type !== "compaction" || entry.summary === undefined) return [];
+function compactionsOf(entries: RawSessionEntry[]): CompactionRecord[] {
+	const seams: CompactionRecord[] = [];
+	let offset = 0;
+	for (const entry of entries) {
+		if (entry.type === "message") {
+			offset += 1;
+			continue;
+		}
+		if (entry.type !== "compaction" || entry.summary === undefined) continue;
 		const at = entry.timestamp === undefined ? Number.NaN : Date.parse(entry.timestamp);
-		if (Number.isNaN(at)) return [];
-		return [
-			{
-				at,
-				offset: messages.filter((message) => (message.timestamp ?? 0) <= at).length,
-				summary: entry.summary,
-				...(entry.tokensBefore !== undefined ? { tokensBefore: entry.tokensBefore } : {}),
-			},
-		];
-	});
+		if (Number.isNaN(at)) continue;
+		seams.push({
+			at,
+			offset,
+			summary: entry.summary,
+			...(entry.tokensBefore !== undefined ? { tokensBefore: entry.tokensBefore } : {}),
+			...(entry.tokensAfter !== undefined ? { tokensAfter: entry.tokensAfter } : {}),
+		});
+	}
+	return seams;
 }

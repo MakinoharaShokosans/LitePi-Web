@@ -15,6 +15,22 @@ All notable changes are listed here. The format follows
   and fades onto a console that is already painted underneath. The shell keeps rendering behind
   it, `inert`, so its own entrance animations run while nothing hidden can take a Tab stop.
 
+### Fixed
+
+- **A live session was painted from the list a fold had already shrunk.** `get_messages` answers
+  with what `pi` holds now, and a compaction cuts it: the session in this repository came back
+  as 73 messages and 2 questions after twenty folds. The page was then cut inside a turn, so the
+  work above had no question to sit under, the numbering restarted at `#1` next to a turn that
+  was already on screen, and every row was a new row — which is why sending a message made the
+  whole conversation above re-animate. The live paint now pages the entry log, which holds all
+  7384 messages and 96 questions in the order they were written, so a refresh and a reload draw
+  the same five turns with the same numbers. `get_messages` is still asked for the answer still
+  arriving, which the log cannot hold yet.
+- **A prompt of pictures alone was drawn as a turn with no question.** Pasted screenshots are a
+  user message whose text is empty, so the turn opened with an empty question row and the work
+  under it looked like it belonged to nothing. It now reads `[2 张图片]`, and a user message that
+  says nothing and attaches nothing opens no turn at all.
+
 ### Changed
 
 - **A compaction is drawn where it happened, not stacked with the others.** The seam had no

@@ -117,41 +117,6 @@
   font-size: var(--fs-label);
 }
 
-.center {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
-}
-
-/* Background spend: sessions outside the transcript still cost money, so their total
-   stays visible on its own pill. */
-.bgMeter {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 14px;
-  border: none;
-  border-radius: 999px;
-  background: var(--bg-recessed);
-  box-shadow: var(--shadow-card);
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  color: var(--ink-secondary);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-/* The readout is a door: the sessions behind it can be aborted and stopped from there. */
-.bgMeter:hover {
-  background: var(--bg-panel);
-  color: var(--ink-primary);
-}
-
-.bgMeter span[data-level="warn"] {
-  color: var(--state-warn);
-}
-
 .offlineBanner {
   display: flex;
   align-items: center;

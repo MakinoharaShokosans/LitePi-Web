@@ -7,7 +7,7 @@
  * commands the bridge did and did not send.
  */
 
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -129,10 +129,14 @@ lines.on("line", async (line) => {
 				pendingMessageCount: 0,
 			});
 			break;
-		case "get_messages":
+		case "get_messages": {
 			// Includes the in-flight assistant message: that is the one the disk does not have.
-			reply(command.id, "get_messages", { messages });
+			// A `folded` file in the agent dir stands in for a compaction: the live list keeps only
+			// the messages the fold preserved, while the entry log below still holds all of them.
+			const folded = existsSync(join(dir, "folded"));
+			reply(command.id, "get_messages", { messages: folded ? messages.slice(-2) : messages });
 			break;
+		}
 		case "get_available_models":
 			reply(command.id, "get_available_models", { models: [] });
 			break;
@@ -145,12 +149,21 @@ lines.on("line", async (line) => {
 			});
 			break;
 		case "get_entries": {
-			// One compaction seam, so a reloaded session still shows where context was cut.
-			const entries = process.env.FAKE_PI_COMPACTION === "1"
-				? [
-						{ type: "compaction", id: "c1", parentId: null, timestamp: new Date(Date.now() - 60_000).toISOString(), summary: "## 摘要\n\n早先的对话已折叠。", firstKeptEntryId: "c1", tokensBefore: 1200 },
-					]
-				: [];
+			// The entry log is the conversation's whole history — the messages a fold replaced are
+			// still here, which is what makes it the list a page is cut from. One compaction seam,
+			// so a reloaded session still shows where context was cut.
+			const entries = messages.map((message) => ({ type: "message", message }));
+			if (process.env.FAKE_PI_COMPACTION === "1") {
+				entries.push({
+					type: "compaction",
+					id: "c1",
+					parentId: null,
+					timestamp: new Date(Date.now() - 60_000).toISOString(),
+					summary: "## 摘要\n\n早先的对话已折叠。",
+					firstKeptEntryId: "c1",
+					tokensBefore: 1200,
+				});
+			}
 			reply(command.id, "get_entries", { entries, leafId: null });
 			break;
 		}

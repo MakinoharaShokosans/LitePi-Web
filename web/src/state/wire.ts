@@ -28,6 +28,21 @@ export function textFromContent(content: string | ContentBlock[] | undefined): s
 		.join("\n");
 }
 
+/**
+ * What the reader sees as the question of a turn.
+ *
+ * A prompt can be pictures alone: the text is then empty and the turn would be drawn with a
+ * question row holding nothing, which reads as a turn that was never asked. Counting them is the
+ * honest stand-in until the transcript draws images.
+ */
+export function promptText(message: PiMessage): string {
+	const content = "content" in message ? message.content : undefined;
+	const text = textFromContent(content);
+	if (text.trim().length > 0) return text;
+	const images = Array.isArray(content) ? content.filter((block) => block.type === "image").length : 0;
+	return images === 0 ? "" : `[${images} 张图片]`;
+}
+
 /** One line that tells the operator what the tool call is doing. */
 /** Longest summary the row shows before it ellipses; the card's body has the rest. */
 const SUMMARY_LIMIT = 120;
@@ -197,7 +212,11 @@ export function turnsFromMessages(
 	for (const [index, message] of messages.entries()) {
 		placeSeamsBefore(index);
 		if (message.role === "user") {
-			openTurn(textFromContent(message.content), message.timestamp, true, pageOffset + index);
+			const prompt = promptText(message);
+			// A user message with nothing said and nothing attached asks nothing: it is pi's own
+			// bookkeeping, and opening a turn for it drew an empty question above the work.
+			if (prompt.length === 0) continue;
+			openTurn(prompt, message.timestamp, true, pageOffset + index);
 			continue;
 		}
 
