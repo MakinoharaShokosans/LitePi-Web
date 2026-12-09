@@ -58,11 +58,11 @@ const PROBES = [
 		tests: ["test/transcript-view.test.ts"],
 	},
 	{
-		name: "a turn's key carries the moment it started, so every repaint remounts it",
+		name: "a turn is identified by the moment it started rather than by its number",
 		file: "web/src/state/wire.ts",
 		find: "\t\t\tid: `turn_${index}`,",
 		replace: "\t\t\tid: `turn_${index}_${startedAt ?? 0}`,",
-		tests: ["test/transcript-view.test.ts"],
+		tests: ["test/wire.test.ts"],
 	},
 	{
 		name: "a window is centred on the newest turn whatever the reader is reading",
