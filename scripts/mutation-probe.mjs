@@ -72,6 +72,27 @@ const PROBES = [
 		tests: ["test/settings-dialog.test.ts"],
 	},
 	{
+		name: "a saved API key is echoed back in the provider snapshot",
+		file: "server/providers/catalog.ts",
+		find: "\t\t\tcredential: credentialOf(id, entry, auth, process.env),",
+		replace: "\t\t\tcredential: (auth[id]?.key as string | undefined) ?? credentialOf(id, entry, auth, process.env),",
+		tests: ["test/provider-credentials.test.ts"],
+	},
+	{
+		name: "saving a key overwrites an account login",
+		file: "server/providers/credentials.ts",
+		find: "\tif (existing?.type === \"oauth\" && key !== null) {",
+		replace: "\tif (false) {",
+		tests: ["test/provider-credentials.test.ts"],
+	},
+	{
+		name: "clearing a key leaves the provider entry behind",
+		file: "server/providers/credentials.ts",
+		find: "\t\tconst remaining = { ...auth };\n\t\tdelete remaining[id];\n\t\tawait writeObject(path, remaining);\n\t} else {",
+		replace: "\t\tawait writeObject(path, { ...auth, [id]: {} });\n\t} else {",
+		tests: ["test/provider-credentials.test.ts"],
+	},
+	{
 		name: "a session switch starts pi before it paints the file",
 		file: "web/src/state/paint-actions.ts",
 		find: "\t\t\tconst painted = await client.bootstrap();\n\t\t\tif (newestPaint === path) dispatch({ type: \"set_session\", payload: painted });",

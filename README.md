@@ -241,7 +241,7 @@ visit.
 
 The numbers in this repo are checks, not claims:
 
-- **71 test files** (`pnpm test`), covering the reducer's transitions, the wire contract,
+- **72 test files** (`pnpm test`), covering the reducer's transitions, the wire contract,
   session paging off disk and the round trip back through the console, seam placement, both
   folds, whose frames may change the transcript, the DOM a turn is actually drawn as, and the
   class names every stylesheet must define.
