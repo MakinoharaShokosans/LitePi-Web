@@ -261,6 +261,23 @@ describe("a pane", () => {
 		expect(pane()?.textContent).toContain("纸面浅色");
 	});
 
+	it("builds a new pane when the subject changes, so a draft cannot leak into the next one", async () => {
+		await open();
+		const before = pane();
+		await act(async () => {
+			tabs()[4]?.click();
+		});
+		await settle();
+		await act(async () => {
+			tabs()[0]?.click();
+		});
+		await settle();
+
+		// Back on 会话, the element is a new one: keyed on the subject, the pane is remounted
+		// rather than updated, which is what drops a half-typed field with it.
+		expect(pane()).not.toBe(before);
+	});
+
 	it("lands on the live subject every time it is reopened", async () => {
 		await open();
 		await act(async () => {
