@@ -13,6 +13,7 @@ import * as api from "../server/routes.ts";
 import { DEFAULT_MAX_LIVE, SessionPool } from "../server/session-pool.ts";
 import { readState, writeState } from "../server/store.ts";
 import { awaitingNextTurn } from "../web/src/features/stream/turnFacts.ts";
+import { turnsFromMessages } from "../web/src/state/wire.ts";
 import { consoleReducer, initialState } from "../web/src/state/console-store.tsx";
 
 /** The fixture's bin is node itself, with the fake pi as its only argument. */
@@ -493,6 +494,31 @@ describe("read-only bootstrap", () => {
 		expect(payload.process).toBe("running");
 		expect(payload.state?.sessionFile).toBe(live.sessionFile);
 		expect(identitySessions(bench!.agentDir)).toHaveLength(1);
+	});
+
+	it("draws a session the same way from its file and from its process", async () => {
+		const entries: string[] = [];
+		for (let turn = 0; turn < 6; turn += 1) {
+			entries.push(messageLine("user", `q${turn}`, turn * 2 + 1));
+			entries.push(messageLine("assistant", `a${turn}`, turn * 2 + 2));
+		}
+		const path = writeSessionFile(bench!, "agree.jsonl", bench!.project, entries);
+
+		const stopped = await api.bootstrap(contextOf(bench!), bench!.project, path);
+		const live = await bench!.pool.open(bench!.project, path);
+		const running = await api.bootstrap(contextOf(bench!), bench!.project, live.sessionFile);
+
+		// The console keys every row by the turn it belongs to, so two paints of one session that
+		// disagree re-key every row — and a re-keyed row is a new row, which replays its entrance
+		// animation. That is what made the conversation above a send look like it started moving.
+		const drawn = (payload: typeof stopped): unknown[] =>
+			turnsFromMessages(payload.messages, payload.compactions, payload.turnOffset, payload.oldestOffset).map(
+				(turn) => ({ id: turn.id, index: turn.index, prompt: turn.userPrompt, entries: turn.entries.length }),
+			);
+
+		expect(drawn(running)).toEqual(drawn(stopped));
+		expect(running.turnOffset).toBe(stopped.turnOffset);
+		expect(running.oldestOffset).toBe(stopped.oldestOffset);
 	});
 
 	it("places a live session's fold where the log put it, not at the top of it", async () => {

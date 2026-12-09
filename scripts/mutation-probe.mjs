@@ -33,6 +33,41 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 /** Every probe: the line to break, and the tests that are supposed to notice. */
 const PROBES = [
 	{
+		name: "a question row is drawn even when the turn continues one",
+		file: "web/src/features/stream/TurnBlock.tsx",
+		find: "\t\t\t\t{turn.userPrompt.trim() ? (",
+		replace: "\t\t\t\t{turn.userPrompt !== undefined ? (",
+		tests: ["test/turn-render.test.ts"],
+	},
+	{
+		name: "a folded turn hides the seams inside its work",
+		file: "web/src/features/stream/rows.ts",
+		find: '\t\tif (row.kind === "seams") {',
+		replace: '\t\tif (row.kind === "reads") {',
+		tests: ["test/turn-render.test.ts", "test/compaction-seams.test.ts"],
+	},
+	{
+		name: "a turn of pure prose is folded into a row claiming no work",
+		file: "web/src/features/stream/rows.ts",
+		find: "\t\tif (stepTotal(counts) === 0) {",
+		replace: "\t\tif (stepTotal(counts) === 0 && false) {",
+		tests: ["test/turn-render.test.ts", "test/compaction-seams.test.ts"],
+	},
+	{
+		name: "a page numbers itself from the turns it painted instead of the ones before it",
+		file: "server/sessions/page.ts",
+		find: "\tconst turnOffset = transcript.messages.slice(0, start).filter((message) => message.role === \"user\").length;",
+		replace: "\tconst turnOffset = transcript.messages.slice(start).filter((message) => message.role === \"user\").length;",
+		tests: ["test/paging-roundtrip.test.ts", "test/messages-page.test.ts"],
+	},
+	{
+		name: "an older page is rebased onto ids the painted page already uses",
+		file: "web/src/state/reducer.ts",
+		find: "\t\t\t\t(turn, index) => ({ ...turn, id: `turn_${action.oldestOffset}_${index + 1}` }),",
+		replace: "\t\t\t\t(turn, index) => ({ ...turn, id: `turn_${index + 1}` }),",
+		tests: ["test/paging-roundtrip.test.ts"],
+	},
+	{
 		name: "a live session is painted from the list a fold shrank",
 		file: "server/api/session/bootstrap.ts",
 		find: "\tconst source = history.length > 0 ? history : messages.messages;",
