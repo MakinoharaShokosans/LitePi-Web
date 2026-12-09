@@ -9,7 +9,7 @@
 
 import { useState } from "react";
 import styles from "./CopyButton.module.css";
-import { useLeadTip } from "./index.ts";
+import { useLeadTip } from "../index.ts";
 
 export function CopyButton({ text, label }: { text: string; label: string }) {
 	const [copied, setCopied] = useState(false);

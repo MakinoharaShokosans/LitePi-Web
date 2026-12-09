@@ -14,7 +14,7 @@ import { createRoot } from "react-dom/client";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { SidebarMorphIcon } from "../../web/src/primitives/MorphIcons.tsx";
+import { SidebarMorphIcon } from "../../web/src/primitives/icons/MorphIcons.tsx";
 import { SvgIcon } from "../../web/src/primitives/SvgIcon.tsx";
 import { ICON_GLYPHS, type SvgIconName } from "../../web/src/primitives/icons/index.ts";
 import { GLYPH_INSET, SVG_BASE } from "../../web/src/primitives/icons/svg-base.ts";

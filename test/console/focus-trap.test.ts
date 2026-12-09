@@ -6,12 +6,14 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { focusableIn, tabBackwardTarget, tabForwardTarget } from "../../web/src/primitives/focus-trap.ts";
+import { focusableIn, tabBackwardTarget, tabForwardTarget } from "../../web/src/primitives/overlay/focus-trap.ts";
 
 /** A dialog whose `name` attributes say what they are. */
 function dialog(html: string): HTMLElement {
 	const root = document.createElement("div");
-	root.innerHTML = html;
+	// Parsed as a fragment rather than assigned to `innerHTML`: same tree, without handing a
+	// parser sink to a helper whose callers pass markup as a string.
+	root.append(document.createRange().createContextualFragment(html));
 	document.body.append(root);
 	return root;
 }

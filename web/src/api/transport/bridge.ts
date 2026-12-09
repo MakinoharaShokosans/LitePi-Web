@@ -6,8 +6,8 @@
  * path, read the session header and send a body, and nothing else.
  */
 
-import { UnauthorizedError } from "./errors.ts";
-import type { BridgeEvent, PiEvent } from "./types.ts";
+import { UnauthorizedError } from "../errors.ts";
+import type { BridgeEvent, PiEvent } from "../types.ts";
 
 /**
  * How long one JSON request may take.

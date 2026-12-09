@@ -11,7 +11,7 @@
 import { act, createElement, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { Combobox, type ComboboxOption } from "../../web/src/primitives/Combobox.tsx";
+import { Combobox, type ComboboxOption } from "../../web/src/primitives/forms/Combobox.tsx";
 import { stubLayoutApis } from "../dom-stubs.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

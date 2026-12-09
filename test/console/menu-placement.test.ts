@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { menuBoxFor } from "../../web/src/primitives/HingeDropdown.tsx";
+import { menuBoxFor } from "../../web/src/primitives/overlay/HingeDropdown.tsx";
 
 const VIEWPORT = 640;
 

@@ -14,7 +14,7 @@
 import { useEffect, useState } from "react";
 import { SvgIcon, useLeadTip } from "../../primitives/index.ts";
 import { type InspectorPanel, useConsole } from "../../state/console-store.tsx";
-import { CopyButton } from "../../primitives/CopyButton.tsx";
+import { CopyButton } from "../../primitives/forms/CopyButton.tsx";
 import { ExtensionPanel } from "./ExtensionPanel.tsx";
 import { FilesPanel } from "./FilesPanel.tsx";
 import styles from "./InspectorDrawer.module.css";

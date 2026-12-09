@@ -5,8 +5,8 @@
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BridgeCore } from "../../web/src/api/bridge.ts";
-import { createRequests } from "../../web/src/api/bridge-requests.ts";
+import { BridgeCore } from "../../web/src/api/transport/bridge.ts";
+import { createRequests } from "../../web/src/api/transport/bridge-requests.ts";
 
 const SESSION = "/home/用户/My Project/.pi/sessions/a b.jsonl";
 const WORKSPACE = "/home/用户/My Project";

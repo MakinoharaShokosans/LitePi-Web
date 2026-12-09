@@ -8,7 +8,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createAdaptiveClient } from "../../web/src/api/adaptive-client.ts";
+import { createAdaptiveClient } from "../../web/src/api/transport/adaptive-client.ts";
 import type { ConsoleApi } from "../../web/src/api/client.ts";
 import { UnauthorizedError } from "../../web/src/api/errors.ts";
 
@@ -24,7 +24,7 @@ function stub(mode: "bridge" | "demo"): Stub {
 	const api = new Proxy(
 		{ mode },
 		{
-			get(target, property: string) {
+			get(_target, property: string) {
 				if (property === "mode") return mode;
 				// A transport must not look like a thenable, or `await transport` would call it.
 				if (property === "then") return undefined;

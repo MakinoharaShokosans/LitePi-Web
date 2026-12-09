@@ -14,7 +14,7 @@ One grouper already sits above this: consecutive read-only calls (`read`, `grep`
 
 ## Decision
 
-The row builder (`web/src/features/stream/rows.ts`) folds the middle of a run of *work* rows
+The row builder (`web/src/features/stream/turn/rows.ts`) folds the middle of a run of *work* rows
 and keeps the newest five:
 
 - `CLUSTER_KEEP = 5` rows stay on screen; `CLUSTER_MIN = 7`, so a run only folds when folding it
@@ -33,7 +33,7 @@ and keeps the newest five:
 
 - A turn's painted length is bounded by its newest five working rows plus its results, however
   long the run was.
-- The fold is pure, so `test/step-cluster.test.ts` drives it with no renderer. Counts are
+- The fold is pure, so `test/console/step-cluster.test.ts` drives it with no renderer. Counts are
   derived from rows, so a change to the read grouper changes the cluster's arithmetic with it.
 
 ## What would make us revisit

@@ -1,7 +1,7 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { useLeadTip, useLeadTipHide } from "./GlobalLeadTips";
+import { useLeadTip, useLeadTipHide } from "./GlobalLeadTips.tsx";
 import styles from "./HingeDropdown.module.css";
-import { SvgIcon } from "./SvgIcon";
+import { SvgIcon } from "../SvgIcon";
 
 export interface HingeOption<T extends string> {
   value: T;

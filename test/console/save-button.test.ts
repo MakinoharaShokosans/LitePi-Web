@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { saveStateOf } from "../../web/src/primitives/SaveButton.tsx";
+import { saveStateOf } from "../../web/src/primitives/forms/SaveButton.tsx";
 
 describe("saveStateOf", () => {
 	it("is clean when there is nothing to write", () => {

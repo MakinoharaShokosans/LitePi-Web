@@ -24,15 +24,15 @@ only when
 `boundary === start` counts as riding along: that fold sits immediately above the page's first
 message and explains why the conversation starts mid-thought.
 
-On the client, `withCompactions` (`web/src/state/wire.ts`) puts each admitted seam on the last
+On the client, `withCompactions` (`web/src/state/transcript/wire.ts`) puts each admitted seam on the last
 turn written at or before it (`startedAt <= compaction.at`), in fold order.
 
 ## Consequences
 
 - A seam always has something to explain, because the messages it replaced are on the page.
 - Paging backwards cannot duplicate one: each page admits it from one side only.
-- The rule lives in the bridge, next to the data. `test/sessions.test.ts` pins the page
-  boundaries, `test/compaction-seams.test.ts` the client half.
+- The rule lives in the bridge, next to the data. `test/bridge/sessions.test.ts` pins the page
+  boundaries, `test/console/compaction-seams.test.ts` the client half.
 
 ## What would make us revisit
 

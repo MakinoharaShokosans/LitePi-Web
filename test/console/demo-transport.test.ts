@@ -10,7 +10,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MockClient } from "../../web/src/api/mock-transport.ts";
+import { MockClient } from "../../web/src/api/mock/transport.ts";
 import type { PiEvent } from "../../web/src/api/types.ts";
 
 let client: MockClient;

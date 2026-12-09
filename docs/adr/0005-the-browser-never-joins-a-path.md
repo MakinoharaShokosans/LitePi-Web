@@ -25,7 +25,7 @@ The bridge answers with paths it built itself, and the browser uses them verbati
 - An empty request path means the host's home. A leading `~` is expanded **on the bridge**. A
   relative path is refused rather than resolved, because it would mean whatever directory the
   bridge happened to start in.
-- `web/src/features/sidebar/DirectoryPicker.tsx` never composes a path: `parent`, `roots` and
+- `web/src/features/sidebar/dialogs/DirectoryPicker.tsx` never composes a path: `parent`, `roots` and
   each entry's `path` go back exactly as received. A display name is a last-segment shortening
   for a label, never a path.
 - A directory the bridge cannot read is a line in `problems`, not a failed request: the rest of
@@ -36,9 +36,9 @@ The bridge answers with paths it built itself, and the browser uses them verbati
 
 - One implementation of "what does this host's filesystem look like", in the only process that
   can answer it. A browser bug can produce a wrong request, never a wrong path.
-- Cross-platform behaviour is testable on one machine: `test/fs-browse.test.ts` drives the
+- Cross-platform behaviour is testable on one machine: `test/bridge/fs-browse.test.ts` drives the
   Windows branch (drive letters, backslashes) from a Linux host by intercepting `stat` and
-  `readdir`; `test/directory-picker.test.ts` covers the only path-shaped code the browser has —
+  `readdir`; `test/console/directory-picker.test.ts` covers the only path-shaped code the browser has —
   filtering rows it already holds.
 
 ## What would make us revisit

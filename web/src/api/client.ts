@@ -9,9 +9,9 @@
  * endpoint table, `adaptive-client.ts` the choice between the bridge and the demo.
  */
 
-import { createAdaptiveClient, type ConsoleTransport } from "./adaptive-client.ts";
-import { createRequests } from "./bridge-requests.ts";
-import { BridgeCore } from "./bridge.ts";
+import { createAdaptiveClient, type ConsoleTransport } from "./transport/adaptive-client.ts";
+import { createRequests } from "./transport/bridge-requests.ts";
+import { BridgeCore } from "./transport/bridge.ts";
 import type {
 	AuthState,
 	BootstrapPayload,
@@ -54,7 +54,7 @@ export interface FileListing {
 
 export { UnauthorizedError } from "./errors.ts";
 export { normalizeMessages } from "./normalize.ts";
-export { createAdaptiveClient, type ConsoleTransport, type DemoTransport } from "./adaptive-client.ts";
+export { createAdaptiveClient, type ConsoleTransport, type DemoTransport } from "./transport/adaptive-client.ts";
 
 export interface ConsoleApi {
 	readonly mode: "bridge" | "demo";
@@ -183,7 +183,7 @@ export const apiClient: ConsoleTransport = createAdaptiveClient(
 	createBridgeClient(),
 	// Imported on demand: the scripted demo session is large, and a tab that reaches the
 	// bridge must not download it.
-	() => import("./mock-transport.ts").then((module) => new module.MockClient()),
+	() => import("./mock/transport.ts").then((module) => new module.MockClient()),
 	// The Pages demo is built with this set: one transport, no bridge probe at all.
 	{ demoOnly: import.meta.env.VITE_DEMO_ONLY === "1" },
 );

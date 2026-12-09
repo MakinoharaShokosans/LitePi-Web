@@ -28,7 +28,7 @@ One subject, one save. Each pane owns its write path and states its own cost:
   restart happened. A panel whose write needs a restart offers one and says so — the provider
   panel owns its own reload offer, which is why the dialog hosts that panel instead of a second
   editor.
-- The save control is one shared primitive (`web/src/primitives/SaveButton.tsx`) with a single
+- The save control is one shared primitive (`web/src/primitives/forms/SaveButton.tsx`) with a single
   `saveStateOf` deciding which face it shows (clean / dirty / busy / saved), so two panes cannot
   disagree about what "saved" looks like.
 - Only leaves that changed are written; every key the console does not manage stays
@@ -40,8 +40,8 @@ One subject, one save. Each pane owns its write path and states its own cost:
   not the sheet's.
 - A new pane must answer "what does saving this cost" before it can exist — the answer is UI
   copy, not a footnote.
-- `test/save-button.test.ts` pins the face selection; `test/settings.test.ts` and
-  `test/providers-draft.test.ts` pin which leaves a save touches.
+- `test/console/save-button.test.ts` pins the face selection; `test/bridge/settings.test.ts` and
+  `test/console/providers-draft.test.ts` pin which leaves a save touches.
 
 ## What would make us revisit
 

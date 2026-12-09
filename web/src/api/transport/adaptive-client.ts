@@ -5,9 +5,9 @@
  * transport for its whole life.
  */
 
-import { UnauthorizedError } from "./errors.ts";
-import type { ConsoleApi } from "./client.ts";
-import type { AuthState } from "./types.ts";
+import { UnauthorizedError } from "../errors.ts";
+import type { ConsoleApi } from "../client.ts";
+import type { AuthState } from "../types.ts";
 
 /** The transport members the adaptive client forwards; the rest it implements itself. */
 type ForwardedMember = Exclude<keyof ConsoleApi, "mode" | "setWorkspace" | "setSession" | "subscribe">;

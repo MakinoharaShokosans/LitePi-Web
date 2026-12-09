@@ -33,7 +33,7 @@ order, and that block is not a turn:
 - `#N` always means the N-th user message of the conversation, never the n-th thing painted.
 - A page top is one line instead of half a screen of empty paper saying the same thing six
   times.
-- `test/compaction-seams.test.ts` pins both halves: a seam-only turn is a banner, six folds are
+- `test/console/compaction-seams.test.ts` pins both halves: a seam-only turn is a banner, six folds are
   one row.
 
 ## What would make us revisit

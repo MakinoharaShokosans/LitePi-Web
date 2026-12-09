@@ -1,6 +1,6 @@
 import styles from "./EmptyHint.module.css";
-import { SvgIcon } from "./SvgIcon";
-import type { SvgIconName } from "./SvgIcon";
+import { SvgIcon } from "../SvgIcon";
+import type { SvgIconName } from "../SvgIcon";
 
 export interface EmptyHintProps {
 	/** One glyph for what is missing: a book for skills, a plug for MCP servers. */

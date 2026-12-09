@@ -7,7 +7,7 @@
  * and the latency simulation around them.
  */
 
-import type { ConsoleApi, PromptOptions } from "./client.ts";
+import type { ConsoleApi, PromptOptions } from "../client.ts";
 import type {
 	AuthState,
 	BootstrapPayload,
@@ -32,12 +32,12 @@ import type {
 	SkillView,
 	ThinkingLevel,
 	WorkspaceInfo,
-} from "./types.ts";
-import { DEMO_FILES, demoDirectoryListing } from "./mock/files.ts";
-import { MODEL, MODELS, THINKING_LEVELS, USAGE } from "./mock/models.ts";
-import { DemoProviders } from "./mock/providers.ts";
-import { demoDiffPayload, demoPreflightReport } from "./mock/reports.ts";
-import { DEMO_COMMANDS, DemoConfig, projectFileSample, skillFile } from "./mock/settings.ts";
+} from "../types.ts";
+import { DEMO_FILES, demoDirectoryListing } from "./files.ts";
+import { MODEL, MODELS, THINKING_LEVELS, USAGE } from "./models.ts";
+import { DemoProviders } from "./providers.ts";
+import { demoDiffPayload, demoPreflightReport } from "./reports.ts";
+import { DEMO_COMMANDS, DemoConfig, projectFileSample, skillFile } from "./settings.ts";
 import {
 	emptyMessagePage,
 	history,
@@ -47,9 +47,9 @@ import {
 	sessionState,
 	statsFor,
 	withoutSession,
-} from "./mock/transcript.ts";
-import { ScriptedTurn } from "./mock/turn.ts";
-import { DEMO_CWD, DemoWorkspaces, workspaceName } from "./mock/workspaces.ts";
+} from "./transcript.ts";
+import { ScriptedTurn } from "./turn.ts";
+import { DEMO_CWD, DemoWorkspaces, workspaceName } from "./workspaces.ts";
 
 export class MockClient implements ConsoleApi {
 	readonly mode = "demo" as const;

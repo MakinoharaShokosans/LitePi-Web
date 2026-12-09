@@ -9,7 +9,7 @@
  */
 
 import { fetchJson, postJson, type RequestCore } from "./bridge.ts";
-import type { FileListing, PromptOptions } from "./client.ts";
+import type { FileListing, PromptOptions } from "../client.ts";
 import type {
 	AuthState,
 	BootstrapPayload,
@@ -32,7 +32,7 @@ import type {
 	SkillView,
 	ThinkingLevel,
 	WorkspaceInfo,
-} from "./types.ts";
+} from "../types.ts";
 
 /** One id per tab, so another tab can name the session this one started. */
 const CLIENT_ID =

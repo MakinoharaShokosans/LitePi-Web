@@ -25,7 +25,7 @@ server/      web/src/   the bridge and the console; neither knows the other
   `primitives`, `tokens` and `shared`. It may not import another feature. The one excused
   edge is `settings -> providers`: the settings dialog hosts the provider editor, and a second
   editor would drift from the first.
-- State modules that must render nothing — `web/src/state/reducer.ts`, `events.ts`, `turns.ts`,
+- State modules that must render nothing — `web/src/state/transcript/reducer.ts`, `events.ts`, `turns.ts`,
   `types.ts`, `queue.ts`, `wire.ts`, `labels.ts` — may not import React. That is what lets a
   test drive the whole transcript without a renderer.
 
@@ -54,11 +54,12 @@ What lives where, in the terms the check uses:
 | `server/sessions/` | pi's session files on disk: discovery, one transcript, a page of it, the writes | `shared/` |
 | `server/preflight/` | the startup check, concern per file; `cli.ts` is what `newstart` runs | `server/`, `shared/` |
 | `server/api/` | one handler module per domain, re-exported by `server/http/routes.ts` | `server/`, `shared/` |
-| `web/src/api/` | the transport, the demo transport, the browser's view of the contract | `shared/` |
-| `web/src/state/` | the reducer, its helpers, the provider, the commands | `api/`, `shared/` |
-| `web/src/features/` | one directory per screen or panel, with its own CSS module | `api/`, `state/`, `primitives/`, `tokens/`, `shared/` |
-| `web/src/primitives/` | the shared UI pieces (modal, dropdown, save button, tip layer) | `react`, its own CSS modules, tokens by variable |
+| `web/src/api/` | `client.ts` and `types.ts` at the root — the one door and the contract view; `transport/` is the real bridge, `mock/` is the demo that stands in for it | `shared/` |
+| `web/src/state/` | `console-store.tsx` at the root; `store/` the command table, `transcript/` the reducer and the wire conversion, `model/` the state shape and the browser's memory | `api/`, `shared/` |
+| `web/src/features/` | one directory per screen or panel, with its own CSS module beside the component that imports it. `stream/` splits into `turn/`, `entry/`, `composer/`, `empty/`; `sidebar/` into `tree/`, `dialogs/`, `chrome/`; `settings/` into `panes/` | `api/`, `state/`, `primitives/`, `tokens/`, `shared/` |
+| `web/src/primitives/` | `index.ts` and `SvgIcon.tsx` at the root; `overlay/` (modal, tips, dropdown, focus trap), `forms/` (combobox, save, copy), `surface/` (canvas, scrollbar, empty hint), `icons/` (glyph tables, morph icons) | `react`, its own CSS modules, tokens by variable |
 | `web/src/tokens/` | the design tokens and the global resets | nothing |
+| `test/` | by what a test is about: `bridge/` (a `server/` unit), `console/` (a `web/` unit that renders nothing), `views/` (a jsdom render), `contract/` (a guard on the repo itself), `integration/` (spans the two, or spawns a process) | the sources it tests |
 
 ## The bridge (`server/`)
 
@@ -132,7 +133,7 @@ run one. And `/api/health` describes nothing, because it is reachable without a 
 React 19, no router, no state library, four runtime dependencies (`react`, `react-dom`,
 `marked`, `dompurify`). Screens are chosen by state, not by URL.
 
-**One state tree, one reducer, one provider.** `web/src/state/types.ts` declares
+**One state tree, one reducer, one provider.** `web/src/state/model/types.ts` declares
 `ConsoleState`, the `Action` union and `initialState`; `reducer.ts` is the pure
 `consoleReducer(state, action)`; `console-store.tsx` is the single context provider, a
 `useReducer` over that reducer plus the command object, read through `useConsole()`. Everything
@@ -156,21 +157,21 @@ belongs in `wire.ts` (history) or `events.ts` (live), not in the component.
 
 **Where a new action belongs:**
 
-- The state shape, the `Action` member and the initial value: `web/src/state/types.ts`.
-- A pure transition of existing fields: a `case` in `web/src/state/reducer.ts`.
-- A transition that edits a turn or a tool card: a helper in `web/src/state/turns.ts`, called
+- The state shape, the `Action` member and the initial value: `web/src/state/model/types.ts`.
+- A pure transition of existing fields: a `case` in `web/src/state/transcript/reducer.ts`.
+- A transition that edits a turn or a tool card: a helper in `web/src/state/transcript/turns.ts`, called
   from `reducer.ts` or `events.ts`.
-- A new live frame: a `case` in `web/src/state/events.ts`.
-- A command that calls the bridge: a method in `web/src/state/actions.ts`, plus its signature
+- A new live frame: a `case` in `web/src/state/transcript/events.ts`.
+- A command that calls the bridge: a method in `web/src/state/store/actions.ts`, plus its signature
   on `ConsoleActions` in `console-store.tsx`.
-- A subscription, a timer, a storage write: `web/src/state/effects.ts`.
+- A subscription, a timer, a storage write: `web/src/state/store/effects.ts`.
 - Anything that renders: `web/src/features/<feature>/`. Never in `state/`.
 
 **The transport is interchangeable.** `web/src/api/client.ts` names the client's surface and
 builds the singleton; `api/bridge.ts` is the HTTP/SSE core, `api/bridge-requests.ts` declares the
 40 request methods once as an interface and builds them from the core, and
-`api/adaptive-client.ts` is the wrapper that probes the bridge on the first call. When no bridge answers, it loads the
-demo transport (`web/src/api/mock-transport.ts`) **on demand**, as a separate chunk: a tab that
+`api/transport/adaptive-client.ts` is the wrapper that probes the bridge on the first call. When no bridge answers, it loads the
+demo transport (`web/src/api/mock/transport.ts`) **on demand**, as a separate chunk: a tab that
 reaches a real bridge must not download a scripted session. Once a tab has talked to a real
 bridge it never falls back to the demo, because a transcript that mixes real turns with
 scripted ones is worse than a visible link error. A 401 counts as "the bridge is there" and
@@ -190,8 +191,8 @@ a conversation.
 | stage | where | what changes hands |
 | --- | --- | --- |
 | payload | `shared/types.ts` (from `shared/types/*.ts`) | JSON with optional fields everywhere; **untrusted** |
-| view model | `web/src/state/wire.ts` (history) / `events.ts` (live) | `Turn`, `TimelineEntry` |
-| state | `web/src/state/reducer.ts` | the next `ConsoleState` |
+| view model | `web/src/state/transcript/wire.ts` (history) / `events.ts` (live) | `Turn`, `TimelineEntry` |
+| state | `web/src/state/transcript/reducer.ts` | the next `ConsoleState` |
 | paint | `web/src/features/**` | props read from `useConsole().state` |
 
 Nothing skips a stage. A payload that reaches a component unfiltered is a bug even when it
@@ -202,15 +203,15 @@ renders, and a helper that mutates state in place breaks the reason the reducer 
 **A new API endpoint.** Handler in `server/api/<domain>.ts` (a new file if it is a new
 domain, re-exported by `server/http/routes.ts`), the route row in the `routes` table in
 `server/main.ts`, the method on `ConsoleApi` in `web/src/api/client.ts`, the same method on the
-demo transport in `web/src/api/mock-transport.ts` (the `ForwardedMember` type fails the build
-if you forget it), the command in `web/src/state/actions.ts`, and the request/response types in
+demo transport in `web/src/api/mock/transport.ts` (the `ForwardedMember` type fails the build
+if you forget it), the command in `web/src/state/store/actions.ts`, and the request/response types in
 the matching `shared/types/*.ts` file named by the barrel.
 
 **A new event kind.** The frame shape in `shared/types/events.ts` (as a member of `PiEvent` if
 pi sends it, `BridgeEvent` if the bridge does), its export from `shared/types.ts` if it needs a
-name of its own, and one `case` in the `applyEvent` switch in `web/src/state/events.ts`. A
+name of its own, and one `case` in the `applyEvent` switch in `web/src/state/transcript/events.ts`. A
 bridge frame that other tabs must see also needs its broadcast in `server/main.ts` and a branch
-in the subscription in `web/src/state/effects.ts`.
+in the subscription in `web/src/state/store/effects.ts`.
 
 **A new settings pane.** A component under `web/src/features/settings/`, one row in the
 `SECTIONS` table in `web/src/features/settings/SettingsDialog.tsx` (id, label, icon, code), and

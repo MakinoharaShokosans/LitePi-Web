@@ -1,5 +1,5 @@
 /** Morphing glyphs whose strokes slide between two states instead of swapping paths. */
-import { SVG_BASE } from "./icons/svg-base.ts";
+import { SVG_BASE } from "./svg-base.ts";
 
 /** Mechanical linkage morphing icon: Sidebar rail collapse/expand */
 export function SidebarMorphIcon({ collapsed, size = 15 }: { collapsed: boolean; size?: number }) {

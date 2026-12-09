@@ -1,9 +1,9 @@
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import styles from "./BlueprintModal.module.css";
-import { focusableIn, tabBackwardTarget, tabForwardTarget } from "./focus-trap";
-import { useLeadTip } from "./GlobalLeadTips";
-import { SvgIcon } from "./SvgIcon";
+import { focusableIn, tabBackwardTarget, tabForwardTarget } from "./focus-trap.ts";
+import { useLeadTip } from "./GlobalLeadTips.tsx";
+import { SvgIcon } from "../SvgIcon.tsx";
 
 export interface BlueprintModalProps {
   open: boolean;
