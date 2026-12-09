@@ -187,6 +187,14 @@ describe("the states that are not a diff", () => {
 		expect(text()).toContain("桥没有找到这些文件的改动");
 	});
 
+	it("does not say that over a file that did change", async () => {
+		await mount("web/src/App.tsx");
+
+		// The empty answer and the full one are drawn by the same block; a missing condition
+		// puts "no change" above the change itself.
+		expect(text()).not.toContain("桥没有找到这些文件的改动");
+	});
+
 	it("tells a revert what it would be undoing", async () => {
 		await mount("web/src/App.tsx");
 		expect(text()).toContain("来自 git 工作区：还原等于 git checkout");
@@ -199,17 +207,31 @@ describe("the states that are not a diff", () => {
 });
 
 describe("changing what is open", () => {
-	it("asks again for the new file and drops the old one first", async () => {
+	it("asks again for the new file and drops the old one before the answer lands", async () => {
 		await mount("a.ts");
 		expect(lines()).toHaveLength(7);
 
-		console_.loadDiff.mockResolvedValue({
-			git: true,
-			files: [{ path: "b.ts", insertions: 1, deletions: 0, revertable: true, diff: "+only" }],
-		} satisfies DiffPayload);
+		let resolve: (value: DiffPayload) => void = () => {};
+		console_.loadDiff.mockReturnValue(
+			new Promise<DiffPayload>((settle) => {
+				resolve = settle;
+			}),
+		);
 		await render("b.ts");
 
+		// The previous file's lines are not a placeholder for the new one's.
 		expect(console_.loadDiff).toHaveBeenLastCalledWith(["b.ts"]);
+		expect(lines()).toHaveLength(0);
+		expect(text()).toContain("读取 diff");
+
+		await act(async () => {
+			resolve({
+				git: true,
+				files: [{ path: "b.ts", insertions: 1, deletions: 0, revertable: true, diff: "+only" }],
+			} satisfies DiffPayload);
+		});
+		await settle();
+
 		expect(lines()).toHaveLength(1);
 		expect(text()).not.toContain("a.ts");
 	});
@@ -229,8 +251,15 @@ describe("changing what is open", () => {
 		});
 		await settle();
 
-		// The dialog is gone; the late answer must not reopen it or write into nothing.
 		expect(dialog()).toBeNull();
+
+		// Reopen the same file with a slow answer: if the late one had been kept, it would be
+		// drawn at once and the reader would be looking at a diff that was never asked for now.
+		console_.loadDiff.mockReturnValue(new Promise<DiffPayload>(() => {}));
+		await render("a.ts");
+
+		expect(lines()).toHaveLength(0);
+		expect(text()).toContain("读取 diff");
 	});
 });
 
