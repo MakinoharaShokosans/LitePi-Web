@@ -6,9 +6,9 @@
  * reducer a plain switch over pi's events.
  */
 
-import type { ConsoleError, TimelineEntry, ToolCallView, Turn, WorkspaceInfo } from "../api/types.ts";
+import type { ConsoleError, TimelineEntry, ToolCallView, Turn, WorkspaceInfo } from "../../api/types.ts";
 import { consoleError } from "./console-error.ts";
-import type { ConsoleState, SessionFlag } from "./types.ts";
+import type { ConsoleState, SessionFlag } from "../model/types.ts";
 
 export function newTurn(index: number, userPrompt: string): Turn {
 	return {

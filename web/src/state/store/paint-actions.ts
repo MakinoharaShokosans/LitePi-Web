@@ -7,13 +7,13 @@
  * one input besides the reducer: the state of the latest render.
  */
 
-import type { ConsoleTransport } from "../api/client.ts";
-import type { BootstrapPayload, ProjectSessions, SessionState } from "../api/types.ts";
+import type { ConsoleTransport } from "../../api/client.ts";
+import type { BootstrapPayload, ProjectSessions, SessionState } from "../../api/types.ts";
 import type { StateCell } from "./actions.ts";
-import type { ConsoleActions } from "./console-store.tsx";
-import { lastSessionOf } from "./queue.ts";
-import { errorMessage } from "./turns.ts";
-import type { Action, ConsoleState } from "./types.ts";
+import type { ConsoleActions } from "../console-store.tsx";
+import { lastSessionOf } from "../model/queue.ts";
+import { errorMessage } from "../transcript/turns.ts";
+import type { Action, ConsoleState } from "../model/types.ts";
 
 /** The rows of the command table this module builds. */
 export type ConsolePaintCommands = Pick<

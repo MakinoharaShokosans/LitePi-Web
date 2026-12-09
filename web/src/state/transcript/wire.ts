@@ -16,7 +16,7 @@ import type {
 	ToolCallBlock,
 	ToolCallView,
 	Turn,
-} from "../api/types.ts";
+} from "../../api/types.ts";
 import { toolArgumentView, toolPaths } from "./tool-view.ts";
 
 export function textFromContent(content: string | ContentBlock[] | undefined): string {

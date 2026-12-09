@@ -26,15 +26,15 @@ import type {
 	ThinkingLevel,
 	Turn,
 } from "../api/types.ts";
-import { type ConsoleActionCells, createConsoleStore } from "./actions.ts";
-import { useConsoleDispatch, useConsoleEffects } from "./effects.ts";
-import { consoleReducer } from "./reducer.ts";
-import { initialState, type ConsoleState, type InspectorPanel, type ThinkingDisplayMode } from "./types.ts";
+import { type ConsoleActionCells, createConsoleStore } from "./store/actions.ts";
+import { useConsoleDispatch, useConsoleEffects } from "./store/effects.ts";
+import { consoleReducer } from "./transcript/reducer.ts";
+import { initialState, type ConsoleState, type InspectorPanel, type ThinkingDisplayMode } from "./model/types.ts";
 
 // Where the pieces used to be: a call site never has to learn that the reducer or a type
 // moved into a module of its own.
-export { consoleReducer, MAX_TURNS } from "./reducer.ts";
-export { initialState } from "./types.ts";
+export { consoleReducer, MAX_TURNS } from "./transcript/reducer.ts";
+export { initialState } from "./model/types.ts";
 export type {
 	ConnectionStatus,
 	ConsoleState,
@@ -42,7 +42,7 @@ export type {
 	QueueItem,
 	SessionFlag,
 	ThinkingDisplayMode,
-} from "./types.ts";
+} from "./model/types.ts";
 
 /** Console commands. The provider builds this object once, so its identity never changes. */
 export interface ConsoleActions {

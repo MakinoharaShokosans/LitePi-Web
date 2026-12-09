@@ -23,7 +23,7 @@ import type {
 	ThinkingLevel,
 	Turn,
 	WorkspaceInfo,
-} from "../api/types.ts";
+} from "../../api/types.ts";
 
 export type ThinkingDisplayMode = "collapsed" | "expanded" | "hidden";
 

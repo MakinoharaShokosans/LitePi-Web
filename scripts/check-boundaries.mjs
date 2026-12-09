@@ -30,7 +30,10 @@ const FEATURE_EDGES = {
 	"settings -> providers": "the settings dialog hosts the provider editor; the panel is the editor",
 };
 
-/** State modules that must render nothing, and so may not import React. */
+/**
+ * State modules that must render nothing, and so may not import React. Matched by file name
+ * anywhere under `web/src/state/`, so moving one into a subdirectory cannot quietly lift the ban.
+ */
 const RENDER_FREE = ["reducer.ts", "turns.ts", "events.ts", "types.ts", "queue.ts", "wire.ts", "labels.ts"];
 
 /** Files already past the fail budget, with their size when the budget was written. */
@@ -105,7 +108,9 @@ for (const file of sourceFiles()) {
 		const where = `${file}:${line}`;
 		// The reducer and its helpers stay free of React so a test can drive them without
 		// a renderer; the provider half of the store is where React belongs.
-		if (RENDER_FREE.some((name) => file === `web/src/state/${name}`) && /^(react|react-dom)/.test(specifier)) {
+		const renderFree =
+			file.startsWith("web/src/state/") && RENDER_FREE.includes(file.slice(file.lastIndexOf("/") + 1));
+		if (renderFree && /^(react|react-dom)/.test(specifier)) {
 			violations.push(`${where}: ${specifier} in a render-free state module; put it in console-store.tsx.`);
 		}
 		const target = targetOf(file, specifier);

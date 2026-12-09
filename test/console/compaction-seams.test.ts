@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
 import type { PiMessage, Turn } from "../../web/src/api/types.ts";
 import { isSeamOnlyTurn, toRows } from "../../web/src/features/stream/InferenceStream.tsx";
 import { foldDelivery } from "../../web/src/features/stream/turn/rows.ts";
-import { turnsFromMessages } from "../../web/src/state/wire.ts";
+import { turnsFromMessages } from "../../web/src/state/transcript/wire.ts";
 
 const t0 = Date.UTC(2025, 10, 30, 10, 0, 0);
 const at = (minutes: number) => t0 + minutes * 60_000;

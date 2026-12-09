@@ -6,7 +6,7 @@
  * nothing else is trusted; a shape this module does not recognise simply keeps the JSON.
  */
 
-import type { ToolArgumentView } from "../api/types.ts";
+import type { ToolArgumentView } from "../../api/types.ts";
 
 /** Tools whose calls are reads: the transcript folds a run of them into one row. */
 const READ_ONLY_TOOLS = new Set(["read", "grep", "glob", "find", "ls", "search"]);

@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import type { Turn } from "../../web/src/api/types.ts";
 import { MAX_TURN_NODES, nodeWindow } from "../../web/src/features/stream/turn/turnFacts.ts";
-import { newTurn } from "../../web/src/state/turns.ts";
+import { newTurn } from "../../web/src/state/transcript/turns.ts";
 
 /** A finished turn numbered `index`. */
 const turn = (index: number): Turn => ({ ...newTurn(index, `第 ${index} 问`), status: "done" });

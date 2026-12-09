@@ -6,12 +6,12 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { apiClient } from "../api/client.ts";
-import type { PiEvent } from "../api/types.ts";
+import { apiClient } from "../../api/client.ts";
+import type { PiEvent } from "../../api/types.ts";
 import type { ConsoleStore, StateCell } from "./actions.ts";
 import { createEventBatcher, type EventBatcher } from "./event-batch.ts";
-import { lastSessionOf, writeLastSession, writeLocalQueue } from "./queue.ts";
-import type { Action, ConsoleState } from "./types.ts";
+import { lastSessionOf, writeLastSession, writeLocalQueue } from "../model/queue.ts";
+import type { Action, ConsoleState } from "../model/types.ts";
 
 /** What the page called itself before any extension renamed it; read on first use, not at import. */
 let pageTitle: string | undefined;

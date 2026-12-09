@@ -7,9 +7,9 @@
  * pi did not report.
  */
 
-import type { AssistantEvent, ExtensionRequest, PiEvent } from "../api/types.ts";
-import { foldNotice } from "./notices.ts";
-import type { ConsoleState, ExtensionNotice } from "./types.ts";
+import type { AssistantEvent, ExtensionRequest, PiEvent } from "../../api/types.ts";
+import { foldNotice } from "../store/notices.ts";
+import type { ConsoleState, ExtensionNotice } from "../model/types.ts";
 import {
 	appendError,
 	appendMarkdown,

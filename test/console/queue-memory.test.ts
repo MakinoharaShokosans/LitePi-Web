@@ -17,7 +17,7 @@ import {
 	readLocalQueue,
 	writeLastSession,
 	writeLocalQueue,
-} from "../../web/src/state/queue.ts";
+} from "../../web/src/state/model/queue.ts";
 
 const LAST_SESSION_KEY = "litepi:last-session";
 const QUEUE_PREFIX = "litepi:queue:";

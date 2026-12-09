@@ -7,10 +7,10 @@
 
 import { describe, expect, it } from "vitest";
 import type { PiMessage } from "../../web/src/api/types.ts";
-import { consoleReducer } from "../../web/src/state/reducer.ts";
-import { newTurn, nextTurnIndex } from "../../web/src/state/turns.ts";
-import { initialState, type ConsoleState } from "../../web/src/state/types.ts";
-import { turnsFromMessages } from "../../web/src/state/wire.ts";
+import { consoleReducer } from "../../web/src/state/transcript/reducer.ts";
+import { newTurn, nextTurnIndex } from "../../web/src/state/transcript/turns.ts";
+import { initialState, type ConsoleState } from "../../web/src/state/model/types.ts";
+import { turnsFromMessages } from "../../web/src/state/transcript/wire.ts";
 
 const prompt = (text: string, timestamp: number): PiMessage => ({ role: "user", content: text, timestamp });
 /** What a turn produced, so a page can be cut through the middle of one. */

@@ -7,7 +7,7 @@
  * list keeps only the newest few.
  */
 
-import type { ExtensionNotice } from "./types.ts";
+import type { ExtensionNotice } from "../model/types.ts";
 
 /** At most this many rows on screen at once. */
 const MAX_NOTICES = 4;

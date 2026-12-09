@@ -8,7 +8,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import type { PiEvent } from "../../web/src/api/types.ts";
-import { animationFrameScheduler, createEventBatcher, type FrameScheduler } from "../../web/src/state/event-batch.ts";
+import { animationFrameScheduler, createEventBatcher, type FrameScheduler } from "../../web/src/state/store/event-batch.ts";
 
 /** Collects the callbacks the batcher asks for, so a test decides when the frame runs. */
 function manualScheduler(): FrameScheduler & { runFrame: () => void; pending: () => number } {

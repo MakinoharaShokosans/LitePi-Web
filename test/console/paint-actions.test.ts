@@ -16,9 +16,9 @@ import type {
 	Turn,
 	WorkspaceInfo,
 } from "../../web/src/api/types.ts";
-import { createPaintActions, type PaintActions } from "../../web/src/state/paint-actions.ts";
-import { consoleReducer } from "../../web/src/state/reducer.ts";
-import { initialState, type Action, type ConsoleState } from "../../web/src/state/types.ts";
+import { createPaintActions, type PaintActions } from "../../web/src/state/store/paint-actions.ts";
+import { consoleReducer } from "../../web/src/state/transcript/reducer.ts";
+import { initialState, type Action, type ConsoleState } from "../../web/src/state/model/types.ts";
 
 const CWD = "/work";
 const OLD = "/sessions/old.jsonl";

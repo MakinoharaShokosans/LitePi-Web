@@ -13,7 +13,7 @@ import {
 	summaryOfView,
 	toolSummary,
 	turnsFromMessages,
-} from "../../web/src/state/wire.ts";
+} from "../../web/src/state/transcript/wire.ts";
 
 const user = (text: string): PiMessage => ({ role: "user", content: text, timestamp: 1 });
 const assistant = (

@@ -5,7 +5,7 @@
  * background run still advances state while nothing is painted.
  */
 
-import type { PiEvent } from "../api/types.ts";
+import type { PiEvent } from "../../api/types.ts";
 
 /** Runs a callback before the next paint, or on a timer while the page is hidden. */
 export interface FrameScheduler {

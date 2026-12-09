@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ExtensionRequest } from "../../api/types.ts";
-import type { ExtensionNotice } from "../../state/types.ts";
+import type { ExtensionNotice } from "../../state/model/types.ts";
 import { BlueprintModal, SvgIcon, useLeadTip } from "../../primitives/index.ts";
 import { type ConsoleState, useConsole } from "../../state/console-store.tsx";
 import styles from "./ExtensionPrompt.module.css";

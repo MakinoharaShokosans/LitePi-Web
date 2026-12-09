@@ -6,12 +6,12 @@
  * the reducer alone.
  */
 
-import { apiClient } from "../api/client.ts";
-import type { BootstrapPayload } from "../api/types.ts";
+import { apiClient } from "../../api/client.ts";
+import type { BootstrapPayload } from "../../api/types.ts";
 import { applyEvent, applyEvents } from "./events.ts";
-import { readLocalQueue } from "./queue.ts";
+import { readLocalQueue } from "../model/queue.ts";
 import { failSend, mergeLiveFlags, newTurn, nextTurnIndex } from "./turns.ts";
-import type { Action, ConsoleState } from "./types.ts";
+import type { Action, ConsoleState } from "../model/types.ts";
 import { turnsFromMessages } from "./wire.ts";
 
 function hydrate(state: ConsoleState, payload: BootstrapPayload): ConsoleState {

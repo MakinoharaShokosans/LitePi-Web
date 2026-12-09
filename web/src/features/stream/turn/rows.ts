@@ -8,7 +8,7 @@
  */
 
 import type { TimelineEntry, ToolCallView } from "../../../api/types.ts";
-import { isReadOnlyTool } from "../../../state/tool-view.ts";
+import { isReadOnlyTool } from "../../../state/transcript/tool-view.ts";
 
 /** One row of the transcript: a folded run of reads, a run of seams, a step cluster, or an entry. */
 export type Row =

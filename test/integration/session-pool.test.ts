@@ -13,7 +13,7 @@ import * as api from "../../server/http/routes.ts";
 import { DEFAULT_MAX_LIVE, SessionPool } from "../../server/runtime/session-pool.ts";
 import { readState, writeState } from "../../server/store.ts";
 import { awaitingNextTurn } from "../../web/src/features/stream/turn/turnFacts.ts";
-import { turnsFromMessages } from "../../web/src/state/wire.ts";
+import { turnsFromMessages } from "../../web/src/state/transcript/wire.ts";
 import { consoleReducer, initialState } from "../../web/src/state/console-store.tsx";
 
 /** The fixture's bin is node itself, with the fake pi as its only argument. */

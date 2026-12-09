@@ -9,13 +9,13 @@
  * `paint-actions.ts`; this module assembles the two into the object the panels see.
  */
 
-import { apiClient, type PromptOptions } from "../api/client.ts";
-import type { BootstrapPayload } from "../api/types.ts";
-import type { ConsoleActions } from "./console-store.tsx";
+import { apiClient, type PromptOptions } from "../../api/client.ts";
+import type { BootstrapPayload } from "../../api/types.ts";
+import type { ConsoleActions } from "../console-store.tsx";
 import { createPaintActions } from "./paint-actions.ts";
-import { newQueueItem } from "./queue.ts";
-import { errorMessage } from "./turns.ts";
-import type { Action, ConsoleState } from "./types.ts";
+import { newQueueItem } from "../model/queue.ts";
+import { errorMessage } from "../transcript/turns.ts";
+import type { Action, ConsoleState } from "../model/types.ts";
 
 /** How long a send may stay unacknowledged before the console calls it undelivered. */
 const UNDELIVERED_MS = 3000;

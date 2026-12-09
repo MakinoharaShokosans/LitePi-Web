@@ -6,7 +6,7 @@
  * failure — private mode, a full quota — degrades to memory instead of to an error page.
  */
 
-import type { ProjectSessions, WorkspaceInfo } from "../api/types.ts";
+import type { ProjectSessions, WorkspaceInfo } from "../../api/types.ts";
 import type { QueueItem } from "./types.ts";
 
 /** Local memory of the session each workspace was last painted at. */

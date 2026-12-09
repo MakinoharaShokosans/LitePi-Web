@@ -6,7 +6,7 @@
  * in the sidebar's module because a feature may not import another feature.
  */
 
-import type { SessionSummary } from "../api/types.ts";
+import type { SessionSummary } from "../../api/types.ts";
 
 export function sessionLabel(session: SessionSummary): string {
 	if (session.name && session.name.trim().length > 0) return session.name;

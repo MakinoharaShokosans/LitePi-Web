@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { consoleError } from "../../web/src/state/console-error.ts";
+import { consoleError } from "../../web/src/state/transcript/console-error.ts";
 
 describe("consoleError headline", () => {
 	it("names the status a provider refused with", () => {

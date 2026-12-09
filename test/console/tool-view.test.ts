@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { isReadOnlyTool, toolArgumentView, toolPaths } from "../../web/src/state/tool-view.ts";
+import { isReadOnlyTool, toolArgumentView, toolPaths } from "../../web/src/state/transcript/tool-view.ts";
 
 describe("toolArgumentView", () => {
 	it("turns an edit into its replaced and inserted hunks", () => {

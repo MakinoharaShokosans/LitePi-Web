@@ -7,7 +7,7 @@
  */
 
 import type { ProjectSessions, WorkspaceInfo } from "../../api/types.ts";
-import { sessionLabel } from "../../state/labels.ts";
+import { sessionLabel } from "../../state/model/labels.ts";
 import type { ProjectEntry } from "./ProjectGroup.tsx";
 
 /**

@@ -7,7 +7,7 @@
  * looked the same; this module is the one place that reads that text.
  */
 
-import type { ConsoleError } from "../api/types.ts";
+import type { ConsoleError } from "../../api/types.ts";
 
 /** Statuses worth another attempt without changing anything. */
 const RETRYABLE_STATUS = new Set([408, 409, 425, 429, 500, 502, 503, 504, 529]);
