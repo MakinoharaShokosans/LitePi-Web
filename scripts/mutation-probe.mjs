@@ -75,7 +75,7 @@ const PROBES = [
 		name: "a session switch starts pi before it paints the file",
 		file: "web/src/state/paint-actions.ts",
 		find: "\t\t\tconst painted = await client.bootstrap();\n\t\t\tif (newestPaint === path) dispatch({ type: \"set_session\", payload: painted });",
-		replace: "\t\t\tconst painted = await client.bootstrap();\n\t\t\tif (newestPaint === path) dispatch({ type: \"set_session\", payload: painted });\n\t\t\tvoid 0;",
+		replace: "\t\t\tconst painted = null;\n\t\t\tif (painted !== null) dispatch({ type: \"set_session\", payload: painted });",
 		tests: ["test/sidebar-tree.test.ts"],
 	},
 	{
