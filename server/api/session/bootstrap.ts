@@ -10,7 +10,8 @@ import type {
 	SessionStats,
 	ThinkingLevel,
 } from "../../../shared/types.ts";
-import { resolveWorkspacePath, type SessionEntry } from "../../runtime/session-pool.ts";
+import type { SessionEntry } from "../../runtime/session-pool.ts";
+import { resolveWorkspacePath } from "../../workspace/paths.ts";
 import { messageOf } from "../../sessions/format.ts";
 import {
 	latestSession,

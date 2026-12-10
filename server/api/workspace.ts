@@ -1,6 +1,6 @@
 import type { BootstrapPayload, ProjectSessions, WorkspaceInfo } from "../../shared/types.ts";
 import { HttpError } from "../http/http-error.ts";
-import { resolveWorkspacePath } from "../runtime/session-pool.ts";
+import { resolveWorkspacePath } from "../workspace/paths.ts";
 import { deleteSessionFile, listProjects } from "../sessions/index.ts";
 import type { BridgeContext, BridgeRequest } from "./context.ts";
 import { bootstrap } from "./session.ts";

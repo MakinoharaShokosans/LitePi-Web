@@ -12,13 +12,12 @@
  * `--session <file>` and pi reads the conversation back from disk.
  */
 
-import { stat } from "node:fs/promises";
-import { homedir } from "node:os";
-import { basename, isAbsolute, resolve, sep } from "node:path";
+import { basename, resolve, sep } from "node:path";
 import type { BridgeEvent, SessionUsage, WorkspaceInfo } from "../../shared/types.ts";
 import { HttpError } from "../http/http-error.ts";
 import { PiProcess, type PiEvent } from "./pi-process.ts";
 import { latestSession } from "../sessions/index.ts";
+import { isDirectory, resolveWorkspacePath } from "../workspace/paths.ts";
 import { readState, writeState, type BridgeState } from "../store.ts";
 
 const DEFAULT_IDLE_TTL_MS = 60 * 60 * 1000;
@@ -78,23 +77,6 @@ function liveSessionOf(entry: SessionEntry): {
 		startedAt: entry.startedAt,
 		...(entry.usage !== undefined ? { usage: entry.usage } : {}),
 	};
-}
-
-async function isDirectory(path: string): Promise<boolean> {
-	const info = await stat(path).catch(() => null);
-	return info?.isDirectory() ?? false;
-}
-
-/** Expands `~`, requires an existing directory, and returns an absolute path. */
-export async function resolveWorkspacePath(input: string): Promise<string> {
-	const trimmed = input.trim();
-	if (trimmed.length === 0) throw HttpError.badRequest("a directory path is required");
-	const expanded = trimmed === "~" || trimmed.startsWith("~/") ? homedir() + trimmed.slice(1) : trimmed;
-	const absolute = isAbsolute(expanded) ? resolve(expanded) : resolve(process.cwd(), expanded);
-	const info = await stat(absolute).catch(() => null);
-	if (info === null) throw HttpError.notFound(`no such directory: ${absolute}`);
-	if (!info.isDirectory()) throw HttpError.badRequest(`not a directory: ${absolute}`);
-	return absolute;
 }
 
 /**

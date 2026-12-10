@@ -1,7 +1,7 @@
 /** One prompt into a session, including the images and inlined files it may carry. */
 import { inlineFile, type InlinedFile } from "../../workspace/files.ts";
 import { HttpError } from "../../http/http-error.ts";
-import { resolveWorkspacePath } from "../../runtime/session-pool.ts";
+import { resolveWorkspacePath } from "../../workspace/paths.ts";
 import type { BridgeContext, BridgeRequest } from "../context.ts";
 
 const MAX_IMAGES = 8;
