@@ -1151,7 +1151,7 @@ const PROBES = [
 	},
 	{
 		name: "a session switch starts pi before it paints the file",
-		file: "web/src/state/store/paint-actions.ts",
+		file: "web/src/state/store/paint/session.ts",
 		find: "\t\t\tconst painted = await client.bootstrap();\n\t\t\tif (newestPaint === path) dispatch({ type: \"set_session\", payload: painted });",
 		replace: "\t\t\tconst painted = null;\n\t\t\tif (painted !== null) dispatch({ type: \"set_session\", payload: painted });",
 		tests: ["test/views/sidebar-tree.test.ts"],
@@ -1263,7 +1263,7 @@ const PROBES = [
 	},
 	{
 		name: "the page is asked for one turn later than the one it starts at",
-		file: "web/src/state/store/paint-actions.ts",
+		file: "web/src/state/store/paint/session.ts",
 		find: "\t\t\t\tconst page = await client.messagePage(oldest);",
 		replace: "\t\t\t\tconst page = await client.messagePage(oldest - 1);",
 		tests: ["test/views/transcript-view.test.ts"],
@@ -1445,7 +1445,7 @@ const PROBES = [
 	},
 	{
 		name: "a stop leaves the console believing the process is alive",
-		file: "web/src/state/store/paint-actions.ts",
+		file: "web/src/state/store/paint/session.ts",
 		find: '				dispatch({ type: "set_process", process: "stopped" });',
 		replace: '				void 0;',
 		tests: ["test/console/paint-actions.test.ts"],
@@ -1466,7 +1466,7 @@ const PROBES = [
 	},
 	{
 		name: "an older click paints over a newer one",
-		file: "web/src/state/store/paint-actions.ts",
+		file: "web/src/state/store/paint/session.ts",
 		find: '			const opened = await client.openSession(cwd, path);\n			if (newestPaint !== path) return;',
 		replace: '			const opened = await client.openSession(cwd, path);\n			if (newestPaint !== path && false) return;',
 		tests: ["test/console/paint-actions.test.ts"],
@@ -1550,14 +1550,14 @@ const PROBES = [
 	},
 	{
 		name: "a switch deletes an empty session that still has turns on screen",
-		file: "web/src/state/store/paint-actions.ts",
+		file: "web/src/state/store/paint/session.ts",
 		find: "if (unsulliedSession(current) === null) return;",
 		replace: "if (current.session === null || current.session.messageCount > 0) return;",
 		tests: ["test/console/paint-actions.test.ts"],
 	},
 	{
 		name: "the empty session in demo mode is deleted",
-		file: "web/src/state/store/paint-actions.ts",
+		file: "web/src/state/store/paint/session.ts",
 		find: "if (client.mode === \"demo\") return;",
 		replace: "if (client.mode === \"never\") return;",
 		tests: ["test/console/paint-actions.test.ts"],
@@ -1606,7 +1606,7 @@ const PROBES = [
 	},
 	{
 		name: "the new-session button trusts a stale message count",
-		file: "web/src/state/store/paint-actions.ts",
+		file: "web/src/state/store/paint/session.ts",
 		find: "if (session === null || session.messageCount > 0 || state.turns.length > 0) return null;",
 		replace: "if (session === null || session.messageCount > 0) return null;",
 		tests: ["test/console/paint-actions.test.ts"],
@@ -1760,14 +1760,14 @@ const PROBES = [
 	},
 	{
 		name: "a page that lands after a switch is prepended anyway",
-		file: "web/src/state/store/paint-actions.ts",
+		file: "web/src/state/store/paint/session.ts",
 		find: "if (stateRef.current.session?.sessionFile !== painted) return;\n\t\t\t\tdispatch({\n\t\t\t\t\ttype: \"prepend_older\",",
 		replace: "dispatch({\n\t\t\t\t\ttype: \"prepend_older\",",
 		tests: ["test/console/paint-actions.test.ts"],
 	},
 	{
 		name: "a failed page leaves the button saying it is loading",
-		file: "web/src/state/store/paint-actions.ts",
+		file: "web/src/state/store/paint/session.ts",
 		find: "if (stateRef.current.session?.sessionFile === painted) {\n\t\t\t\t\tdispatch({ type: \"set_loading_older\", loading: false });",
 		replace: "if (false) {\n\t\t\t\t\tdispatch({ type: \"set_loading_older\", loading: false });",
 		tests: ["test/console/paint-actions.test.ts"],

@@ -1,44 +1,28 @@
 /**
- * What the console paints: the bootstrap a tab makes, the startup check, the reconnect, and
- * every command that opens, starts, stops, switches, renames or deletes a session or a
- * workspace.
+ * The session half of the paint commands: which conversation is on screen, and what a click
+ * that changes it does to the one being left.
  *
- * One subject — which conversation is on screen, and whether its pi process is alive — and
- * one input besides the reducer: the state of the latest render.
+ * Split out of `paint-actions.ts`, which had grown to hold the connection, the session and the
+ * workspace in one 485-line closure — three subjects that share a wiring but no rules. The
+ * piece they do share, "an empty session is disposed of when the click leaves it", is here
+ * because both the session commands and the workspace commands ask for it.
  */
 
-import type { ConsoleTransport } from "../../api/client.ts";
-import type { BootstrapPayload, ProjectSessions, SessionState } from "../../api/types.ts";
-import type { StateCell } from "./actions.ts";
-import type { ConsoleActions } from "../console-store.tsx";
-import { lastSessionOf } from "../model/queue.ts";
-import { errorMessage } from "../transcript/turns.ts";
-import type { Action, ConsoleState } from "../model/types.ts";
+import type { ConsoleTransport } from "../../../api/client.ts";
+import type { BootstrapPayload, SessionState } from "../../../api/types.ts";
+import type { ConsoleActions } from "../../console-store.tsx";
+import type { Action, ConsoleState } from "../../model/types.ts";
+import { errorMessage } from "../../transcript/turns.ts";
+import type { StateCell } from "../actions.ts";
 
-/** The rows of the command table this module builds. */
-export type ConsolePaintCommands = Pick<
-	ConsoleActions,
-	| "reconnect"
-	| "retryBootstrap"
-	| "checkPreflight"
-	| "refreshStats"
-	| "refreshSessions"
-	| "newSession"
-	| "activateWorkspace"
-	| "openWorkspace"
-	| "closeWorkspace"
-	| "forgetWorkspace"
-	| "stopSession"
-	| "switchSession"
-	| "renameSession"
-	| "deleteSession"
-	| "registerWorkspace"
-	| "deleteProject"
-	| "stopAll"
-	| "openSession"
-	| "loadOlder"
-	| "forkAt"
->;
+/** What a paint command needs to exist at all. */
+export interface PaintWiring {
+	/** The transport this console talks through: the bridge, or the demo fixture. */
+	readonly client: ConsoleTransport;
+	readonly dispatch: (action: Action) => void;
+	/** The state of the latest render, read at call time instead of closed over. */
+	readonly state: StateCell<ConsoleState>;
+}
 
 /**
  * How long a session switch has to take before the console admits it is waiting.
@@ -47,17 +31,6 @@ export type ConsolePaintCommands = Pick<
  * strip that lives for 20 of them is a flicker. A cold start is the case worth a line.
  */
 const STRIP_DELAY_MS = 200;
-
-/** What a paint command needs to exist at all. */
-export interface PaintActionWiring {
-	/** The transport this console talks through: the bridge, or the demo fixture. */
-	readonly client: ConsoleTransport;
-	readonly dispatch: (action: Action) => void;
-	/** The state of the latest render, read at call time instead of closed over. */
-	readonly state: StateCell<ConsoleState>;
-	/** Rebuilds the event stream: `reconnect` may be talking to a different transport now. */
-	readonly rebuildStream: () => void;
-}
 
 /**
  * The session on screen while it still holds nothing said in it, or null.
@@ -73,58 +46,27 @@ function unsulliedSession(state: ConsoleState): SessionState | null {
 	return session;
 }
 
-/** The paint commands, plus the helpers the store and the effects ask for. */
-export interface PaintActions {
-	readonly commands: ConsolePaintCommands;
-	/** The bootstrap call a tab makes for "whatever project it was on". */
-	readonly bootstrapOrAnyProject: () => Promise<BootstrapPayload>;
+
+export interface SessionPaint {
+	readonly commands: Pick<
+		ConsoleActions,
+		| "newSession"
+		| "switchSession"
+		| "openSession"
+		| "stopSession"
+		| "renameSession"
+		| "deleteSession"
+		| "forkAt"
+		| "loadOlder"
+	>;
 	/** Starts the session a paint landed on, when it is not already running. */
 	readonly startPainted: (payload: BootstrapPayload) => Promise<BootstrapPayload>;
-	/** Repaints from whatever transport answers now: a login, a deleted project, a retry. */
-	readonly reloadFromBridge: () => Promise<void>;
+	/** Deletes the conversation on screen when nobody has said anything in it. */
+	readonly discardEmptySession: () => Promise<void>;
 }
 
-/** Builds the paint commands once: the provider keeps the result for the life of the page. */
-export function createPaintActions({
-	client,
-	dispatch,
-	state: stateRef,
-	rebuildStream,
-}: PaintActionWiring): PaintActions {
-	// ---------------------------------------------------------------------------
-	// What the bridge reports
-	// ---------------------------------------------------------------------------
-
-	const refreshStats = async (): Promise<void> => {
-		if (client.mode !== "bridge") return;
-		const live = await client.liveState();
-		dispatch({ type: "set_stats", stats: live.stats });
-	};
-
-	const refreshSessions = async (): Promise<ProjectSessions[]> => {
-		const projects = await client.sessions();
-		dispatch({ type: "set_projects", projects });
-		return projects;
-	};
-
-	/**
-	 * The startup check: what the bridge found, and what it changed on disk while starting.
-	 *
-	 * Nothing awaits it, so a slow or silent bridge delays no paint; a report that never
-	 * arrives leaves the strip absent rather than the console broken.
-	 */
-	const checkPreflight = async (refresh?: boolean): Promise<void> => {
-		try {
-			dispatch({ type: "set_preflight", report: await client.preflight(refresh) });
-		} catch {
-			// The report is machine state, not console state: a failed check is worth no bar.
-		}
-	};
-
-	// ---------------------------------------------------------------------------
-	// Getting a paint
-	// ---------------------------------------------------------------------------
-
+/** Builds the session commands; the connection and workspace sets are built around these. */
+export function createSessionPaint({ client, dispatch, state: stateRef }: PaintWiring): SessionPaint {
 	/**
 	 * Starts the session a paint landed on, when it is not already running.
 	 *
@@ -144,60 +86,6 @@ export function createPaintActions({
 		// when the operator asked for this session by name.
 		return client.openSession(cwd, file).catch(() => payload);
 	};
-
-	/**
-	 * The bootstrap call a tab makes for "whatever project it was on".
-	 *
-	 * The startup check may have pruned the directory this tab remembered — a project that
-	 * was deleted while the tab sat open, an unmounted drive, a folder renamed in a shell.
-	 * Asking for it again can only answer `404 no such directory`, so the second attempt
-	 * forgets the workspace and takes the bridge's own choice: a row that is gone should not
-	 * leave a tab stuck on an error, and the sidebar it repaints no longer offers the row.
-	 */
-	const bootstrapOrAnyProject = async (): Promise<BootstrapPayload> => {
-		try {
-			return await client.bootstrap();
-		} catch (error) {
-			if (!(error instanceof Error) || !/no such directory/.test(error.message)) throw error;
-			client.setWorkspace(null);
-			return client.bootstrap();
-		}
-	};
-
-	/**
-	 * Repaints from whatever transport answers now.
-	 *
-	 * Used after a login, after a project is deleted, and by the demo banner's retry: in
-	 * every case the transport may have changed since the last paint.
-	 */
-	const reloadFromBridge = async (): Promise<void> => {
-		try {
-			const auth = await client.auth();
-			dispatch({ type: "set_auth", auth });
-			if (auth.required && !auth.authenticated) return;
-		} catch {
-			// A bridge that cannot answer `/api/auth/status` is not a bridge this tab can use.
-		}
-		const payload = await bootstrapOrAnyProject();
-		client.setWorkspace(payload.project.cwd);
-		dispatch({ type: "hydrate", payload: await startPainted(payload) });
-		// A repaint is the one moment a mounted drive or a pruned project can have changed.
-		void checkPreflight();
-	};
-
-	/**
-	 * #25: one action behind both banners. Forgetting the transport choice is what lets a tab
-	 * that fell back to the demo find the bridge again; the new epoch rebuilds the stream.
-	 */
-	const retryBootstrap = async (): Promise<void> => {
-		client.reset();
-		await reloadFromBridge();
-		rebuildStream();
-	};
-
-	// ---------------------------------------------------------------------------
-	// Choosing a paint
-	// ---------------------------------------------------------------------------
 
 	/**
 	 * Deletes the conversation on screen when nobody has said anything in it.
@@ -337,14 +225,8 @@ export function createPaintActions({
 	// The rows
 	// ---------------------------------------------------------------------------
 
-	const commands: ConsolePaintCommands = {
-		// --- the bridge repaint (#25) ---
-		reconnect: retryBootstrap,
-		retryBootstrap,
-		checkPreflight,
-		refreshStats,
-		refreshSessions,
 
+	const commands: SessionPaint["commands"] = {
 		// --- session lifecycle (#1, #6, #8, #14, #22) ---
 		newSession: (cwd) => newSessionIn(cwd),
 		/** Selecting a session starts it: another session keeps running in the background. */
@@ -437,48 +319,7 @@ export function createPaintActions({
 			}
 		},
 
-		// --- workspace lifecycle (#4, #7, #23) ---
-		activateWorkspace: async (cwd) => {
-			if (stateRef.current.project?.cwd === cwd) return;
-			await discardEmptySession();
-			client.setWorkspace(cwd);
-			// Back to the session this workspace was last painted at, when it still exists:
-			// a background turn should not be found by opening whatever is newest.
-			client.setSession(lastSessionOf(cwd, stateRef.current.projects, stateRef.current.workspaces));
-			const payload = await client.bootstrap();
-			dispatch({ type: "hydrate", payload: await startPainted(payload) });
-		},
-		openWorkspace: async (path) => {
-			await discardEmptySession();
-			const payload = await client.openWorkspace(path);
-			client.setWorkspace(payload.project.cwd);
-			dispatch({ type: "hydrate", payload });
-		},
-		closeWorkspace: async (cwd) => {
-			const workspaces = await client.closeWorkspace(cwd);
-			dispatch({ type: "set_workspaces", workspaces });
-		},
-		forgetWorkspace: async (cwd) => {
-			const workspaces = await client.forgetWorkspace(cwd);
-			dispatch({ type: "set_workspaces", workspaces });
-		},
-		registerWorkspace: async (path) => {
-			const workspaces = await client.registerWorkspace(path);
-			dispatch({ type: "set_workspaces", workspaces });
-		},
-		deleteProject: async (cwd) => {
-			const result = await client.deleteWorkspace(cwd);
-			dispatch({ type: "set_workspaces", workspaces: result.workspaces });
-			dispatch({ type: "set_projects", projects: result.projects });
-			if (stateRef.current.project?.cwd === cwd) await reloadFromBridge();
-		},
-		stopAll: async () => {
-			const workspaces = await client.stopAll();
-			dispatch({ type: "set_workspaces", workspaces });
-			dispatch({ type: "set_process", process: "stopped" });
-			dispatch({ type: "set_stop_feedback", text: "全部 pi 进程已停止 · 会话与文件保留" });
-		},
 	};
 
-	return { commands, bootstrapOrAnyProject, startPainted, reloadFromBridge };
+	return { commands, startPainted, discardEmptySession };
 }

@@ -6,13 +6,13 @@
  * latest render through the cells it was handed, so its identity never changes and a panel
  * can depend on one command without depending on the whole console state. What makes a
  * session on screen — the bootstrap, the startup check, the session lifecycle — is
- * `paint-actions.ts`; this module assembles the two into the object the panels see.
+ * `paint/index.ts`; this module assembles the two into the object the panels see.
  */
 
 import { apiClient, type PromptOptions } from "../../api/client.ts";
 import type { BootstrapPayload } from "../../api/types.ts";
 import type { ConsoleActions } from "../console-store.tsx";
-import { createPaintActions } from "./paint-actions.ts";
+import { createPaintActions } from "./paint/index.ts";
 import { newQueueItem } from "../model/queue.ts";
 import { errorMessage } from "../transcript/turns.ts";
 import type { Action, ConsoleState } from "../model/types.ts";

@@ -245,7 +245,7 @@ The numbers in this repo are checks, not claims:
   session paging off disk and the round trip back through the console, seam placement, both
   folds, whose frames may change the transcript, the DOM a turn is actually drawn as, and the
   class names every stylesheet must define.
-- **Maximum file length 485 lines.** A dependency-free script in `pnpm run check` refuses a file
+- **Maximum file length 482 lines.** A dependency-free script in `pnpm run check` refuses a file
   over 500 lines, warns over 400, and will not let a grandfathered file grow — the ratchet only
   shrinks. Nine files of a thousand lines came down to none.
 - **Four runtime dependencies**, one of them a markdown sanitiser.

@@ -3,7 +3,7 @@
  *
  * These cases guard a delete: an empty session is disposed of, while one with turns on screen, a
  * busy process or the demo transport is not, and a refused delete leaves the switch working. Each
- * case goes red when its guard leaves `paint-actions.ts`.
+ * case goes red when its guard leaves `paint/session.ts`.
  */
 
 import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
@@ -16,7 +16,7 @@ import type {
 	Turn,
 	WorkspaceInfo,
 } from "../../web/src/api/types.ts";
-import { createPaintActions, type PaintActions } from "../../web/src/state/store/paint-actions.ts";
+import { createPaintActions, type PaintActions } from "../../web/src/state/store/paint/index.ts";
 import { consoleReducer } from "../../web/src/state/transcript/reducer.ts";
 import { initialState, type Action, type ConsoleState } from "../../web/src/state/model/types.ts";
 
