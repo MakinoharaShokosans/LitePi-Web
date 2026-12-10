@@ -2,32 +2,20 @@
  * Provider settings: one list of every provider pi can use, the models each one declares
  * and where its credential comes from.
  *
- * This file owns the draft and the conversation with the bridge — fetch, save, remove,
- * probe, reload — and composes the three pieces that render it: ProviderList for the rail,
- * ProviderEditor for the form of the selected provider, ModelRows for the model rows.
+ * This file renders. The draft, the writes and the "pi only reads these files at startup"
+ * policy live in `use-provider-writes.ts`; the two confirmation dialogs in
+ * `ProviderDialogs.tsx`. What is left here is the rail, the editor and the copy around them.
  */
 
-import { useEffect, useRef, useState } from "react";
-import type { ProviderSnapshot, ProviderView } from "../../api/types.ts";
-import { BlueprintConfirmModal, BlueprintModal, SvgIcon, useLeadTip } from "../../primitives/index.ts";
+import { useRef } from "react";
+import { BlueprintModal, SvgIcon, useLeadTip } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
-import { EMPTY_DRAFT, EMPTY_MODEL, draftFrom, problemsOf, toInput } from "./draft.ts";
-import type { Draft, ModelDraft, OverrideDraft } from "./draft.ts";
+import { ProviderDialogs } from "./ProviderDialogs.tsx";
 import editorStyles from "./ProviderEditor.module.css";
-import { ProviderEditor, type Probe } from "./ProviderEditor.tsx";
+import { ProviderEditor } from "./ProviderEditor.tsx";
 import { ProviderList } from "./ProviderList.tsx";
 import styles from "./ProvidersPanel.module.css";
-
-/** What a reload of pi takes effect on: every session holding a process, busy ones later. */
-function effectOf(live: number, busy: number): string {
-	if (live === 0) return "当前没有正在运行的会话，下次启动 pi 时会读到新配置";
-	if (busy === 0) return `已对 ${live} 个会话生效`;
-	return `已对 ${live} 个会话生效（${busy} 个将在回合结束后重载）`;
-}
-
-function messageOf(cause: unknown): string {
-	return cause instanceof Error ? cause.message : String(cause);
-}
+import { useProviderWrites } from "./use-provider-writes.ts";
 
 export function ProvidersPanel({
 	open = true,
@@ -63,194 +51,44 @@ export function ProvidersPanel({
 	});
 	api.current = { providers, saveProvider, removeProvider, setProviderKey, signOutProvider, reloadModels, probeProvider };
 
-	const [snapshot, setSnapshot] = useState<ProviderSnapshot | null>(null);
-	const [draft, setDraft] = useState<Draft | null>(null);
-	const [touched, setTouched] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-	const [notice, setNotice] = useState<string | null>(null);
-	const [needsReload, setNeedsReload] = useState(false);
-	const [busy, setBusy] = useState(false);
-	const [probe, setProbe] = useState<Probe>({ kind: "idle" });
-	const [removing, setRemoving] = useState<ProviderView | null>(null);
-	const [signingOut, setSigningOut] = useState<ProviderView | null>(null);
-	/** Provider whose key is being replaced inline. */
-	const [keyTarget, setKeyTarget] = useState<string | null>(null);
-	const [keyValue, setKeyValue] = useState("");
+	const {
+		snapshot,
+		draft,
+		error,
+		notice,
+		busy,
+		probe,
+		removing,
+		signingOut,
+		keyTarget,
+		keyValue,
+		stale,
+		reloadBlocked,
+		reloadHint,
+		problems,
+		setError,
+		setNotice,
+		setDraft,
+		setRemoving,
+		setSigningOut,
+		setKeyValue,
+		reload,
+		save,
+		drop,
+		writeKey,
+		clearKey,
+		signOut,
+		checkEndpoint,
+		edit,
+		addProvider,
+		startKey,
+		cancelKey,
+		patch,
+		patchModel,
+		patchOverride,
+	} = useProviderWrites({ api, open, state });
 
 	const reloadTip = useLeadTip("重启 pi，让它重新读取 models.json 和 auth.json");
-
-	useEffect(() => {
-		if (!open) return;
-		setError(null);
-		setNotice(null);
-		setNeedsReload(false);
-		setDraft(null);
-		setProbe({ kind: "idle" });
-		setKeyTarget(null);
-		void api.current
-			.providers()
-			.then(setSnapshot)
-			.catch((cause: unknown) => setError(messageOf(cause)));
-	}, [open]);
-
-	const run = async (action: () => Promise<void>) => {
-		setBusy(true);
-		setError(null);
-		try {
-			await action();
-		} catch (cause) {
-			setError(messageOf(cause));
-		} finally {
-			setBusy(false);
-		}
-	};
-
-	/** What a reload takes effect on, and the reason it must wait while a turn runs. */
-	const liveSessions = state.workspaces.reduce((total, workspace) => total + workspace.sessions.length, 0);
-	const busySessions = state.workspaces.reduce(
-		(total, workspace) => total + workspace.sessions.filter((session) => session.busy).length,
-		0,
-	);
-	/** Written but not loaded by the running pi; the console's flag and this panel's agree. */
-	const stale = state.configStale || needsReload;
-	// One policy for both buttons: a reload restarts pi, which would abort the turn.
-	const reloadBlocked = state.running;
-	const reloadHint = reloadBlocked ? "当前回合运行中，结束后再重载" : "重启 pi，让它重新读取 models.json 和 auth.json";
-
-	/** The one reload path: the stale bar, the footer button and a save all go through it. */
-	const reloadPi = async (done?: string): Promise<void> => {
-		await api.current.reloadModels();
-		setSnapshot(await api.current.providers());
-		setNeedsReload(false);
-		setNotice(`${done ?? "pi 已重载"} · ${effectOf(liveSessions, busySessions)}`);
-	};
-
-	/**
-	 * Applies a config write. pi only reads these files at startup, and a restart would
-	 * abort a running turn, so that case waits for the turn to end (`done` names what was
-	 * written).
-	 */
-	const applyChange = async (done: string) => {
-		if (state.running) {
-			setNeedsReload(true);
-			setNotice(`${done}。当前回合运行中，回合结束后自动重载 pi。`);
-			return;
-		}
-		try {
-			await reloadPi(done);
-		} catch (cause) {
-			setNeedsReload(true);
-			setNotice(`${done}。`);
-			setError(`重载失败：${messageOf(cause)}`);
-		}
-	};
-
-	const reload = () => run(() => reloadPi());
-
-	const save = () => {
-		if (draft === null) return;
-		setTouched(true);
-		if (Object.keys(problemsOf(draft)).length > 0) return;
-		void run(async () => {
-			setSnapshot(await api.current.saveProvider(toInput(draft)));
-			setDraft({ ...draft, apiKey: "", apiKeyTouched: false, existing: true });
-			setProbe({ kind: "idle" });
-			await applyChange("已写入 models.json");
-		});
-	};
-
-	const drop = () =>
-		run(async () => {
-			if (removing === null) return;
-			setSnapshot(await api.current.removeProvider(removing.id));
-			setDraft((current) => (current?.id === removing.id ? null : current));
-			setRemoving(null);
-			await applyChange(`已移除供应商 ${removing.id}`);
-		});
-
-	const writeKey = (provider: string, key: string) =>
-		run(async () => {
-			if (provider.trim().length === 0) throw new Error("先选一个供应商");
-			setSnapshot(await api.current.setProviderKey(provider.trim(), key));
-			setKeyTarget(null);
-			setKeyValue("");
-			await applyChange(`已保存 ${provider.trim()} 的密钥`);
-		});
-
-	const clearKey = (provider: string) =>
-		run(async () => {
-			setSnapshot(await api.current.setProviderKey(provider, null));
-			await applyChange(`已移除 ${provider} 的密钥`);
-		});
-
-	const signOut = () =>
-		run(async () => {
-			if (signingOut === null) return;
-			setSnapshot(await api.current.signOutProvider(signingOut.id));
-			setSigningOut(null);
-			await applyChange(`已注销 ${signingOut.name ?? signingOut.id} 的账号`);
-		});
-
-	const checkEndpoint = () => {
-		if (draft === null || !draft.existing) return;
-		setProbe({ kind: "busy" });
-		void api.current
-			.probeProvider(draft.id)
-			.then((result) => setProbe({ kind: "done", result }))
-			.catch((cause: unknown) =>
-				setProbe({ kind: "done", result: { ok: false, detail: messageOf(cause), ms: 0 } }),
-			);
-	};
-
-	const edit = (provider: ProviderView) => {
-		if (!provider.fromConfig) return;
-		setDraft(draftFrom(provider));
-		// An existing provider is already valid; no need to flag anything until it is edited.
-		setTouched(false);
-		setProbe({ kind: "idle" });
-	};
-
-	const addProvider = () => {
-		setDraft({ ...EMPTY_DRAFT, models: [{ ...EMPTY_MODEL, contextWindow: "128000" }] });
-		setTouched(false);
-		setProbe({ kind: "idle" });
-	};
-
-	/** The inline key box: opening one clears the text another row may have left behind. */
-	const startKey = (id: string) => {
-		setKeyTarget(id);
-		setKeyValue("");
-	};
-	const cancelKey = () => {
-		setKeyTarget(null);
-		setKeyValue("");
-	};
-
-	const patch = (changes: Partial<Draft>) =>
-		setDraft((current) => (current === null ? current : { ...current, ...changes }));
-	const patchModel = (index: number, changes: Partial<ModelDraft>) =>
-		setDraft((current) =>
-			current === null
-				? current
-				: {
-						...current,
-						models: current.models.map((model, at) => (at === index ? { ...model, ...changes } : model)),
-					},
-		);
-	const patchOverride = (index: number, changes: Partial<OverrideDraft>) =>
-		setDraft((current) =>
-			current === null
-				? current
-				: {
-						...current,
-						modelOverrides: current.modelOverrides.map((override, at) =>
-							at === index ? { ...override, ...changes } : override,
-						),
-					},
-		);
-
-	// An empty form is not an error yet: hints appear once a field was touched or 保存 was pressed.
-	const problems = draft === null || !touched ? {} : problemsOf(draft);
 
 	const panelBody = (
 		<div className={styles.panel} data-embedded={embedded ? "true" : undefined}>
@@ -375,24 +213,13 @@ export function ProvidersPanel({
 				</BlueprintModal>
 			)}
 
-			<BlueprintConfirmModal
-				open={removing !== null}
-				title="移除供应商"
-				message="从 models.json 中删除这个供应商。磁盘上的会话和历史不受影响。"
-				targetDetail={removing?.id ?? ""}
-				confirmLabel="移除"
-				onConfirm={() => void drop()}
-				onCancel={() => setRemoving(null)}
-			/>
-
-			<BlueprintConfirmModal
-				open={signingOut !== null}
-				title="注销账号"
-				message="删除 auth.json 里这个供应商的登录凭据。环境变量和 models.json 不受影响。"
-				targetDetail={signingOut?.name ?? signingOut?.id ?? ""}
-				confirmLabel="注销"
-				onConfirm={() => void signOut()}
-				onCancel={() => setSigningOut(null)}
+			<ProviderDialogs
+				removing={removing}
+				signingOut={signingOut}
+				onDrop={() => void drop()}
+				onCancelDrop={() => setRemoving(null)}
+				onSignOut={() => void signOut()}
+				onCancelSignOut={() => setSigningOut(null)}
 			/>
 		</>
 	);
