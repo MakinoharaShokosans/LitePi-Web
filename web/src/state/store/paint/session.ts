@@ -12,7 +12,7 @@ import type { ConsoleTransport } from "../../../api/client.ts";
 import type { BootstrapPayload, SessionState } from "../../../api/types.ts";
 import type { ConsoleActions } from "../../console-store.tsx";
 import type { Action, ConsoleState } from "../../model/types.ts";
-import { errorMessage } from "../../transcript/turns.ts";
+import { errorMessage } from "../../../api/errors.ts";
 import type { StateCell } from "../actions.ts";
 
 /** What a paint command needs to exist at all. */

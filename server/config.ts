@@ -257,3 +257,36 @@ export function loadConfig(
 		).origins,
 	};
 }
+
+/** A console password is typed on a phone's keyboard, so it stays short and alphanumeric. */
+const PASSWORD_MIN = 4;
+const PASSWORD_MAX = 8;
+const PASSWORD_SHAPE = /^[A-Za-z0-9]+$/;
+
+/** A wildcard bind accepts the machine's every address, so it needs a password. */
+export function isWildcardHost(host: string): boolean {
+	return host === "0.0.0.0" || host === "::" || host === "[::]";
+}
+
+/**
+ * Why this configuration cannot start, or `null` when it may.
+ *
+ * Returning a reason instead of silently tightening the bind is deliberate: a bridge that
+ * quietly stays local looks like a broken phone connection, not like a missing password.
+ */
+export function startupProblem(host: string, password: string | undefined): string | null {
+	if (password !== undefined && password.length > 0) {
+		if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) {
+			return `password must be ${PASSWORD_MIN}-${PASSWORD_MAX} characters (got ${password.length})`;
+		}
+		if (!PASSWORD_SHAPE.test(password)) return "password may only contain letters and digits";
+	}
+	if (isWildcardHost(host) && (password === undefined || password.length === 0)) {
+		return [
+			`refusing to listen on ${host} without a password: anyone on the network could drive pi as you.`,
+			'  set "password" in litepi.config.json (or LITEPI_PASSWORD), or',
+			'  set "host" to 127.0.0.1 to keep the console on this machine.',
+		].join("\n");
+	}
+	return null;
+}

@@ -14,7 +14,7 @@ import type { BootstrapPayload } from "../../api/types.ts";
 import type { ConsoleActions } from "../console-store.tsx";
 import { createPaintActions } from "./paint/index.ts";
 import { newQueueItem } from "../model/queue.ts";
-import { errorMessage } from "../transcript/turns.ts";
+import { errorMessage } from "../../api/errors.ts";
 import type { Action, ConsoleState } from "../model/types.ts";
 
 /** How long a send may stay unacknowledged before the console calls it undelivered. */

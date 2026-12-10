@@ -1655,7 +1655,7 @@ const PROBES = [
 	},
 	{
 		name: "a wildcard bind starts without a password",
-		file: "server/http/auth.ts",
+		file: "server/config.ts",
 		find: "if (isWildcardHost(host) && (password === undefined || password.length === 0)) {",
 		replace: "if (false && (password === undefined || password.length === 0)) {",
 		tests: ["test/bridge/auth.test.ts"],

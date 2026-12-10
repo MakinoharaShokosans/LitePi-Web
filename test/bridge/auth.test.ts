@@ -19,14 +19,13 @@ import {
 	clearFailures,
 	clearCookie,
 	isAuthenticated,
-	isWildcardHost,
 	loadAuth,
 	loginBlocked,
 	noteFailure,
 	rotateSecret,
 	sessionCookie,
-	startupProblem,
 } from "../../server/http/auth.ts";
+import { isWildcardHost, startupProblem } from "../../server/config.ts";
 
 let stateDir: string;
 

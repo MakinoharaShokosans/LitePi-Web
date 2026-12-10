@@ -19,9 +19,8 @@ import {
 	noteFailure,
 	rotateSecret,
 	sessionCookie,
-	startupProblem,
 } from "./http/auth.ts";
-import { loadConfig, readBridgeFileDetailed } from "./config.ts";
+import { loadConfig, readBridgeFileDetailed, startupProblem } from "./config.ts";
 import { statusOf } from "./http/http-error.ts";
 import { runPreflight } from "./preflight/index.ts";
 import { requestRefusal } from "./http/request-guard.ts";

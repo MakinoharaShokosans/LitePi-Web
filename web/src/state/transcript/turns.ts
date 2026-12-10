@@ -233,13 +233,6 @@ export function appendNotice(turn: Turn, level: "info" | "warn" | "error", text:
 	};
 }
 
-/** What a failure says, for a card that has to name a reason even when there is none. */
-export function errorMessage(error: unknown, fallback: string): string {
-	if (error instanceof Error && error.message.trim().length > 0) return error.message;
-	if (typeof error === "string" && error.trim().length > 0) return error;
-	return fallback;
-}
-
 /** A failure the transcript shows as a card: headline, links, raw text, retry. */
 /**
  * A send pi never accepted. The headline is the console's, because what failed is the
