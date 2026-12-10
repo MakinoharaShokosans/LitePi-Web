@@ -17,6 +17,7 @@ import { type InspectorPanel, useConsole } from "../../state/console-store.tsx";
 import { CopyButton } from "../../primitives/forms/CopyButton.tsx";
 import { ExtensionPanel } from "./ExtensionPanel.tsx";
 import { FilesPanel } from "./FilesPanel.tsx";
+import { formatTokens, readContext, shortId } from "./session-view.ts";
 import styles from "./InspectorDrawer.module.css";
 
 /** How long the content stays mounted while the drawer slides out (`--duration-normal`). */
@@ -28,82 +29,110 @@ const PANEL_TITLES: Record<InspectorPanel, { badge: string; title: string }> = {
 	extension: { badge: "EXT", title: "扩展面板" },
 };
 
-function MetricRow({ label, value }: { label: string; value: string }) {
+function LedgerRow({ label, value }: { label: string; value: string }) {
 	return (
-		<div className={styles.metricRow}>
-			<span className={styles.metricLabel}>{label}</span>
-			<span className={`${styles.metricValue} tabular`}>{value}</span>
+		<div className={styles.ledgerRow}>
+			<span className={styles.ledgerLabel}>{label}</span>
+			<span className={`${styles.ledgerValue} tabular`}>{value}</span>
 		</div>
 	);
 }
 
-/** Session identity, spend and queue state: everything a live process reports about itself. */
+/**
+ * Session identity, context budget and token ledger: everything a live process reports about
+ * itself, in the order a reader asks for it — which session, how much room is left, what it
+ * cost.
+ *
+ * The rule this panel follows is that a number with no unit and no abbreviation is not a
+ * readout: `141511` is a count someone has to parse, `141.5k` is a count someone can compare
+ * against `196k` at a glance. Zeros are dropped, because a row of them pushes the three
+ * figures that change below the fold.
+ */
 function SessionPanel() {
 	const { state } = useConsole();
 	const session = state.session;
 	const stats = state.stats;
-	const usage = stats?.contextUsage;
-	const percent = usage?.percent ?? 0;
-	const contextWindow = usage?.contextWindow ?? 0;
+	const context = readContext(stats?.contextUsage);
 	const transport = state.connection === "bridge" ? "本机 pi" : "演示数据";
+	const queue = state.queued.steering.length + state.queued.followUp.length;
 
 	return (
 		<>
-			<section className={styles.section}>
-				<h3 className={styles.sectionTitle}>会话</h3>
-				<div className={styles.copyRow}>
-					<span className={styles.copyText} title={session?.sessionId ?? ""}>
-						{session?.sessionId ?? "--"}
-					</span>
-					{session ? <CopyButton text={session.sessionId} label="复制 ID" /> : null}
-				</div>
-				<MetricRow label="项目" value={state.project?.name ?? "--"} />
-				<MetricRow label="消息数" value={String(session?.messageCount ?? 0)} />
-				<MetricRow label="轮次" value={String(state.turns.length)} />
-				{session?.sessionFile ? (
-					<div className={styles.copyRow}>
-						<span className={styles.copyText} title={session.sessionFile}>
-							会话日志
-						</span>
-						<CopyButton text={session.sessionFile} label="复制路径" />
-					</div>
-				) : null}
+			<section className={styles.identity}>
+				<span className={styles.identityProject}>{state.project?.name ?? "--"}</span>
+				<span className={styles.identityPill}>{transport}</span>
+				<span className={styles.identityPill}>{state.turns.length} 轮</span>
 			</section>
 
-			<section className={styles.section}>
-				<h3 className={styles.sectionTitle}>上下文占用</h3>
+			<section className={`${styles.contextCard} ${context.tight ? styles.contextTight : ""}`}>
+				<div className={styles.contextHead}>
+					<span className={styles.contextLabel}>上下文</span>
+					<span className={`${styles.contextPercent} tabular`}>{context.percent}%</span>
+				</div>
 				<div
-					className={styles.usageBar}
+					className={styles.contextBar}
 					role="meter"
 					aria-label="上下文占用"
-					aria-valuenow={percent}
+					aria-valuenow={context.percent}
 					aria-valuemin={0}
 					aria-valuemax={100}
 				>
-					<span className={styles.usageFill} style={{ width: `${Math.min(100, percent)}%` }} />
+					<span className={styles.contextFill} style={{ width: `${context.percent}%` }} />
 				</div>
-				<MetricRow
-					label="已用"
-					value={usage?.tokens === null || usage?.tokens === undefined ? "--" : `${usage.tokens}`}
-				/>
-				<MetricRow label="窗口" value={contextWindow > 0 ? String(contextWindow) : "--"} />
+				<div className={styles.contextScale}>
+					<span>
+						{context.used} / {context.window} tokens
+					</span>
+					{context.remaining === null ? null : <span>剩 {context.remaining}</span>}
+				</div>
 			</section>
 
-			<section className={styles.section}>
-				<h3 className={styles.sectionTitle}>用量</h3>
-				<MetricRow label="输入" value={stats ? String(stats.tokens.input) : "--"} />
-				<MetricRow label="输出" value={stats ? String(stats.tokens.output) : "--"} />
-				<MetricRow label="缓存读" value={stats ? String(stats.tokens.cacheRead) : "--"} />
-				<MetricRow label="缓存写" value={stats ? String(stats.tokens.cacheWrite) : "--"} />
-				<MetricRow label="工具调用" value={stats ? String(stats.toolCalls) : "--"} />
-			</section>
+			{stats === null ? null : (
+				<section className={styles.ledger}>
+					<div className={styles.ledgerHead}>用量</div>
+					<LedgerRow label="输入" value={formatTokens(stats.tokens.input)} />
+					<LedgerRow label="输出" value={formatTokens(stats.tokens.output)} />
+					{stats.tokens.cacheRead > 0 ? (
+						<LedgerRow label="缓存读" value={formatTokens(stats.tokens.cacheRead)} />
+					) : null}
+					{stats.tokens.cacheWrite > 0 ? (
+						<LedgerRow label="缓存写" value={formatTokens(stats.tokens.cacheWrite)} />
+					) : null}
+					{stats.toolCalls > 0 ? <LedgerRow label="工具调用" value={formatTokens(stats.toolCalls)} /> : null}
+				</section>
+			)}
 
-			<section className={styles.section}>
-				<h3 className={styles.sectionTitle}>队列</h3>
-				<MetricRow label="插入队列" value={String(state.queued.steering.length)} />
-				<MetricRow label="后续队列" value={String(state.queued.followUp.length)} />
-				<MetricRow label="数据来源" value={transport} />
-			</section>
+			{queue === 0 ? null : (
+				<section className={styles.ledger}>
+					<div className={styles.ledgerHead}>队列</div>
+					{state.queued.steering.length > 0 ? (
+						<LedgerRow label="插入队列" value={String(state.queued.steering.length)} />
+					) : null}
+					{state.queued.followUp.length > 0 ? (
+						<LedgerRow label="后续队列" value={String(state.queued.followUp.length)} />
+					) : null}
+				</section>
+			)}
+
+			<footer className={styles.footer}>
+				<div className={styles.footerRow}>
+					<span className={styles.footerText} title={session?.sessionId ?? ""}>
+						{shortId(session?.sessionId)}
+						{session === null || session === undefined ? null : ` · ${session.messageCount} 条`}
+					</span>
+					{session === null || session === undefined ? null : (
+						<CopyButton text={session.sessionId} label="复制会话 ID" iconOnly />
+					)}
+				</div>
+				{session?.sessionFile ? (
+					<div className={styles.footerRow}>
+						<span className={styles.footerText} title={session.sessionFile}>
+							会话日志
+						</span>
+						<CopyButton text={session.sessionFile} label="复制会话日志路径" iconOnly />
+					</div>
+				) : null}
+			</footer>
 		</>
 	);
 }

@@ -20,11 +20,11 @@
   width: 298px;
   height: calc(100% - 20px);
   margin: 10px 14px 10px 0;
-  background: var(--glass-bg-strong);
-  backdrop-filter: var(--blur-lg);
-  -webkit-backdrop-filter: var(--blur-lg);
-  border: 1px solid var(--glass-border);
-  border-radius: 16px;
+  /* Opaque, not glass: this panel sits over a dense transcript, and at 78% the text behind it
+     reads through as a second column of numbers. The float shadow is what lifts it. */
+  background: var(--bg-panel);
+  border: 1px solid var(--line-hairline);
+  border-radius: 20px;
   box-shadow: var(--shadow-float), var(--glass-highlight);
   overflow: hidden;
   opacity: 0;
@@ -133,43 +133,6 @@
   word-break: break-all;
 }
 
-/* One line either way: the log path lives behind 复制路径, not on four wrapped rows. */
-.copyRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 3px 0;
-  border-bottom: 1px dashed var(--line-hairline);
-}
-
-.copyText {
-  font-family: var(--font-mono);
-  font-size: var(--fs-label);
-  color: var(--ink-secondary);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.usageBar {
-  position: relative;
-  height: 8px;
-  border: 1px solid var(--line-mid);
-  border-radius: 2px;
-  background: var(--bg-recessed);
-  overflow: hidden;
-}
-
-.usageFill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  min-width: 0;
-  background: var(--ink-primary);
-  transition: width var(--duration-normal) var(--ease-mechanical);
-}
-
 @media (max-width: 1099px) {
   /* Narrow screens: the drawer floats over the transcript instead of shrinking it to a
      sliver of wrapped text, so it slides in on its own transform. */
@@ -215,7 +178,9 @@
 
   /* At arm's length the labels take one step up over the drawer's own scale. */
   .metricLabel,
-  .sectionTitle {
+  .sectionTitle,
+  .ledgerLabel,
+  .contextScale {
     font-size: var(--fs-label);
   }
 
@@ -392,4 +357,182 @@
   .treeRow {
     height: 30px;
   }
+}
+
+/* ── 会话检视 ─────────────────────────────────────────────────────────────
+   Three questions, top to bottom: which session, how much room is left, what it cost. The
+   numbers are abbreviated before they get here (`session-view.ts`); this file only decides
+   what outranks what. */
+
+.identity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.identityProject {
+  font-size: var(--fs-body);
+  font-weight: 500;
+  color: var(--ink-primary);
+}
+
+/* A pill, not a row: 本机 pi and 6 轮 annotate the line above instead of becoming lines of
+   their own, which is what pushed the three figures below the fold. */
+.identityPill {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--bg-recessed);
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+.contextCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line-hairline);
+  border-radius: 14px;
+  /* The page's paper, so the card sits *under* the panel in both themes: `--bg-recessed` is
+     lighter than the panel in the dark theme, which draws the same shape as raised. */
+  background: var(--bg-paper);
+  box-shadow: var(--shadow-hard-sm);
+}
+
+/* 90% is where the reader has to act, and amber is the console's word for that. */
+.contextTight {
+  border-color: var(--state-warn);
+}
+
+.contextHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.contextLabel {
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.08em;
+  color: var(--ink-secondary);
+}
+
+.contextPercent {
+  font-family: var(--font-mono);
+  font-size: var(--fs-display);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--ink-primary);
+}
+
+.contextTight .contextPercent {
+  color: var(--state-warn);
+}
+
+.contextBar {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line-hairline);
+  overflow: hidden;
+}
+
+.contextFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  min-width: 0;
+  border-radius: 999px;
+  background: var(--ink-primary);
+  transition: width var(--duration-normal) var(--ease-mechanical);
+}
+
+.contextTight .contextFill {
+  background: var(--state-warn);
+}
+
+/* `141.5k / 196k tokens · 剩 54.5k` — the remainder is printed, not left as subtraction. */
+.contextScale {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line-hairline);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: var(--shadow-hard-sm);
+}
+
+.ledgerHead {
+  padding: 7px 12px;
+  background: var(--bg-paper);
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ink-secondary);
+}
+
+.ledgerRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 12px;
+  border-top: 1px solid var(--line-hairline);
+}
+
+.ledgerLabel {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.04em;
+  color: var(--ink-secondary);
+}
+
+.ledgerValue {
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-body);
+  color: var(--ink-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line-hairline);
+}
+
+/* One line each: the id and the log path are things to copy, not paragraphs to read. */
+.footerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 26px;
+}
+
+.footerText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  color: var(--ink-muted);
 }

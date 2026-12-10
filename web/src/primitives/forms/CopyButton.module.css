@@ -22,3 +22,31 @@
     padding: 4px 9px;
   }
 }
+
+/* The glyph form: a square target beside a value, not a word beside a value. */
+.iconOnly {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border-color: transparent;
+	border-radius: var(--radius-micro);
+	color: var(--ink-muted);
+}
+
+.iconOnly:hover {
+	border-color: var(--line-hairline);
+	background: var(--bg-recessed);
+	color: var(--ink-primary);
+}
+
+@media (max-width: 1099px) {
+	/* A finger still needs 28px; the glyph itself does not grow. */
+	.iconOnly {
+		width: 28px;
+		height: 28px;
+		padding: 0;
+	}
+}

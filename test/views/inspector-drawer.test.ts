@@ -229,3 +229,100 @@ describe("the extension panel", () => {
 		expect(block?.children[1]?.textContent).toBe("\u00a0");
 	});
 });
+
+describe("the session panel", () => {
+	const stats = (over: Record<string, unknown> = {}) =>
+		({
+			sessionFile: "/home/me/.pi/sessions/x.jsonl",
+			sessionId: "s1",
+			userMessages: 6,
+			toolCalls: 4406,
+			toolResults: 4406,
+			totalMessages: 323,
+			tokens: { input: 10_616_191, output: 2_325_217, cacheRead: 492_315_520, cacheWrite: 0, total: 0 },
+			cost: 0,
+			contextUsage: { tokens: 141_511, contextWindow: 196_000, percent: 72 },
+			...over,
+		}) as never;
+
+	it("says identity as one line of pills, not three rows", async () => {
+		console_.state.inspector = "session";
+		console_.state.session = { sessionId: "s1", messageCount: 323, sessionFile: "/x.jsonl" } as never;
+		await mount();
+
+		const pills = [...document.querySelectorAll<HTMLElement>("[class*='_identityPill_']")];
+		expect(pills.map((element) => element.textContent)).toEqual(["本机 pi", "0 轮"]);
+		expect(document.querySelector("[class*='_identityProject_']")?.textContent).toBe("work");
+	});
+
+	it("prints the context as a percentage and a remainder", async () => {
+		console_.state.inspector = "session";
+		console_.state.stats = stats();
+		await mount();
+
+		expect(document.querySelector("[class*='_contextPercent_']")?.textContent).toBe("72%");
+		expect(document.querySelector("[role='meter']")?.getAttribute("aria-valuenow")).toBe("72");
+		const scale = document.querySelector("[class*='_contextScale_']")?.textContent ?? "";
+		expect(scale).toContain("141.5k / 196k tokens");
+		expect(scale).toContain("剩 54.5k");
+	});
+
+	it("abbreviates the ledger instead of printing raw counts", async () => {
+		console_.state.inspector = "session";
+		console_.state.stats = stats();
+		await mount();
+
+		const values = [...document.querySelectorAll<HTMLElement>("[class*='_ledgerValue_']")].map(
+			(element) => element.textContent,
+		);
+		expect(values).toEqual(["10.6M", "2.3M", "492M", "4.4k"]);
+		expect(text()).not.toContain("10616191");
+	});
+
+	it("drops a zero row rather than printing one", async () => {
+		console_.state.inspector = "session";
+		console_.state.stats = stats();
+		await mount();
+
+		// 缓存写 is 0 in the fixture: the row it would occupy is the row 缓存读 keeps.
+		expect(text()).not.toContain("缓存写");
+	});
+
+	it("hides the queue entirely while nothing is waiting", async () => {
+		console_.state.inspector = "session";
+		await mount();
+
+		expect(text()).not.toContain("队列");
+	});
+
+	it("names the queue once something is waiting, and only the side that is", async () => {
+		console_.state.inspector = "session";
+		console_.state.queued = { steering: [{ id: "a" }], followUp: [] } as never;
+		await mount();
+
+		expect(text()).toContain("插入队列");
+		expect(text()).not.toContain("后续队列");
+	});
+
+	it("offers the id and the log as glyph buttons, named for a screen reader", async () => {
+		console_.state.inspector = "session";
+		console_.state.session = { sessionId: "s1", messageCount: 323, sessionFile: "/x.jsonl" } as never;
+		await mount();
+
+		const labels = [...document.querySelectorAll<HTMLElement>("button[aria-label]")].map(
+			(element) => element.getAttribute("aria-label"),
+		);
+		expect(labels).toContain("复制会话 ID");
+		expect(labels).toContain("复制会话日志路径");
+		// The row says 会话日志; the path itself is the tooltip, not four wrapped lines.
+		expect(document.querySelector("[title='/x.jsonl']")).not.toBeNull();
+	});
+
+	it("marks the context card past ninety percent", async () => {
+		console_.state.inspector = "session";
+		console_.state.stats = stats({ contextUsage: { tokens: 190_000, contextWindow: 196_000, percent: 97 } });
+		await mount();
+
+		expect(document.querySelector("[class*='_contextTight_']")).not.toBeNull();
+	});
+});
