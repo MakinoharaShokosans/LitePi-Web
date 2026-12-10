@@ -15,7 +15,6 @@ export { latestSession, listProjects } from "./discovery.ts";
 export {
 	readTranscript,
 	type SessionTranscript,
-	type TranscriptCompaction,
 } from "./transcript.ts";
 export {
 	pageStart,
@@ -27,5 +26,4 @@ export {
 	appendSessionName,
 	deleteSessionFile,
 	forkSessionFile,
-	type ForkedSession,
 } from "./files.ts";

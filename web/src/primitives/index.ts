@@ -1,10 +1,10 @@
 export { BlueprintConfirmModal, BlueprintModal } from "./overlay/BlueprintModal.tsx";
 export { Combobox, type ComboboxOption } from "./forms/Combobox.tsx";
-export { EmptyHint, type EmptyHintProps } from "./surface/EmptyHint.tsx";
+export { EmptyHint } from "./surface/EmptyHint.tsx";
 export { EngineeringCanvas } from "./surface/EngineeringCanvas.tsx";
 export { EngineeringScrollbar } from "./surface/EngineeringScrollbar.tsx";
-export { GlobalLeadTipsProvider, useLeadTip, useLeadTipHide } from "./overlay/GlobalLeadTips.tsx";
+export { GlobalLeadTipsProvider, useLeadTip } from "./overlay/GlobalLeadTips.tsx";
 export { SaveButton } from "./forms/SaveButton.tsx";
 export { HingeDropdown, type HingeOption } from "./overlay/HingeDropdown.tsx";
-export { SendStopMorphIcon, SidebarMorphIcon, ThemeMorphIcon } from "./icons/MorphIcons.tsx";
+export { SendStopMorphIcon, SidebarMorphIcon } from "./icons/MorphIcons.tsx";
 export { SvgIcon, type SvgIconName } from "./SvgIcon.tsx";

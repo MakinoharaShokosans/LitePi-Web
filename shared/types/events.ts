@@ -80,7 +80,7 @@ export type PiEvent =
  * window title, the editor's text. None of them expects a reply, and none of them is an event —
  * each owns a key until the extension clears it, so a console has to keep them as state.
  */
-export type ExtensionSignal = (
+type ExtensionSignal = (
 	| { type: "extension_ui_request"; id: string; method: "setStatus"; statusKey: string; statusText?: string }
 	| { type: "extension_ui_request"; id: string; method: "setTitle"; title: string }
 	| {

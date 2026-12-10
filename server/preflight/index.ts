@@ -10,6 +10,6 @@
  */
 
 export { atLeast } from "./environment.ts";
-export { inspectState, type StateInspection } from "./state.ts";
-export { runPreflight, type PreflightOptions } from "./report.ts";
+export { inspectState } from "./state.ts";
+export { runPreflight } from "./report.ts";
 export type { PreflightDeps } from "./deps.ts";
