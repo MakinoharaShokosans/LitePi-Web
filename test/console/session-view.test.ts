@@ -60,7 +60,11 @@ describe("the context block", () => {
 	it("turns tight only past ninety percent", () => {
 		expect(readContext({ tokens: 176_400, contextWindow: 196_000 }).tight).toBe(false);
 		expect(readContext({ tokens: 176_500, contextWindow: 196_000 }).tight).toBe(true);
-		expect(readContext({ tokens: 190_000, contextWindow: 196_000 }).tight).toBe(true);
+		// 190000 / 196000 = 96.94%: the percentage is a budget, so it rounds up to 97 rather
+		// than being cut down to the smaller number.
+		const past = readContext({ tokens: 190_000, contextWindow: 196_000 });
+		expect(past.tight).toBe(true);
+		expect(past.percent).toBe(97);
 	});
 
 	it("never reads past a hundred percent or below zero", () => {
