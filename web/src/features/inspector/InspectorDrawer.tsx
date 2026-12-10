@@ -17,7 +17,8 @@ import { type InspectorPanel, useConsole } from "../../state/console-store.tsx";
 import { CopyButton } from "../../primitives/forms/CopyButton.tsx";
 import { ExtensionPanel } from "./ExtensionPanel.tsx";
 import { FilesPanel } from "./FilesPanel.tsx";
-import { formatTokens, readContext, shortId } from "./session-view.ts";
+import { formatTokens } from "../../format/index.ts";
+import { readContext, shortId } from "./session-view.ts";
 import styles from "./InspectorDrawer.module.css";
 
 /** How long the content stays mounted while the drawer slides out (`--duration-normal`). */

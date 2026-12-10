@@ -7,44 +7,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { formatTokens, readContext, shortId } from "../../web/src/features/inspector/session-view.ts";
-
-describe("a token count as a reading", () => {
-	it("prints a count under a thousand as itself", () => {
-		expect(formatTokens(0)).toBe("0");
-		expect(formatTokens(999)).toBe("999");
-	});
-
-	it("switches to thousands at exactly a thousand", () => {
-		expect(formatTokens(1000)).toBe("1k");
-		expect(formatTokens(4406)).toBe("4.4k");
-	});
-
-	it("keeps the tenth below two hundred of a unit", () => {
-		expect(formatTokens(141_511)).toBe("141.5k");
-		expect(formatTokens(10_616_191)).toBe("10.6M");
-		expect(formatTokens(2_325_217)).toBe("2.3M");
-	});
-
-	it("drops the tenth from two hundred up, where it is noise", () => {
-		expect(formatTokens(492_315_520)).toBe("492M");
-		expect(formatTokens(200_000)).toBe("200k");
-	});
-
-	it("drops a trailing .0 instead of printing one", () => {
-		expect(formatTokens(2_000_000)).toBe("2M");
-	});
-
-	it("says -- for a count pi has not reported", () => {
-		expect(formatTokens(null)).toBe("--");
-		expect(formatTokens(undefined)).toBe("--");
-		expect(formatTokens(Number.NaN)).toBe("--");
-	});
-
-	it("never prints a negative count", () => {
-		expect(formatTokens(-5)).toBe("0");
-	});
-});
+import { readContext, shortId } from "../../web/src/features/inspector/session-view.ts";
 
 describe("the context block", () => {
 	it("reads a percentage, both counts and the remainder", () => {

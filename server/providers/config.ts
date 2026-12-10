@@ -1,50 +1,28 @@
 /**
- * The provider block of `models.json`, and the JSON file primitives both config files share.
+ * The provider block of `models.json`: which providers exist, and how one is written without
+ * losing every field the console does not manage.
  *
- * `models.json` declares providers and their models; the console edits the fields it
- * manages and leaves every other field exactly as it found it. `readObject` and
- * `writeObject` below are also how `auth.json` is read and written, so there is one
- * atomic-write shape in this directory: a failed rename leaves the old file alone.
+ * The file primitives that used to live here — `readObject`, `writeObject`, and the 0600 mode
+ * that goes with them — now sit in `server/fs/json-file.ts`, because `settings.json` wrote a
+ * second copy of exactly the same thing.
  *
  * Keys travel one way: a key sent here is written and never returned to the browser.
  */
 
-import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import type { ModelCostInput, ModelOverrideInput, ProviderInput } from "../../shared/types.ts";
+import { readObject, writeObject } from "../fs/json-file.ts";
 import { HttpError } from "../http/http-error.ts";
 
 export const MODELS_FILE = "models.json";
 export const AUTH_FILE = "auth.json";
 const MODELS_SCHEMA = "https://pi.dev/schemas/models.schema.json";
-/** 0600 on our own writes: these files hold API keys. */
-const FILE_MODE = 0o600;
 const PROVIDER_ID = /^[a-z0-9][a-z0-9._-]*$/i;
 
 interface ModelsConfig {
 	$schema?: string;
 	providers?: Record<string, Record<string, unknown>>;
 	[key: string]: unknown;
-}
-
-/** Reads a JSON object file; a missing file is an empty object, not an error. */
-export async function readObject(path: string): Promise<Record<string, unknown>> {
-	const text = await readFile(path, "utf8").catch(() => null);
-	if (text === null || text.trim().length === 0) return {};
-	const parsed: unknown = JSON.parse(text);
-	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-		throw new Error(`${path} is not a JSON object`);
-	}
-	return parsed as Record<string, unknown>;
-}
-
-/** Writes JSON atomically and owner-only; a failed rename leaves the old file alone. */
-export async function writeObject(path: string, data: unknown): Promise<void> {
-	await mkdir(dirname(path), { recursive: true, mode: 0o700 });
-	const temporary = `${path}.${process.pid}.tmp`;
-	await writeFile(temporary, `${JSON.stringify(data, null, 2)}\n`, { encoding: "utf8", mode: FILE_MODE });
-	await chmod(temporary, FILE_MODE);
-	await rename(temporary, path);
 }
 
 export function asRecord(value: unknown): Record<string, unknown> | undefined {

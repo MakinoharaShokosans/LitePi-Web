@@ -15,6 +15,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { ProjectConfigSnapshot, ProjectFileView } from "../../../api/types.ts";
+import { formatBytes, formatDateTime } from "../../../format/index.ts";
 import { EmptyHint } from "../../../primitives/index.ts";
 import { CopyButton } from "../../../primitives/forms/CopyButton.tsx";
 import { useConsole } from "../../../state/console-store.tsx";
@@ -38,15 +39,12 @@ export function sizeOf(file: ProjectFileView): string {
 	if (file.entries !== undefined) return `${file.entries} 项`;
 	// A file that exists but was not sized has nothing to report; "—" beats a made-up number.
 	if (file.bytes === undefined) return emptyValue();
-	return file.bytes < 1024 ? `${file.bytes} B` : `${(file.bytes / 1024).toFixed(1)} KB`;
+	return formatBytes(file.bytes);
 }
 
 /** When the file was last written, in the console's one date shape; empty when pi has none. */
 export function whenOf(file: ProjectFileView): string {
-	if (file.updatedAt === undefined) return "";
-	const at = new Date(file.updatedAt);
-	if (Number.isNaN(at.getTime())) return "";
-	return `${at.toLocaleDateString("zh-CN")} ${at.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}`;
+	return formatDateTime(file.updatedAt);
 }
 
 /**

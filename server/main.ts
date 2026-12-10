@@ -6,11 +6,9 @@
  * body for POST. A missing cwd means the workspace the console is looking at.
  */
 
-import { createReadStream } from "node:fs";
-import { stat } from "node:fs/promises";
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { dirname, extname } from "node:path";
-import type { AuthState, BridgeEvent, PreflightReport } from "../shared/types.ts";
+import { createServer } from "node:http";
+import { dirname } from "node:path";
+import type { AuthState, PreflightReport } from "../shared/types.ts";
 import {
 	checkPassword,
 	clearCookie,
@@ -24,13 +22,14 @@ import {
 	startupProblem,
 } from "./http/auth.ts";
 import { loadConfig, readBridgeFileDetailed } from "./config.ts";
-import { HttpError, statusOf } from "./http/http-error.ts";
+import { statusOf } from "./http/http-error.ts";
 import { runPreflight } from "./preflight/index.ts";
 import { requestRefusal } from "./http/request-guard.ts";
 import * as api from "./http/routes.ts";
 import { sessionFromHeaders } from "./http/session-header.ts";
 import { SessionPool } from "./runtime/session-pool.ts";
-import { cacheControl, staticPaths } from "./http/static.ts";
+import { createFrames } from "./http/frames.ts";
+import { serveStatic } from "./http/serve-static.ts";
 
 const configFile = readBridgeFileDetailed();
 if (configFile.syntaxError !== undefined) {
@@ -194,121 +193,14 @@ const routes: Route[] = [
 	{ method: "POST", path: "/api/revert", handle: (request) => api.revertFiles(context, request) },
 ];
 
-const MIME_TYPES: Record<string, string> = {
-	".html": "text/html; charset=utf-8",
-	".js": "text/javascript; charset=utf-8",
-	".css": "text/css; charset=utf-8",
-	".json": "application/json; charset=utf-8",
-	".svg": "image/svg+xml",
-	".png": "image/png",
-	".woff2": "font/woff2",
-	".map": "application/json; charset=utf-8",
-};
-
-/** Prompts may carry images, so the cap is well above a text-only request. */
-const MAX_BODY_BYTES = 16 * 1024 * 1024;
-
-/** Open SSE responses; every frame goes to all of them so tabs stay in step. */
-const streams = new Set<ServerResponse>();
-
-/**
- * How much unread data one tab may hold before it is skipped.
- *
- * A backgrounded tab, a sleeping laptop or a stalled proxy stops reading but keeps the socket
- * open, and every write goes into the bridge's heap: a long turn of token deltas is megabytes.
- * A tab this far behind has already missed the point of the stream — the next frame it can read
- * carries the state, and frames are idempotent updates, not a log it must have in full.
- */
-const MAX_STREAM_BACKLOG_BYTES = 4 * 1024 * 1024;
-
-function broadcast(frame: BridgeEvent | Record<string, unknown>): void {
-	const data = `data: ${JSON.stringify(frame)}\n\n`;
-	for (const stream of streams) {
-		if (stream.writableLength > MAX_STREAM_BACKLOG_BYTES) continue;
-		stream.write(data);
-	}
-}
+/** Every frame, every reply and the open streams: the bridge's HTTP plumbing. */
+const frames = createFrames();
 
 /** pi events go out tagged with both, so a tab only folds its own session's frames. */
-pool.onEvent((session, event) => broadcast({ ...event, workspace: session.cwd, session: session.sessionFile }));
-pool.onBridgeEvent((event) => broadcast(event));
-
-function sendJson(response: ServerResponse, status: number, payload: unknown, headers: Record<string, string> = {}): void {
-	const body = JSON.stringify(payload);
-	response.writeHead(status, {
-		"Content-Type": "application/json; charset=utf-8",
-		"Cache-Control": "no-store",
-		...headers,
-	});
-	response.end(body);
-}
-
-async function readBody(request: IncomingMessage): Promise<Record<string, unknown>> {
-	const chunks: Buffer[] = [];
-	let size = 0;
-	for await (const chunk of request) {
-		const buffer = chunk as Buffer;
-		size += buffer.length;
-		if (size > MAX_BODY_BYTES) throw HttpError.tooLarge("request body too large");
-		chunks.push(buffer);
-	}
-	if (chunks.length === 0) return {};
-	const text = Buffer.concat(chunks).toString("utf8").trim();
-	if (text.length === 0) return {};
-	let parsed: unknown;
-	try {
-		parsed = JSON.parse(text);
-	} catch {
-		throw HttpError.badRequest("request body is not valid JSON");
-	}
-	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-		throw HttpError.badRequest("request body must be a JSON object");
-	}
-	return parsed as Record<string, unknown>;
-}
-
-/** SSE feed of every workspace's session events, each tagged with its cwd. */
-function streamEvents(request: IncomingMessage, response: ServerResponse): void {
-	response.writeHead(200, {
-		"Content-Type": "text/event-stream; charset=utf-8",
-		"Cache-Control": "no-cache, no-transform",
-		Connection: "keep-alive",
-		"X-Accel-Buffering": "no",
-	});
-	// push the status line now: an idle stream writes nothing until the first heartbeat, and
-	// a browser only fires `open` once it has the headers, which it would otherwise miss for 15s.
-	response.flushHeaders();
-
-	streams.add(response);
-	const heartbeat = setInterval(() => response.write(": ping\n\n"), 15_000);
-	const cleanup = () => {
-		clearInterval(heartbeat);
-		streams.delete(response);
-	};
-	request.on("close", cleanup);
-	response.on("error", cleanup);
-}
-
-async function serveStatic(pathname: string, response: ServerResponse): Promise<boolean> {
-	const paths = staticPaths(pathname, config.webRoot);
-	if (paths === null) return false;
-
-	const named = await stat(paths.candidate).catch(() => null);
-	const file = named?.isFile() ? paths.candidate : paths.fallback;
-	const info = await stat(file).catch(() => null);
-	if (info === null || !info.isFile()) return false;
-
-	response.writeHead(200, {
-		"Content-Type": MIME_TYPES[extname(file)] ?? "application/octet-stream",
-		"Cache-Control": cacheControl(file, paths.candidate),
-	});
-	// The file can go away between the `stat` above and the open (a build replaces `dist`), and
-	// `pipe` does not forward the source's error: unhandled, it takes the bridge down with it.
-	const stream = createReadStream(file);
-	stream.on("error", () => response.destroy());
-	stream.pipe(response);
-	return true;
-}
+pool.onEvent((session, event) =>
+	frames.broadcast({ ...event, workspace: session.cwd, session: session.sessionFile }),
+);
+pool.onBridgeEvent((event) => frames.broadcast(event));
 
 /** `?cwd=` wins for GET, the JSON body wins for POST, otherwise the current workspace. */
 function resolveCwd(method: string, url: URL, body: Record<string, unknown>): string {
@@ -327,7 +219,7 @@ const server = createServer((request, response) => {
 		if (url.pathname.startsWith("/api/")) {
 			const refusal = requestRefusal(request.headers, binding, config.allowOrigins);
 			if (refusal !== null) {
-				sendJson(response, 403, { error: refusal });
+				frames.sendJson(response, 403, { error: refusal });
 				return;
 			}
 		}
@@ -335,7 +227,7 @@ const server = createServer((request, response) => {
 		// The login itself, and the health probe `bin/litepi-web` uses, are the only endpoints
 		// a stranger may reach. Everything else needs the cookie.
 		if (url.pathname === "/api/auth/status") {
-			sendJson(response, 200, {
+			frames.sendJson(response, 200, {
 				required: auth.required,
 				authenticated: isAuthenticated(auth, request.headers),
 			} satisfies AuthState);
@@ -346,45 +238,45 @@ const server = createServer((request, response) => {
 			const address = request.socket.remoteAddress ?? "unknown";
 			const blockedFor = loginBlocked(address);
 			if (blockedFor > 0) {
-				sendJson(response, 429, { error: `too many attempts; wait ${Math.ceil(blockedFor / 1000)}s` });
+				frames.sendJson(response, 429, { error: `too many attempts; wait ${Math.ceil(blockedFor / 1000)}s` });
 				return;
 			}
-			const body = (await readBody(request).catch(() => ({}))) as Record<string, unknown>;
+			const body = (await frames.readBody(request).catch(() => ({}))) as Record<string, unknown>;
 			const password = typeof body.password === "string" ? body.password : "";
 			if (!auth.required || !checkPassword(auth, password)) {
 				noteFailure(address);
-				sendJson(response, 401, { error: "password incorrect" });
+				frames.sendJson(response, 401, { error: "password incorrect" });
 				return;
 			}
 			clearFailures(address);
-			sendJson(response, 200, { ok: true }, { "Set-Cookie": sessionCookie(auth) });
+			frames.sendJson(response, 200, { ok: true }, { "Set-Cookie": sessionCookie(auth) });
 			return;
 		}
 
 		if ((url.pathname === "/api/auth/logout" || url.pathname === "/api/auth/logout-all") && method === "POST") {
 			if (!isAuthenticated(auth, request.headers)) {
-				sendJson(response, 401, { error: "unauthorized" });
+				frames.sendJson(response, 401, { error: "unauthorized" });
 				return;
 			}
 			if (url.pathname === "/api/auth/logout-all") await rotateSecret(auth, stateDir);
-			sendJson(response, 200, { ok: true }, { "Set-Cookie": clearCookie() });
+			frames.sendJson(response, 200, { ok: true }, { "Set-Cookie": clearCookie() });
 			return;
 		}
 
 		if (url.pathname.startsWith("/api/") && url.pathname !== "/api/health" && !isAuthenticated(auth, request.headers)) {
-			sendJson(response, 401, { error: "unauthorized: open the console and sign in" });
+			frames.sendJson(response, 401, { error: "unauthorized: open the console and sign in" });
 			return;
 		}
 
 		if (method === "GET" && url.pathname === "/api/events") {
-			streamEvents(request, response);
+			frames.streamEvents(request, response);
 			return;
 		}
 
 		const route = routes.find((candidate) => candidate.method === method && candidate.path === url.pathname);
 		if (route !== undefined) {
 			try {
-				const body = method === "POST" ? await readBody(request) : {};
+				const body = method === "POST" ? await frames.readBody(request) : {};
 				const session = sessionFromHeaders(request.headers);
 				// A GET's parameters (`?before=30&limit=20`) reach the handler the same way a
 				// POST's body does, so paging needs no second channel.
@@ -394,34 +286,34 @@ const server = createServer((request, response) => {
 					body: payload,
 					...(session !== undefined ? { session } : {}),
 				};
-				sendJson(response, 200, await route.handle(resolved));
+				frames.sendJson(response, 200, await route.handle(resolved));
 			} catch (error) {
 				const message = error instanceof Error ? error.message : String(error);
 				const status = statusOf(error);
 				process.stderr.write(`[bridge] ${method} ${url.pathname} failed (${status}): ${message}\n`);
-				sendJson(response, status, { error: message });
+				frames.sendJson(response, status, { error: message });
 			}
 			return;
 		}
 
 		if (url.pathname.startsWith("/api/")) {
-			sendJson(response, 404, { error: `unknown endpoint ${method} ${url.pathname}` });
+			frames.sendJson(response, 404, { error: `unknown endpoint ${method} ${url.pathname}` });
 			return;
 		}
 
 		if (method !== "GET" && method !== "HEAD") {
-			sendJson(response, 405, { error: "method not allowed" });
+			frames.sendJson(response, 405, { error: "method not allowed" });
 			return;
 		}
 
-		if (!(await serveStatic(url.pathname, response))) {
+		if (!(await serveStatic(config.webRoot, url.pathname, response))) {
 			response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
 			response.end("litepi: no built UI found. Run `npm run build` or use the Vite dev server.\n");
 		}
 	})().catch((error: unknown) => {
 		const message = error instanceof Error ? error.message : String(error);
 		process.stderr.write(`[bridge] unhandled: ${message}\n`);
-		if (!response.headersSent) sendJson(response, 500, { error: message });
+		if (!response.headersSent) frames.sendJson(response, 500, { error: message });
 		else response.end();
 	});
 });

@@ -1,111 +1,15 @@
 /**
- * Top telemetry bar: session title, workspace, background spend, run state and the two
- * drawer toggles.
+ * Top telemetry bar: session title, workspace, run state and the two drawer toggles.
  *
- * The context meter and the session cost readout used to have a permanent slot here. They
- * are gone; `formatTelemetry` stays exported so the reading keeps one formatter and one test.
+ * The context meter and the session cost readout used to have a permanent slot here; the
+ * drawer's 会话检视 panel is where they live now, and the reading they used to share —
+ * `formatTelemetry`, kept alive by its own test after the slot went — is gone with them.
  */
 
 import { useEffect, useState } from "react";
-import type { ContextUsage, SessionStats } from "../../api/types.ts";
 import { SvgIcon, useLeadTip } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
 import styles from "./TopTelemetryBar.module.css";
-
-/**
- * A stats frame as it can arrive: absent before the first refresh, and with a context
- * readout pi itself may not know (`percent`/`tokens` null when there is no window).
- */
-export type TelemetryInput =
-	| (Partial<Omit<SessionStats, "contextUsage">> & {
-			contextUsage?: Partial<ContextUsage> | null;
-		})
-	| null
-	| undefined;
-
-/** The session reading: the context percentage, the money figure and a sentence. */
-export interface TelemetryReading {
-	/** Percent full, rounded for a readout; null means pi has not said. */
-	ctxPercent: number | null;
-	/** The money figure, `$` included; `--` before stats land. */
-	cost: string;
-	/** Context, token split and cost as one sentence for a tooltip or a label. */
-	detail: string;
-}
-
-const NO_STATS_DETAIL = "暂无会话统计";
-
-/** One decimal with a trailing `.0` dropped, so `86.2 万` and `110 万` both read. */
-function oneDecimal(value: number): string {
-	const rounded = Math.round(value * 10) / 10;
-	return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
-}
-
-/** A token count carries its unit: a bare seven-digit integer is not a readout. */
-function formatTokens(tokens: number | null | undefined): string {
-	if (typeof tokens !== "number" || !Number.isFinite(tokens)) return "--";
-	const whole = Math.max(0, Math.round(tokens));
-	if (whole < 1000) return String(whole);
-	if (whole < 10_000) return `${oneDecimal(whole / 1000)} 千`;
-	return `${oneDecimal(whole / 10_000)} 万`;
-}
-
-/** Money keeps cents visible; a sub-dollar session keeps its millesimals instead of `$0.00`. */
-function formatCost(cost: number | null | undefined): string {
-	if (typeof cost !== "number" || !Number.isFinite(cost)) return "--";
-	const safe = Math.max(0, cost);
-	if (safe === 0) return "$0.00";
-	return safe < 1 ? `$${safe.toFixed(3)}` : `$${safe.toFixed(2)}`;
-}
-
-/** A raw float (`1.10234375%`) is noise: whole percent above 10, one decimal below. */
-function contextPercent(percent: number | null | undefined): number | null {
-	if (typeof percent !== "number" || !Number.isFinite(percent)) return null;
-	const clamped = Math.min(100, Math.max(0, percent));
-	return clamped >= 10 ? Math.round(clamped) : Math.round(clamped * 10) / 10;
-}
-
-/** The sentence says only what is known: a field the frame omits drops its clause. */
-function present(parts: Array<string | null>): string[] {
-	return parts.filter((part): part is string => part !== null);
-}
-
-/**
- * The session's telemetry reduced to the two figures and the sentence behind them.
- * `ctxPercent` is null whenever pi has no answer, so a caller can print `--` instead of a
- * confident `0%`.
- */
-export function formatTelemetry(t: TelemetryInput): TelemetryReading {
-	const usage = t?.contextUsage;
-	const ctxPercent = contextPercent(usage?.percent);
-	const cost = formatCost(t?.cost);
-	// Nothing that could fill the sentence: the bar prints two dashes and says so.
-	if (!t || (usage == null && t.cost === undefined)) {
-		return { ctxPercent: null, cost: "--", detail: NO_STATS_DETAIL };
-	}
-
-	const used = usage?.tokens;
-	const window = usage?.contextWindow;
-	const windowText =
-		typeof window === "number" && Number.isFinite(window) && window > 0 ? ` / ${formatTokens(window)}` : "";
-	const usedClause =
-		typeof used === "number" && Number.isFinite(used)
-			? `已用 ${formatTokens(used)}${windowText} token`
-			: null;
-	const contextClause = present([
-		ctxPercent === null ? "上下文占用未知" : `上下文 ${ctxPercent}%`,
-		usedClause,
-	]).join("，");
-
-	// The split is session-wide, so it only says which side of the spend moved.
-	const tokens = t.tokens;
-	const splitClause = tokens
-		? `输入 ${formatTokens(tokens.input)} · 输出 ${formatTokens(tokens.output)} · 缓存读 ${formatTokens(tokens.cacheRead)} · 缓存写 ${formatTokens(tokens.cacheWrite)}`
-		: null;
-
-	const detail = present([contextClause, splitClause, `本会话 ${cost}`]).join("；");
-	return { ctxPercent, cost, detail };
-}
 
 export function TopTelemetryBar() {
 	const {

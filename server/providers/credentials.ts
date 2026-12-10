@@ -7,7 +7,8 @@
 
 import { join } from "node:path";
 import { HttpError } from "../http/http-error.ts";
-import { AUTH_FILE, asRecord, readObject, requireString, singleLine, writeObject } from "./config.ts";
+import { readObject, writeObject } from "../fs/json-file.ts";
+import { AUTH_FILE, asRecord, requireString, singleLine } from "./config.ts";
 
 /**
  * Sets or clears the API key `auth.json` holds for a provider.

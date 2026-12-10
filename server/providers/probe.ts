@@ -6,7 +6,8 @@
 import { join } from "node:path";
 import type { ProviderProbe } from "../../shared/types.ts";
 import { HttpError } from "../http/http-error.ts";
-import { AUTH_FILE, asRecord, MODELS_FILE, providerEntries, readObject } from "./config.ts";
+import { readObject } from "../fs/json-file.ts";
+import { AUTH_FILE, asRecord, MODELS_FILE, providerEntries } from "./config.ts";
 
 /**
  * How to reach each API's model list. A probe only reads, so a wrong baseUrl cannot

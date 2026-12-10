@@ -12,9 +12,10 @@
  * a file it cannot parse is refused rather than overwritten.
  */
 
-import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import type { SettingField, SettingScope, SettingsSnapshot } from "../../shared/types.ts";
+import { writeObject } from "../fs/json-file.ts";
 import { HttpError } from "../http/http-error.ts";
 
 export const SETTINGS_SCHEMA_URL = "https://pi.dev/schemas/settings.schema.json";
@@ -22,8 +23,6 @@ export const SETTINGS_SCHEMA_URL = "https://pi.dev/schemas/settings.schema.json"
 const SETTINGS_FILE = "settings.json";
 /** A project keeps its pi configuration inside its own `.pi` directory. */
 const PROJECT_SETTINGS_DIR = ".pi";
-/** The file may hold proxy credentials, so our own writes stay owner-only. */
-const FILE_MODE = 0o600;
 
 /** The keys the console writes, in the order the model pane shows them. */
 export const SETTINGS_FIELDS: readonly SettingField[] = [
@@ -324,15 +323,6 @@ function setLeaf(data: Record<string, unknown>, segments: readonly string[], val
 	}
 	const leaf = segments[segments.length - 1];
 	if (leaf !== undefined) parent[leaf] = value;
-}
-
-/** Writes JSON atomically and owner-only; a failed rename leaves the old file alone. */
-async function writeObject(path: string, data: unknown): Promise<void> {
-	await mkdir(dirname(path), { recursive: true, mode: 0o700 });
-	const temporary = `${path}.${process.pid}.tmp`;
-	await writeFile(temporary, `${JSON.stringify(data, null, 2)}\n`, { encoding: "utf8", mode: FILE_MODE });
-	await chmod(temporary, FILE_MODE);
-	await rename(temporary, path);
 }
 
 /**

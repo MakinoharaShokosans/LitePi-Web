@@ -6,6 +6,7 @@
 
 import { memo } from "react";
 import type { ProjectSessions } from "../../../api/types.ts";
+import { formatRelativeTime } from "../../../format/index.ts";
 import { SvgIcon } from "../../../primitives/index.ts";
 import type { SessionFlag } from "../../../state/console-store.tsx";
 import { sessionLabel } from "../../../state/model/labels.ts";
@@ -42,18 +43,6 @@ export function worstFlagOf(
 		else if (found === undefined) found = "done";
 	}
 	return found;
-}
-
-function relativeTime(iso: string): string {
-	const then = Date.parse(iso);
-	if (Number.isNaN(then)) return "";
-	const minutes = Math.max(0, Math.round((Date.now() - then) / 60000));
-	if (minutes < 1) return "now";
-	if (minutes < 60) return `${minutes}m`;
-	const hours = Math.round(minutes / 60);
-	if (hours < 24) return `${hours}h`;
-	const days = Math.round(hours / 24);
-	return `${days}d`;
 }
 
 /** Re-exported so the sidebar keeps one import site for a session's name. */
@@ -221,7 +210,7 @@ export const ProjectGroup = memo(function ProjectGroup({
 									</button>
 
 									<div className={styles.sessionRight}>
-										<span className={styles.sessionMeta}>{relativeTime(session.updatedAt)}</span>
+										<span className={styles.sessionMeta}>{formatRelativeTime(session.updatedAt)}</span>
 										<button
 											type="button"
 											data-more-btn="true"

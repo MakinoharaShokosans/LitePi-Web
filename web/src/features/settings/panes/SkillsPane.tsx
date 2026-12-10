@@ -10,6 +10,7 @@
 
 import { type ReactElement, useCallback, useEffect, useState } from "react";
 import type { SkillSource, SkillView } from "../../../api/types.ts";
+import { formatBytes, formatDateTime } from "../../../format/index.ts";
 import { BlueprintModal, EmptyHint, SvgIcon } from "../../../primitives/index.ts";
 import { useConsole } from "../../../state/console-store.tsx";
 import { CopyButton } from "../../../primitives/forms/CopyButton.tsx";
@@ -48,14 +49,11 @@ function sourceLabel(source: SkillSource): string {
 }
 
 function sizeOf(bytes: number): string {
-	return bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`;
+	return formatBytes(bytes);
 }
 
 function whenOf(updatedAt: string | undefined): string {
-	if (updatedAt === undefined) return "—";
-	const at = new Date(updatedAt);
-	if (Number.isNaN(at.getTime())) return "—";
-	return `${at.toLocaleDateString("zh-CN")} ${at.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}`;
+	return formatDateTime(updatedAt) || "—";
 }
 
 /** Scan-level complaints: one block, above the list, where they explain the rows below. */
