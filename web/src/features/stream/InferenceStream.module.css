@@ -43,15 +43,13 @@
 }
 
 @media (max-width: 1200px) {
-  .turnList,
-  .viewBar {
+  .turnList {
     width: 84%;
   }
 }
 
 @media (max-width: 900px) {
-  .turnList,
-  .viewBar {
+  .turnList {
     width: 96%;
   }
 }
@@ -190,27 +188,5 @@
 .loadOlderDone {
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
-  color: var(--ink-hint);
-}
-
-/* View preference for thinking blocks: belongs to the transcript, not the monitor. */
-/* Shares the transcript column, so its control sits over the text it configures. */
-.viewBar {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  width: 70%;
-  max-width: 1100px;
-  height: 30px;
-  margin: 0 auto;
-  padding: 4px 10px 0 0;
-  flex-shrink: 0;
-}
-
-.viewLabel {
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  letter-spacing: 0.02em;
   color: var(--ink-hint);
 }

@@ -17,11 +17,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Turn } from "../../web/src/api/types.ts";
 import { useTurnList, type TurnListState } from "../../web/src/features/stream/turn/useTurnList.ts";
 import { newTurn } from "../../web/src/state/transcript/turns.ts";
+import { stubLayoutApis } from "../dom-stubs.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
-/** jsdom implements no scrolling: a jump is a call, not a movement. */
-Element.prototype.scrollIntoView = function scrollIntoView(): void {};
+stubLayoutApis();
 
 const VIEWPORT_HEIGHT = 300;
 const CONTENT_HEIGHT = 1000;

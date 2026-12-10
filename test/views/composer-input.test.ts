@@ -327,3 +327,43 @@ describe("a prompt the bridge refused", () => {
 		expect(field().value).toBe("别丢了我");
 	});
 });
+
+describe("how the thinking is shown", () => {
+	/**
+	 * The one trigger whose face starts with 思考; the toolbar's other two say MODEL and THINK,
+	 * and below 700px a dropdown loses its prefix — which is why this label carries its own noun.
+	 */
+	const trigger = (): HTMLButtonElement => {
+		const found = [...(container?.querySelectorAll<HTMLButtonElement>("button") ?? [])].find((button) =>
+			button.textContent?.startsWith("思考"),
+		);
+		if (found === undefined) throw new Error("no thinking-display trigger in the composer");
+		return found;
+	};
+
+	it("sits in the composer toolbar, already folded", async () => {
+		await mount();
+
+		// A reading preference, so it is available on a stopped session too — nothing here is
+		// a call into pi.
+		expect(trigger().textContent).toContain("思考折叠");
+	});
+
+	it("changes what the transcript does with a 思考 block", async () => {
+		await mount();
+		await act(async () => {
+			trigger().click();
+		});
+
+		const option = [...(container?.querySelectorAll<HTMLElement>("[role='option']") ?? [])].find(
+			(candidate) => candidate.textContent === "思考展开",
+		);
+		if (option === undefined) throw new Error("the menu did not open");
+		await act(async () => {
+			option.click();
+		});
+
+		expect(console_?.state.thinkingDisplay).toBe("expanded");
+		expect(trigger().textContent).toContain("思考展开");
+	});
+});

@@ -9,14 +9,7 @@
 
 import { useCallback, useState } from "react";
 import type { Turn } from "../../api/types.ts";
-import {
-	BlueprintConfirmModal,
-	EngineeringScrollbar,
-	HingeDropdown,
-	type HingeOption,
-	useLeadTip,
-} from "../../primitives/index.ts";
-import type { ThinkingDisplayMode } from "../../state/console-store.tsx";
+import { BlueprintConfirmModal, EngineeringScrollbar } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
 import { DiffModal } from "./turn/DiffModal.tsx";
 import { EmptyTranscript } from "./empty/EmptyTranscript.tsx";
@@ -35,15 +28,8 @@ export { CLUSTER_KEEP, CLUSTER_MIN, clusterRows, clusterSummary, toRows } from "
 export type { CompactionEntry, Row, StepCounts } from "./turn/rows.ts";
 export { isSeamOnlyTurn } from "./turn/turnFacts.ts";
 
-const THINKING_MODES: HingeOption<ThinkingDisplayMode>[] = [
-	{ value: "collapsed", label: "折叠" },
-	{ value: "expanded", label: "展开" },
-	{ value: "hidden", label: "隐藏" },
-];
-
 export function InferenceStream() {
-	const { state, setThinkingDisplay, forkAt, resend, revert, loadOlder } = useConsole();
-	const viewTip = useLeadTip("思考过程怎么显示");
+	const { state, forkAt, resend, revert, loadOlder } = useConsole();
 	// An empty session paints the canvas instead of a turn list, so the painted session's
 	// turns are only shown when there is at least one.
 	const turns = state.turns;
@@ -112,20 +98,6 @@ export function InferenceStream() {
 						</span>
 					</div>
 				)}
-				{turns.length > 0 ? (
-					<div className={styles.viewBar}>
-						<span className={styles.viewLabel} {...viewTip}>
-							思考
-						</span>
-						<HingeDropdown
-							value={state.thinkingDisplay}
-							options={THINKING_MODES}
-							onChange={setThinkingDisplay}
-							align="right"
-							tipLabel="思考过程怎么显示"
-						/>
-					</div>
-				) : null}
 				{turns.length === 0 ? (
 					<EmptyTranscript />
 				) : (

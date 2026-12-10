@@ -1,6 +1,6 @@
 /**
- * The toolbar under the field: which model answers, how hard it thinks, the buttons that
- * attach or insert something, and the send button.
+ * The toolbar under the field: which model answers, how hard it thinks, how its thinking is
+ * shown, the buttons that attach or insert something, and the send button.
  *
  * Model and reasoning strength sit together: pick a model, then how hard it thinks. Both are
  * properties of the running process, so a stopped session shows what the transcript recorded
@@ -12,9 +12,23 @@
 import { useEffect, useRef, useState } from "react";
 import type { ThinkingLevel } from "../../../api/types.ts";
 import { HingeDropdown, type HingeOption, SvgIcon, useLeadTip } from "../../../primitives/index.ts";
-import { type ConsoleState, useConsole } from "../../../state/console-store.tsx";
+import { type ConsoleState, type ThinkingDisplayMode, useConsole } from "../../../state/console-store.tsx";
 import styles from "./EngineeringComposer.module.css";
 import { ComposerSendButton } from "./ComposerInput.tsx";
+
+/**
+ * How a turn's reasoning is drawn. A reading preference, not a pi setting: it changes nothing
+ * about the turn, only whether the 思考 blocks are folded, open, or left out.
+ *
+ * It sits in the toolbar rather than above the transcript, because a control that changes how
+ * the next thing you read is drawn belongs with the field you type into, not on the shelf where
+ * the answer is being read.
+ */
+const THINKING_DISPLAY_MODES: HingeOption<ThinkingDisplayMode>[] = [
+	{ value: "collapsed", label: "思考折叠" },
+	{ value: "expanded", label: "思考展开" },
+	{ value: "hidden", label: "思考隐藏" },
+];
 
 const THINKING_LABELS: Record<ThinkingLevel, string> = {
 	off: "OFF",
@@ -53,7 +67,7 @@ export interface ComposerControlsProps {
 }
 
 export function ComposerControls({ hasImages, hasPayload, onSend, onAttachFiles, onInsertToken }: ComposerControlsProps) {
-	const { state, setModel, setThinking, compact } = useConsole();
+	const { state, setModel, setThinking, setThinkingDisplay, compact } = useConsole();
 	const fileInput = useRef<HTMLInputElement | null>(null);
 	const [contextOpen, setContextOpen] = useState(false);
 
@@ -139,6 +153,14 @@ export function ComposerControls({ hasImages, hasPayload, onSend, onAttachFiles,
 						THINK: {THINKING_LABELS[state.session?.thinkingLevel ?? "off"]}
 					</span>
 				)}
+
+				<HingeDropdown
+					value={state.thinkingDisplay}
+					options={THINKING_DISPLAY_MODES}
+					onChange={setThinkingDisplay}
+					dropUp
+					tipLabel="思考过程怎么显示"
+				/>
 			</div>
 
 			<div className={styles.rightTools}>

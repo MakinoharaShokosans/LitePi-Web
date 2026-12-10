@@ -27,6 +27,12 @@ export function stubLayoutApis(): void {
 		global.ResizeObserver = SilentResizeObserver;
 	}
 
+	// jsdom implements no scrolling: a menu that follows its highlight, or a transcript that
+	// jumps to the tail, is a call rather than a movement.
+	if (typeof Element !== "undefined" && typeof Element.prototype.scrollIntoView !== "function") {
+		Element.prototype.scrollIntoView = function scrollIntoView(): void {};
+	}
+
 	if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
 		window.matchMedia = ((query: string) => ({
 			matches: false,
