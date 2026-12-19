@@ -46,11 +46,8 @@ export const TurnBlock = memo(
 		onRevert,
 	}: TurnBlockProps) {
 		const streaming = turn.status === "streaming";
-		const rows = useMemo(() => {
-			const built = toRows(turn.entries);
-			// A past turn is read for what it delivered; only the newest one is watched.
-			return deliveryOnly ? foldDelivery(built) : built;
-		}, [turn.entries, deliveryOnly]);
+		const allRows = useMemo(() => toRows(turn.entries), [turn.entries]);
+		const rows = useMemo(() => (deliveryOnly ? foldDelivery(allRows) : allRows), [allRows, deliveryOnly]);
 		const elapsedLabel = formatTurnElapsed(turn, now);
 		const statusLabel = streaming ? "推理中" : turn.status === "error" ? "异常" : "完成";
 		const retry = useCallback(() => onResend(turn.userPrompt), [onResend, turn.userPrompt]);
@@ -58,6 +55,7 @@ export const TurnBlock = memo(
 
 		return (
 			<section className={styles.turnBlock} data-seam={seamOnly ? "true" : undefined}>
+				<div className={styles.turnContent}>
 				{turn.userPrompt.trim() ? (
 					<div className={styles.userPromptRow}>
 						<div className={styles.userPromptBox}>{turn.userPrompt}</div>
@@ -102,6 +100,7 @@ export const TurnBlock = memo(
 						onRevert={onRevert}
 					/>
 				)}
+				</div>
 			</section>
 		);
 	},

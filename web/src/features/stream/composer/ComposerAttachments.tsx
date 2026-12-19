@@ -6,7 +6,7 @@
  * is an attach — the textarea, the toolbar and the chips are all inside it.
  */
 
-import { type DragEvent, type ReactNode, useState } from "react";
+import { type DragEvent, type MouseEvent, type ReactNode, useRef, useState } from "react";
 import type { ImageAttachment } from "../../../api/types.ts";
 import { SvgIcon } from "../../../primitives/index.ts";
 import styles from "./ComposerAttachments.module.css";
@@ -77,6 +77,23 @@ export interface ComposerDropZoneProps {
 /** The box the field sits in: a drop anywhere on it is an attach, and the border says so. */
 export function ComposerDropZone({ onFiles, children }: ComposerDropZoneProps) {
 	const [dragging, setDragging] = useState(false);
+	const boxRef = useRef<HTMLDivElement | null>(null);
+
+	/**
+	 * Moves the card's morning light to the cursor.
+	 *
+	 * The highlight is a radial gradient positioned by two custom properties, so following the
+	 * pointer is a pair of property writes, not a re-render — the card cannot afford to rebuild a
+	 * textarea on every mouse move. These are not JSX styles for that reason: nothing in the
+	 * markup knows where the light is.
+	 */
+	const trackLight = (event: MouseEvent<HTMLDivElement>) => {
+		const box = boxRef.current;
+		if (box === null) return;
+		const rect = box.getBoundingClientRect();
+		box.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+		box.style.setProperty("--my", `${event.clientY - rect.top}px`);
+	};
 
 	const onDrop = (event: DragEvent<HTMLDivElement>) => {
 		event.preventDefault();
@@ -86,8 +103,10 @@ export function ComposerDropZone({ onFiles, children }: ComposerDropZoneProps) {
 
 	return (
 		<div
+			ref={boxRef}
 			className={styles.box}
 			data-dragging={dragging ? "true" : "false"}
+			onMouseMove={trackLight}
 			onDragOver={(event) => {
 				event.preventDefault();
 				setDragging(true);

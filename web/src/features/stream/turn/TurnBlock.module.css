@@ -6,6 +6,12 @@
   gap: 10px;
 }
 
+.turnContent {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .userPromptRow {
   display: flex;
   justify-content: flex-end;

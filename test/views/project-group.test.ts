@@ -53,7 +53,6 @@ function group(overrides: Partial<ProjectGroupProps> = {}): ProjectGroupProps {
 		projectMenuOpen: false,
 		sessionMenuPath: null,
 		onToggle: vi.fn(),
-		onActivate: vi.fn(),
 		onStartSession: vi.fn(),
 		onSwitchSession: vi.fn(),
 		onOpenMenu: vi.fn<(rect: DOMRect, target: MenuTarget) => void>(),

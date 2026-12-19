@@ -1,0 +1,200 @@
+/*
+ * The band across the top of the prompt card.
+ *
+ * A bead that breathes (terracotta while a turn runs, sage while nothing does), the turn in one
+ * headline with a serif italic under it, three mist bars keeping time, and the two-way pebble that
+ * decides what Enter does. The only motion that never stops is the bead's halo, and it slows to a
+ * crawl when the card is asleep.
+ */
+
+.bar {
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 32px;
+  user-select: none;
+}
+
+.cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* ---- the line ---- */
+
+.text {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.title {
+  font-size: var(--fs-label);
+  font-weight: 450;
+  letter-spacing: 0.07em;
+  color: var(--ink-hearth);
+}
+
+/* ---- the bars ---- */
+
+.wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 10px;
+  margin-left: 2px;
+  opacity: 0.65;
+  transition: opacity 0.35s ease;
+}
+
+.wave i {
+  display: block;
+  width: 1.5px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  animation: wave-breathe 1.8s ease-in-out infinite;
+}
+
+.wave i:nth-child(2) {
+  animation-delay: 0.25s;
+}
+
+.wave i:nth-child(3) {
+  animation-delay: 0.5s;
+}
+
+@keyframes wave-breathe {
+  0%,
+  100% {
+    transform: scaleY(0.65);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scaleY(2.2);
+    opacity: 1;
+  }
+}
+
+.bar[data-paused="true"] .wave {
+  opacity: 0.22;
+}
+
+.bar[data-paused="true"] .wave i {
+  animation: none;
+  height: 3px;
+  background: var(--ink-mist);
+}
+
+.bar[data-typing="true"] .wave {
+  opacity: 0.95;
+}
+
+.bar[data-typing="true"] .wave i {
+  animation-duration: 0.9s;
+  background: var(--accent);
+}
+
+/* ---- the pebble ---- */
+
+.policy {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.caption {
+  font-size: var(--fs-micro);
+  letter-spacing: 0.06em;
+  color: var(--ink-mist);
+}
+
+/* A well with a stone in it, not two buttons side by side: the choice slides. */
+.well {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(2, 82px);
+  align-items: center;
+  padding: 3.5px;
+  border-radius: var(--radius-pill);
+  background: var(--well-bg);
+  box-shadow: var(--shadow-well);
+}
+
+.thumb {
+  position: absolute;
+  top: 3.5px;
+  left: 3.5px;
+  width: 82px;
+  height: calc(100% - 7px);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, var(--porcelain) 0%, var(--porcelain-low) 100%);
+  box-shadow: var(--shadow-thumb);
+  transition: transform 0.44s var(--ease-spring);
+  pointer-events: none;
+}
+
+/* The accent underline under the stone: which half is chosen, said twice. */
+.thumb::after {
+  content: "";
+  position: absolute;
+  bottom: 2.5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 10px;
+  height: 1.5px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  opacity: 0.68;
+}
+
+.thumb[data-at="steer"] {
+  transform: translateX(0);
+}
+
+.thumb[data-at="followUp"] {
+  transform: translateX(82px);
+}
+
+.segment {
+  position: relative;
+  z-index: 1;
+  height: 23px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-size: var(--fs-micro);
+  line-height: 23px;
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: var(--ink-stone);
+  transition:
+    color 0.28s ease,
+    transform 0.25s var(--ease-mechanical);
+}
+
+.segment:hover {
+  color: var(--ink-hearth);
+}
+
+.segment:active {
+  transform: scale(0.96);
+}
+
+.segment[data-active="true"] {
+  color: var(--ink-hearth);
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wave i {
+    animation: none;
+  }
+
+  .thumb {
+    transition: none;
+  }
+}

@@ -99,6 +99,33 @@ function paint(turn: Turn, options: { deliveryOnly?: boolean; running?: boolean 
 
 const PROMPT_BOX = '[class*="_userPromptBox_"]';
 
+describe("turn work disclosure", () => {
+	it("keeps the question and answer visible while past work is toggled", () => {
+		const painted = paint(turnOf([thinking("执行过程", 0), prose("最终回复", 1)]), { deliveryOnly: true });
+		const toggle = painted.query('button[aria-expanded="false"]');
+		expect(toggle).not.toBeNull();
+		expect(painted.text()).toContain("把首页的性能问题查清楚");
+		expect(painted.text()).toContain("最终回复");
+		expect(painted.text()).not.toContain("执行过程");
+		act(() => toggle?.click());
+		expect(painted.text()).toContain("思考过程");
+		expect(painted.text()).toContain("把首页的性能问题查清楚");
+		expect(painted.text()).toContain("最终回复");
+		act(() => toggle?.click());
+		expect(painted.text()).not.toContain("执行过程");
+		expect(painted.text()).toContain("最终回复");
+		painted.done();
+	});
+
+	it("keeps the newest turn open", () => {
+		const painted = paint(turnOf([thinking("正在检查", 0), prose("最终回复", 1)]));
+		expect(painted.text()).toContain("把首页的性能问题查清楚");
+		expect(painted.text()).toContain("思考过程");
+		expect(painted.text()).toContain("最终回复");
+		painted.done();
+	});
+});
+
 describe("a fold inside a turn", () => {
 	it("is drawn between the two steps it interrupted", () => {
 		// pi wrote the fold between these two messages, so that is where a reader must find it:

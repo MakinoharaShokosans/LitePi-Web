@@ -1,45 +1,90 @@
-/* What the prompt carries besides its text: the chips above the field, and the box that takes a drop. */
+/* What the prompt carries besides its text: the chips above the field, and the card that takes a drop. */
 
+/*
+ * The card. A sheet of terracotta-lit glass, thick enough to hold a status band, a field and a row
+ * of tools without any of them drawing a box of their own.
+ *
+ * Its silhouette is drawn entirely in white: one hairline along the top edge and a second inset
+ * ring all the way round, so the edge is light rather than a grey stroke. `isolation` is what lets
+ * the morning light below sit under the content but over the sheet — a negative-z pseudo-element
+ * inside an isolated box paints above its own background and below everything in flow.
+ */
 .box {
+  --mx: 50%;
+  --my: 0%;
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--glass-border);
-  border-radius: 16px;
-  background: var(--glass-bg-strong);
-  backdrop-filter: var(--blur-lg);
-  -webkit-backdrop-filter: var(--blur-lg);
-  box-shadow: var(--shadow-float), var(--glass-highlight);
+  gap: 13px;
+  padding: 16px 20px 15px 22px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
+  background: var(--surface-glass);
+  backdrop-filter: var(--blur-xl);
+  -webkit-backdrop-filter: var(--blur-xl);
+  box-shadow: var(--shadow-card-lift);
   transition:
-    border-color var(--duration-fast) var(--ease-mechanical),
-    box-shadow var(--duration-fast) var(--ease-mechanical);
+    transform 0.45s var(--ease-mechanical),
+    background-color 0.45s ease,
+    box-shadow 0.45s var(--ease-mechanical);
 }
 
-/* The box is the field: the textarea inside it draws no ring of its own, so this edge
-   carries the focus, the way every other input in the console does it. */
+/*
+ * The morning light: a 440px circle of white with the accent at its rim, following the cursor.
+ * It is invisible until the card is hovered or focused, so the card reads as lit by the room
+ * rather than as carrying a picture of a light.
+ */
+.box::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(
+    440px circle at var(--mx) var(--my),
+    rgba(255, 255, 255, 0.68),
+    var(--accent-rim) 42%,
+    transparent 72%
+  );
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  pointer-events: none;
+}
+
+.box:hover::before,
+.box:focus-within::before {
+  opacity: 1;
+}
+
+/* The box is the field: the textarea inside it draws no ring of its own, so this edge carries
+   the focus — two pixels of lift, a warmer sheet, and the accent turned up as an inner ring. */
 .box:focus-within {
-  border-color: var(--line-strong);
+  transform: translateY(-2px);
+  background: var(--surface-glass-focus);
+  box-shadow: var(--shadow-card-focus);
 }
 
 .box[data-dragging="true"] {
-  border-color: var(--ink-primary);
+  border-color: var(--accent);
   border-style: dashed;
+  box-shadow: var(--shadow-card-focus);
 }
 
 .attachmentStrip {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 10px 12px 0;
 }
 
 .attachmentChip {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 4px 3px 3px;
-  border: 1px solid var(--line-hairline);
-  border-radius: 6px;
-  background: var(--bg-recessed);
+  padding: 3px 8px 3px 3px;
+  border: 1px solid var(--hairline-soft);
+  border-radius: var(--radius-pill);
+  background: var(--well-bg);
   max-width: 220px;
 }
 
@@ -47,7 +92,7 @@
   width: 26px;
   height: 26px;
   object-fit: cover;
-  border-radius: 3px;
+  border-radius: var(--radius-pill);
   flex-shrink: 0;
   image-rendering: auto;
 }
@@ -55,7 +100,7 @@
 .attachmentName {
   font-family: var(--font-mono);
   font-size: var(--fs-label);
-  color: var(--ink-secondary);
+  color: var(--ink-stone);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -68,13 +113,13 @@
   width: 16px;
   height: 16px;
   flex-shrink: 0;
-  border-radius: 3px;
-  color: var(--ink-muted);
+  border-radius: var(--radius-pill);
+  color: var(--ink-mist);
 }
 
 .attachmentRemove:hover {
-  color: var(--ink-primary);
-  background: var(--line-hairline);
+  color: var(--ink-hearth);
+  background: var(--pill-hover);
 }
 
 .fileChip {
@@ -82,16 +127,16 @@
   align-items: center;
   gap: 6px;
   max-width: 320px;
-  padding: 3px 6px;
-  border: 1px solid var(--line-hairline);
-  border-radius: var(--radius-micro);
-  background: var(--bg-recessed);
-  color: var(--ink-secondary);
+  padding: 3px 8px;
+  border: 1px solid var(--hairline-soft);
+  border-radius: var(--radius-pill);
+  background: var(--well-bg);
+  color: var(--ink-stone);
 }
 
 .fileChipHint {
   align-self: center;
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
-  color: var(--ink-secondary);
+  color: var(--ink-mist);
 }

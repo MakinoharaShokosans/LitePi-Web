@@ -9,8 +9,10 @@
 import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
 import type { ConsoleTransport } from "../../web/src/api/client.ts";
 import type {
+	AuthState,
 	BootstrapPayload,
 	MessagePage,
+	PiMessage,
 	ProjectSessions,
 	SessionState,
 	Turn,
@@ -21,15 +23,21 @@ import { consoleReducer } from "../../web/src/state/transcript/reducer.ts";
 import { initialState, type Action, type ConsoleState } from "../../web/src/state/model/types.ts";
 
 const CWD = "/work";
+const OTHER_CWD = "/other";
 const OLD = "/sessions/old.jsonl";
 const NEXT = "/sessions/next.jsonl";
 const STRIP_MS = 200;
 
+/** One question on disk: enough for a paint to build a turn out of it. */
+const SAID: PiMessage = { role: "user", content: "先说一句", timestamp: 1 };
+
 /** The transport members a switch touches, hand-built: one object, no module is mocked. */
 interface FakeTransport {
 	mode: "bridge" | "demo";
+	auth: Mock<() => Promise<AuthState>>;
 	bootstrap: Mock<() => Promise<BootstrapPayload>>;
 	openSession: Mock<(cwd: string, path: string) => Promise<BootstrapPayload>>;
+	openWorkspace: Mock<(path: string) => Promise<BootstrapPayload>>;
 	deleteSession: Mock<(path: string) => Promise<ProjectSessions[]>>;
 	newSession: Mock<() => Promise<BootstrapPayload>>;
 	messagePage: Mock<(before: number) => Promise<MessagePage>>;
@@ -99,8 +107,10 @@ interface Harness {
 function harness(stateOverrides: Partial<ConsoleState> = {}, clientOverrides: Partial<FakeTransport> = {}): Harness {
 	const client: FakeTransport = {
 		mode: "bridge",
+		auth: vi.fn(() => Promise.resolve({ required: false, authenticated: true })),
 		bootstrap: vi.fn(() => Promise.resolve(payload())),
 		openSession: vi.fn(() => Promise.resolve(payload())),
+		openWorkspace: vi.fn(() => Promise.resolve(payload())),
 		deleteSession: vi.fn(() => Promise.resolve([])),
 		newSession: vi.fn(() => Promise.resolve(payload())),
 		messagePage: vi.fn(() => Promise.resolve(olderPage())),
@@ -315,6 +325,88 @@ describe("createPaintActions", () => {
 		open.resolve(payload({ state: sessionState({ sessionFile: NEXT }) }));
 		await switching;
 		expect(types(actions)).toContain("end_open");
+	});
+});
+
+describe("a paint starts nothing", () => {
+	/** A project switch lands on a conversation that is only on disk: a stopped payload. */
+	const landed = payload({
+		project: { cwd: OTHER_CWD, name: "other" },
+		state: sessionState({ sessionFile: NEXT, messageCount: 3 }),
+		process: "stopped",
+	});
+
+	it("paints the conversation a project switch lands on without starting it", async () => {
+		// Registering a directory and activating one are the same paint: the console reads the file
+		// and stops there. pi is started by the click that asks the conversation to work — a row,
+		// ＋, a prompt, a model switch — not by the one that asks what it says. Loading the console
+		// already worked this way; these two switches were the exceptions.
+		const { actions, client, paint } = harness({}, { openWorkspace: vi.fn(() => Promise.resolve(landed)) });
+		await paint.commands.openWorkspace(OTHER_CWD);
+
+		expect(client.openSession).not.toHaveBeenCalled();
+		expect(actions.at(-1)).toMatchObject({ type: "hydrate", payload: { process: "stopped" } });
+	});
+
+	it("does the same when an existing project is activated", async () => {
+		const { actions, client, paint } = harness({}, { bootstrap: vi.fn(() => Promise.resolve(landed)) });
+		await paint.commands.activateWorkspace(OTHER_CWD);
+
+		expect(client.openSession).not.toHaveBeenCalled();
+		expect(actions.at(-1)).toMatchObject({ type: "hydrate", payload: { process: "stopped" } });
+	});
+
+	it("repaints after a login without starting the session it repaints", async () => {
+		const { client, paint } = harness({}, { bootstrap: vi.fn(() => Promise.resolve(landed)) });
+		await paint.reloadFromBridge();
+
+		// The repaint follows a load that painted a file, a retry that found the bridge again or a
+		// project that was just deleted: none of them is a click on a conversation.
+		expect(client.openSession).not.toHaveBeenCalled();
+	});
+});
+
+describe("deleting the conversation on screen", () => {
+	it("leaves the project open with nothing in it, and starts nothing", async () => {
+		// The bridge answers a delete by listing the project without the session: the next one it
+		// has is on screen from this payload, and it is not the one the operator chose.
+		const other = sessionState({ sessionFile: NEXT, messageCount: 4 });
+		const { actions, paint } = harness({}, {
+			bootstrap: vi.fn(() => Promise.resolve(payload({ state: other, messages: [SAID], compactions: [] }))),
+		});
+		await paint.commands.deleteSession(CWD, OLD);
+
+		const paintedAction = actions.at(-1);
+		expect(paintedAction).toBeDefined();
+		if (paintedAction?.type !== "set_session") throw new Error("a delete repaints the console");
+		// Deleting chooses no successor. The console used to land on whatever the bridge listed
+		// first and start it: a process nobody asked for, in a conversation nobody chose.
+		expect(paintedAction.payload.state).toBeNull();
+		const next = consoleReducer(painted(), paintedAction);
+		expect(next.project).toEqual({ cwd: CWD, name: "work" });
+		expect(next.session).toBeNull();
+		// The turns, the offsets and the page belong to the session that was just deleted.
+		expect(next.turns).toEqual([]);
+		expect(next.hasMore).toBe(false);
+		expect(next.oldestOffset).toBe(0);
+	});
+
+	it("starts nothing for it either", async () => {
+		// `stopped` is what makes this a guard: a running payload would leave the eager start
+		// returning early for the wrong reason, and a delete that spawned the successor would pass.
+		const { client, paint } = harness({}, {
+			bootstrap: vi.fn(() => Promise.resolve(payload({ state: sessionState({ sessionFile: NEXT }), process: "stopped" }))),
+		});
+		await paint.commands.deleteSession(CWD, OLD);
+		expect(client.deleteSession).toHaveBeenCalledWith(OLD);
+		expect(client.openSession).not.toHaveBeenCalled();
+	});
+
+	it("repaints nothing when the deleted session was not the one on screen", async () => {
+		const { client, actions, paint } = harness();
+		await paint.commands.deleteSession(CWD, NEXT);
+		expect(client.bootstrap).not.toHaveBeenCalled();
+		expect(types(actions)).toEqual(["set_projects"]);
 	});
 });
 

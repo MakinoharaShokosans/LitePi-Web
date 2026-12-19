@@ -8,6 +8,7 @@
 
 import { spawn } from "node:child_process";
 import { realpath, stat } from "node:fs/promises";
+import { devNull } from "node:os";
 import { relative, resolve, sep } from "node:path";
 import type { DiffPayload, FileDiff } from "../../shared/types.ts";
 import { HttpError } from "../http/http-error.ts";
@@ -109,8 +110,13 @@ export async function diffFiles(cwd: string, paths: string[]): Promise<DiffPaylo
 	for (const input of paths) {
 		const file = await fencedPath(cwd, input);
 		if (!(await tracked(cwd, file.relative))) {
-			// An untracked file has no committed state to diff against or return to.
-			files.push({ path: file.relative, diff: "", insertions: 0, deletions: 0, revertable: false });
+			const info = await stat(resolve(cwd, file.relative));
+			if (!info.isFile()) throw HttpError.badRequest(`not a file: ${file.relative}`);
+			const diff = await git(cwd, ["diff", "--no-index", "--no-color", "--", devNull, file.relative]);
+			if (diff.code !== 0 && diff.code !== 1) throw new Error(`git diff ${file.relative} failed: ${diff.stderr.trim()}`);
+			const numstat = await git(cwd, ["diff", "--no-index", "--numstat", "--", devNull, file.relative]);
+			if (numstat.code !== 0 && numstat.code !== 1) throw new Error(`git diff ${file.relative} failed: ${numstat.stderr.trim()}`);
+			files.push({ path: file.relative, diff: diff.stdout, ...countsFrom(numstat.stdout), revertable: false });
 			continue;
 		}
 		const diff = await git(cwd, ["diff", "--no-color", "--", file.relative]);

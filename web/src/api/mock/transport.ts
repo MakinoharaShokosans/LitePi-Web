@@ -21,6 +21,7 @@ import type {
 	ProjectSessions,
 	ProviderInput,
 	ProviderProbe,
+	ProviderProbeInput,
 	ProjectConfigSnapshot,
 	ProviderSnapshot,
 	QueueMode,
@@ -288,8 +289,12 @@ export class MockClient implements ConsoleApi {
 		return Promise.resolve(this.demoProviders.save(input));
 	}
 
-	probeProvider(provider: string): Promise<ProviderProbe> {
-		return Promise.resolve(this.demoProviders.probe(provider));
+	syncProviderModels(): Promise<{ changed: boolean }> {
+		return Promise.resolve({ changed: false });
+	}
+
+	probeProvider(input: ProviderProbeInput): Promise<ProviderProbe> {
+		return Promise.resolve(this.demoProviders.probe(input.provider));
 	}
 
 	removeProvider(id: string): Promise<ProviderSnapshot> {

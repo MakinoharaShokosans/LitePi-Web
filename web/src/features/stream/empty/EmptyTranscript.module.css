@@ -1,4 +1,4 @@
-/* Empty transcript: the moves that make it non-empty, and why nothing is running. */
+/* Empty transcript: the workspace it belongs to, one line of state, and why nothing is running. */
 
 .page {
   flex: 1;
@@ -9,107 +9,22 @@
   overflow-y: auto;
 }
 
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
-  max-width: 420px;
-  padding: 16px 18px;
-  border: 1px solid var(--line-hairline);
-  border-radius: 10px;
-  background: var(--bg-panel);
-}
-
-.head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.tag {
-  padding: 1px 6px;
-  border: 1px solid var(--line-mid);
-  border-radius: var(--radius-micro);
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  letter-spacing: 0.02em;
-  color: var(--ink-secondary);
-  white-space: nowrap;
-}
-
-.lead {
-  margin: 0;
-  font-size: var(--fs-body);
-  line-height: 1.6;
-  color: var(--ink-secondary);
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin-top: 2px;
-}
-
-.primary,
-.secondary {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--line-hairline);
-  border-radius: 6px;
-  background: var(--bg-panel);
-  color: var(--ink-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--fs-label);
-  white-space: nowrap;
-  transition:
-    border-color var(--duration-fast) var(--ease-mechanical),
-    color var(--duration-fast) var(--ease-mechanical),
-    background-color var(--duration-fast) var(--ease-mechanical);
-}
-
-.primary {
-  border-color: var(--ink-primary);
-  background: var(--ink-primary);
-  color: var(--ink-inverse);
-}
-
-.primary:hover {
-  opacity: 0.9;
-}
-
-.secondary:hover {
-  border-color: var(--line-strong);
-  color: var(--ink-primary);
-}
-
 /* The one line that explains why nothing is running: quiet, but not hidden. */
 .status {
+  max-width: 460px;
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-label);
   letter-spacing: 0.02em;
-  color: var(--ink-hint);
+  color: var(--ink-muted);
+  text-align: center;
 }
 
 /* Projects the bridge pruned or unmounted: said once, recoverable, not an alarm. */
 .note {
+  max-width: 460px;
   margin: 0;
   font-size: var(--fs-label);
   line-height: 1.55;
   color: var(--ink-hint);
-}
-
-@media (hover: none) {
-  .primary,
-  .secondary {
-    height: 34px;
-    padding: 0 12px;
-  }
+  text-align: center;
 }

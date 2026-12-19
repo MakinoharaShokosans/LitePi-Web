@@ -17,15 +17,15 @@
 .panel {
   display: flex;
   flex-direction: column;
-  width: 298px;
-  height: calc(100% - 20px);
-  margin: 10px 14px 10px 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
   /* Opaque, not glass: this panel sits over a dense transcript, and at 78% the text behind it
      reads through as a second column of numbers. The float shadow is what lifts it. */
-  background: var(--bg-panel);
-  border: 1px solid var(--line-hairline);
-  border-radius: 20px;
-  box-shadow: var(--shadow-float), var(--glass-highlight);
+  background: var(--bg-paper);
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
   overflow: hidden;
   opacity: 0;
   transform: translateX(18px);
@@ -47,9 +47,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 46px;
-  padding: 0 12px;
-  border-bottom: 1px solid var(--line-hairline);
+  height: 62px;
+  padding: 0 14px 0 16px;
+  border-bottom: none;
   flex-shrink: 0;
 }
 
@@ -59,21 +59,33 @@
   gap: 8px;
 }
 
+.headerIcon {
+  display: flex;
+  width: 36px;
+  height: 36px;
+  color: #b96e5e;
+}
+
+.headerIcon svg {
+  width: 100%;
+  height: 100%;
+}
+
 .headerText {
-  font-family: var(--font-mono);
-  font-size: var(--fs-label);
-  letter-spacing: 0.04em;
-  color: var(--ink-secondary);
+  font-family: inherit;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--ink-primary);
 }
 
 .body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--space-3);
+  padding: 12px 16px 20px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
   /* Keyed by panel: a switch slides the new content in instead of snapping numbers
      from one panel into the other's frame. */
   animation: eng-panel-in var(--duration-normal) var(--ease-mechanical) both;
@@ -144,7 +156,8 @@
     width: min(320px, 86vw);
     height: auto;
     transform: translateX(100%);
-    box-shadow: var(--shadow-hard-md);
+    background: var(--bg-paper);
+    box-shadow: none;
     transition: transform var(--duration-normal) var(--ease-draw);
   }
 
@@ -224,8 +237,8 @@
   font-size: var(--fs-label);
   color: var(--ink-primary);
   background: var(--bg-recessed);
-  border: 1px solid var(--line-hairline);
-  border-radius: var(--radius-micro);
+  border: none;
+  border-radius: 12px;
 }
 
 .filterInput::placeholder {
@@ -233,8 +246,8 @@
 }
 
 .filterInput:focus {
-  outline: none;
-  border-color: var(--line-mid);
+  outline: 2px solid var(--line-mid);
+  outline-offset: 2px;
 }
 
 .hint {
@@ -307,6 +320,13 @@
   padding-left: 102px;
 }
 
+.folderIcon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  color: #b96e5e;
+}
+
 .treeName {
   min-width: 0;
   overflow: hidden;
@@ -342,7 +362,7 @@
   justify-content: space-between;
   gap: 8px;
   padding-top: 6px;
-  border-top: 1px dashed var(--line-hairline);
+  border-top: none;
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
   color: var(--ink-secondary);
@@ -356,6 +376,60 @@
 
   .treeRow {
     height: 30px;
+  }
+}
+
+@media (max-width: 700px) {
+  .drawer,
+  .drawer[data-open="true"] {
+    top: env(safe-area-inset-top);
+    right: env(safe-area-inset-right);
+    bottom: env(safe-area-inset-bottom);
+    width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));
+  }
+
+  .panel {
+    width: auto;
+    height: 100%;
+    margin: 0;
+    border-radius: 0;
+  }
+
+  .header {
+    height: 52px;
+    padding: 0 12px 0 16px;
+  }
+
+  .body {
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .filterInput {
+    height: 42px;
+    padding: 0 12px;
+    font-size: var(--fs-body);
+  }
+
+  .treeRow {
+    height: 42px;
+    gap: 8px;
+    padding-right: 10px;
+    font-size: var(--fs-body);
+  }
+
+  .treeRow[data-depth="1"] { padding-left: 20px; }
+  .treeRow[data-depth="2"] { padding-left: 32px; }
+  .treeRow[data-depth="3"] { padding-left: 44px; }
+  .treeRow[data-depth="4"] { padding-left: 56px; }
+  .treeRow[data-depth="5"] { padding-left: 68px; }
+  .treeRow[data-depth="6"] { padding-left: 80px; }
+  .treeRow[data-depth="7"] { padding-left: 92px; }
+  .treeRow[data-depth="8"] { padding-left: 104px; }
+
+  .filesFooter {
+    padding-top: 10px;
+    font-size: var(--fs-label);
   }
 }
 
@@ -394,12 +468,10 @@
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  border: 1px solid var(--line-hairline);
-  border-radius: 14px;
-  /* The page's paper, so the card sits *under* the panel in both themes: `--bg-recessed` is
-     lighter than the panel in the dark theme, which draws the same shape as raised. */
-  background: var(--bg-paper);
-  box-shadow: var(--shadow-hard-sm);
+  border: none;
+  border-radius: 18px;
+  background: color-mix(in srgb, #dba895 12%, var(--bg-recessed));
+  box-shadow: none;
 }
 
 /* 90% is where the reader has to act, and amber is the console's word for that. */
@@ -469,15 +541,16 @@
 .ledger {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--line-hairline);
-  border-radius: 14px;
+  border: none;
+  border-radius: 16px;
   overflow: hidden;
-  box-shadow: var(--shadow-hard-sm);
+  background: var(--bg-recessed);
+  box-shadow: none;
 }
 
 .ledgerHead {
-  padding: 7px 12px;
-  background: var(--bg-paper);
+  padding: 12px 14px 6px;
+  background: transparent;
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
   font-weight: 600;
@@ -490,8 +563,8 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-  padding: 7px 12px;
-  border-top: 1px solid var(--line-hairline);
+  padding: 8px 14px;
+  border-top: none;
 }
 
 .ledgerLabel {
@@ -515,7 +588,7 @@
   flex-direction: column;
   gap: 4px;
   padding-top: 10px;
-  border-top: 1px dashed var(--line-hairline);
+  border-top: none;
 }
 
 /* One line each: the id and the log path are things to copy, not paragraphs to read. */

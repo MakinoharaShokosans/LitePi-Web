@@ -18,6 +18,7 @@ import type {
 	ProjectSessions,
 	ProviderInput,
 	ProviderProbe,
+	ProviderProbeInput,
 	ProviderSnapshot,
 	QueueMode,
 	SettingScope,
@@ -133,7 +134,7 @@ export interface ConsoleActions {
 	browse: (path: string) => Promise<FsListing>;
 	providers: () => Promise<ProviderSnapshot>;
 	saveProvider: (input: ProviderInput) => Promise<ProviderSnapshot>;
-	probeProvider: (provider: string) => Promise<ProviderProbe>;
+	probeProvider: (input: ProviderProbeInput) => Promise<ProviderProbe>;
 	removeProvider: (id: string) => Promise<ProviderSnapshot>;
 	setProviderKey: (provider: string, key: string | null) => Promise<ProviderSnapshot>;
 	/** Removes a stored credential, including an account login. */

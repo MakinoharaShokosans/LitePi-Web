@@ -214,6 +214,7 @@ export function createAdaptiveClient(
 		clearQueue: forward("clearQueue"),
 		providers: forward("providers"),
 		saveProvider: forward("saveProvider"),
+		syncProviderModels: forward("syncProviderModels"),
 		probeProvider: forward("probeProvider"),
 		removeProvider: forward("removeProvider"),
 		setProviderKey: forward("setProviderKey"),

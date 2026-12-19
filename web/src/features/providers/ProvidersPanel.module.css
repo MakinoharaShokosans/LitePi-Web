@@ -91,18 +91,6 @@
   color: var(--ink-hint);
 }
 
-/* The hint takes the free space, which pushes the action to the right edge. */
-.sectionHint {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--fs-label);
-  color: var(--ink-hint);
-  text-align: right;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .sectionActions {
   display: flex;
   align-items: center;
@@ -241,34 +229,11 @@
   border-top: 1px solid var(--line-hairline);
 }
 
-.pathsBox {
-  width: 100%;
-  color: var(--ink-hint);
-}
-
-.filesSummary {
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  letter-spacing: 0.02em;
-  cursor: pointer;
-}
-
-.paths {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 6px 0;
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-}
-
-.paths code {
-  color: var(--ink-secondary);
-  word-break: break-all;
-}
-
 @media (max-width: 700px) {
   .panel {
     padding: 10px 12px 16px;
   }
 }
+
+.reloadButton { padding: 8px 14px; border: 1px solid var(--line-hairline); border-radius: 999px; background: var(--bg-panel); color: var(--ink-primary); cursor: pointer; }
+.reloadButton:disabled { opacity: .5; cursor: not-allowed; }

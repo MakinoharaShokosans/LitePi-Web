@@ -2,9 +2,9 @@
  * Prompts waiting for this turn to end, shown above the composer.
  *
  * They are held by the console rather than by pi, so each one can still be edited or
- * dropped, and a stopped process does not take them with it. Selecting 立即插入 hands the
- * next message to the running turn instead, which cannot be taken back — the strip says so
- * once, where the mode is chosen.
+ * dropped, and a stopped process does not take them with it. How the next Enter behaves
+ * (steer into the running turn, or queue here) is chosen in the band at the top of the card;
+ * each card below still says which way it was sent, because that is a property of the item.
  *
  * The cards are laid out as a deck: the oldest sits furthest back, narrower and dimmer, and
  * each new prompt lands on top of it. A queue is a pile of things you wrote and have not sent
@@ -19,9 +19,6 @@ import styles from "./QueueStrip.module.css";
 export interface QueueStripProps {
 	items: QueueItem[];
 	running: boolean;
-	/** How the composer will send the next message while a turn runs. */
-	mode: "steer" | "followUp";
-	onModeChange: (mode: "steer" | "followUp") => void;
 	onRemove: (id: string) => void;
 	onUpdate: (id: string, text: string) => void;
 	onClear: () => void;
@@ -38,14 +35,15 @@ function preview(text: string): string {
 	return line.length > 96 ? `${line.slice(0, 96)}…` : line;
 }
 
-export function QueueStrip({ items, running, mode, onModeChange, onRemove, onUpdate, onClear, onFlush }: QueueStripProps) {
+export function QueueStrip({ items, running, onRemove, onUpdate, onClear, onFlush }: QueueStripProps) {
 	const clearTip = useLeadTip("清空本地队列");
 	const flushTip = useLeadTip("本轮结束后才能全部发送");
 	/** Id of the row being edited in place; the strip owns it so one row stays open. */
 	const [editing, setEditing] = useState<string | null>(null);
 	const [draft, setDraft] = useState("");
 
-	if (!running && items.length === 0) return null;
+	// Nothing queued, nothing to draw: the tray is the queue, not a place for it to be.
+	if (items.length === 0) return null;
 
 	const commit = () => {
 		if (editing !== null && draft.trim().length > 0) onUpdate(editing, draft.trim());
@@ -54,32 +52,6 @@ export function QueueStrip({ items, running, mode, onModeChange, onRemove, onUpd
 
 	return (
 		<div className={styles.strip}>
-			{running ? (
-				<div className={styles.modeRow}>
-					<span className={styles.modeLabel}>回合运行中，回车</span>
-					<div className={styles.modes} role="group" aria-label="运行中发送方式">
-						<button
-							type="button"
-							className={styles.mode}
-							data-active={mode === "steer" ? "true" : "false"}
-							onClick={() => onModeChange("steer")}
-						>
-							立即插入
-						</button>
-						<button
-							type="button"
-							className={styles.mode}
-							data-active={mode === "followUp" ? "true" : "false"}
-							onClick={() => onModeChange("followUp")}
-						>
-							等本轮结束
-						</button>
-					</div>
-					{/* Said once, next to the choice, not in a dialog per message. */}
-					{mode === "steer" ? <span className={styles.warn}>立即插入不可撤回，会进入当前回合</span> : null}
-				</div>
-			) : null}
-
 			{items.length > 0 ? (
 				<div className={styles.group}>
 					<div className={styles.groupHead}>

@@ -60,8 +60,6 @@ export interface ConsoleStore {
 	readonly reloadStaleConfig: () => Promise<void>;
 	/** The bootstrap call a tab makes for "whatever project it was on". */
 	readonly bootstrapOrAnyProject: () => Promise<BootstrapPayload>;
-	/** Starts the session a paint landed on, when it is not already running. */
-	readonly startPainted: (payload: BootstrapPayload) => Promise<BootstrapPayload>;
 }
 
 /** Builds the commands once: the provider keeps the result for the life of the page. */
@@ -81,8 +79,12 @@ export function createConsoleStore({ dispatch, cells, rebuildStream }: ConsoleSt
 	 * `agent_start` turns that into `running`, and a request that fails — or one nobody
 	 * answered within three seconds — goes back to idle with the text restored and the
 	 * reason in the transcript. Returns whether the bridge accepted it.
+	 *
+	 * `target` names the conversation this send belongs to when the caller had to create it
+	 * first: a project with no session at all is sent into a file the console does not hold in
+	 * `stateRef` yet, and without a name the send would have no session to belong to.
 	 */
-	const deliverPrompt = async (text: string, options?: PromptOptions): Promise<boolean> => {
+	const deliverPrompt = async (text: string, options?: PromptOptions, target?: string): Promise<boolean> => {
 		const images = options?.images ?? [];
 		const files = options?.files ?? [];
 		const trimmed = text.trim();
@@ -90,8 +92,10 @@ export function createConsoleStore({ dispatch, cells, rebuildStream }: ConsoleSt
 		// Which conversation this send belongs to. A switch does not cancel a send in flight, so
 		// its failure and its undelivered timer must land on the session that asked for it: the
 		// timer used to clear the *next* session's pending flag, and a late failure marked the
-		// turn now on screen as failed and put this text back in its composer.
-		const painted = stateRef.current.session?.sessionFile;
+		// turn now on screen as failed and put this text back in its composer. `null` is a name
+		// too: "no session yet" is a state a late answer can fail to recognise.
+		const painted = target ?? stateRef.current.session?.sessionFile ?? null;
+		const stillPainted = (): boolean => (stateRef.current.session?.sessionFile ?? null) === painted;
 		dispatch({ type: "set_draft", draft: "" });
 		dispatch({ type: "set_pending", pending: true });
 		// A command is worth a row of its own: pi answers a template by running its expanded
@@ -103,7 +107,7 @@ export function createConsoleStore({ dispatch, cells, rebuildStream }: ConsoleSt
 		let accepted = false;
 		const timer = setTimeout(() => {
 			sendTimers.current.delete(timer);
-			if (painted !== undefined && stateRef.current.session?.sessionFile !== painted) return;
+			if (!stillPainted()) return;
 			if (!stateRef.current.pending) return;
 			// An answer without an `agent_start` — a steer, or a prompt pi queued — was still
 			// delivered; the silence is what makes a send undelivered.
@@ -123,7 +127,7 @@ export function createConsoleStore({ dispatch, cells, rebuildStream }: ConsoleSt
 		} catch (error) {
 			clearTimeout(timer);
 			sendTimers.current.delete(timer);
-			if (painted !== undefined && stateRef.current.session?.sessionFile !== painted) return false;
+			if (!stillPainted()) return false;
 			if (command) dispatch({ type: "command_failed" });
 			dispatch({ type: "send_failed", text: trimmed, reason: errorMessage(error, "请求未送达 bridge") });
 			return false;
@@ -139,10 +143,13 @@ export function createConsoleStore({ dispatch, cells, rebuildStream }: ConsoleSt
 		// #8: a project with no session at all has no file to prompt into; the bridge names
 		// one only after pi starts, so the send creates the session it is about to use.
 		let busy = runningRef.current;
+		/** The conversation this send created, when the project had none to send into. */
+		let created: string | undefined;
 		if (stateRef.current.session === null) {
 			try {
 				const payload = await apiClient.newSession();
-				apiClient.setSession(payload.state?.sessionFile ?? null);
+				created = payload.state?.sessionFile;
+				apiClient.setSession(created ?? null);
 				dispatch({ type: "set_session", payload });
 			} catch (error) {
 				// Nothing was sent, so the composer keeps what the operator typed.
@@ -162,7 +169,7 @@ export function createConsoleStore({ dispatch, cells, rebuildStream }: ConsoleSt
 			return;
 		}
 
-		await deliverPrompt(trimmed, options);
+		await deliverPrompt(trimmed, options, created);
 	};
 
 	/**
@@ -370,6 +377,5 @@ export function createConsoleStore({ dispatch, cells, rebuildStream }: ConsoleSt
 		flushQueue,
 		reloadStaleConfig,
 		bootstrapOrAnyProject: paint.bootstrapOrAnyProject,
-		startPainted: paint.startPainted,
 	};
 }

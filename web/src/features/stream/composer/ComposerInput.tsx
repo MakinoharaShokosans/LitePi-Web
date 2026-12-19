@@ -8,7 +8,7 @@
  * arrow key moved here is the row the popover highlights.
  */
 
-import { type ClipboardEvent, type KeyboardEvent, type RefObject } from "react";
+import { type ClipboardEvent, type KeyboardEvent, type RefObject, useEffect } from "react";
 import { SendStopMorphIcon, useLeadTip } from "../../../primitives/index.ts";
 import { useConsole } from "../../../state/console-store.tsx";
 import completionStyles from "./ComposerCompletion.module.css";
@@ -39,6 +39,20 @@ export function ComposerInput({
 	onSubmit,
 	onAttachFiles,
 }: ComposerInputProps) {
+	/*
+	 * The field grows with the draft, up to the height the stylesheet allows.
+	 *
+	 * The height is measured rather than counted: a line of CJK and a line of code are not the
+	 * same number of pixels, so `rows` guessed wrong the moment a draft wrapped. The cap stays
+	 * in CSS — `max-height` clamps whatever is set here, and past it the field scrolls.
+	 */
+	useEffect(() => {
+		const field = textareaRef.current;
+		if (field === null) return;
+		field.style.height = "auto";
+		field.style.height = `${field.scrollHeight}px`;
+	}, [value, textareaRef]);
+
 	const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
 		const action = resolveComposerKey({
 			key: event.key,
@@ -92,7 +106,6 @@ export function ComposerInput({
 			rows={2}
 			placeholder={placeholder}
 			value={value}
-
 			onChange={(event) => onChange(event.target.value)}
 			onKeyDown={onKeyDown}
 			onPaste={onPaste}

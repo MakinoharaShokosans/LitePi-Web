@@ -40,6 +40,38 @@
   --line-mid: #d4d4d8;
   --line-strong: #27272a;
 
+  /* Terracotta: the one warm thing in the console, and it is a decoration colour — a bead, a
+     halo, an underline, a rim. It is 3.2:1 on paper, so it marks an edge and never sets a word. */
+  --accent: #d27352;
+  --accent-soft: rgba(210, 115, 82, 0.14);
+  --accent-glow: rgba(210, 115, 82, 0.26);
+  --accent-rim: rgba(210, 115, 82, 0.18);
+  /* Sage: what the same bead becomes when nothing is running. A second hue, not a shade of
+     the first, so "quiet" is a different colour rather than a dimmer one. */
+  --calm: #7c9684;
+  --calm-glow: rgba(124, 150, 132, 0.25);
+
+  /* The composer's own paper: warmer than the console's, and a little translucent, because
+     the card is meant to look lit from behind. The three surfaces are the card at rest, the
+     card under the cursor, and the card a menu floats over. */
+  --surface-glass: rgba(255, 254, 251, 0.72);
+  --surface-glass-focus: rgba(255, 254, 252, 0.86);
+  --popover-glass: rgba(255, 254, 251, 0.88);
+  --well-bg: rgba(218, 212, 202, 0.42);
+  --pill-hover: rgba(218, 212, 202, 0.3);
+  --hairline-soft: rgba(166, 161, 152, 0.16);
+  --key-bg: rgba(255, 255, 255, 0.62);
+  --key-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 3px rgba(38, 33, 26, 0.04);
+  /* Porcelain: the white a chosen pebble and a chosen menu row are cut from. */
+  --porcelain: #ffffff;
+  --porcelain-low: #fcfbf8;
+
+  /* A warm ink ramp for the composer's own labels. The console's greys are neutral; this
+     surface is not, and a cool grey on warm paper reads as a different material. */
+  --ink-hearth: #22201d;
+  --ink-stone: #757068;
+  --ink-mist: #a49e94;
+
   /* A cut-off list is marked by a fade: the mask's opaque end is alpha only, so it is the
      same value in both themes. */
   --mask-opaque: #000;
@@ -64,6 +96,14 @@
   --stroke-thick: 2px;
   --radius-none: 0px;
   --radius-micro: 2px;
+  /* The composer is the one place in the console with a soft silhouette: a card, a menu that
+     floats over it, the rows inside that menu, the capsules that open them and the keys under
+     them. Five steps, so a 30px card and a 38px row cannot drift into each other. */
+  --radius-card: 30px;
+  --radius-menu: 24px;
+  --radius-row: 14px;
+  --radius-key: 7px;
+  --radius-pill: 999px;
 
   /* Z-Index Ladder */
   --z-base: 1;
@@ -101,13 +141,22 @@
   --font-sans: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono:
     "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* The console quotes one serif, in one place: the composer's status line, italic, as the
+     one voice that is neither a label nor a value. It is a system stack, so a machine
+     without Georgia still gets a serif rather than a fallback to the sans below it. */
+  --font-serif: Georgia, "Songti SC", "Times New Roman", serif;
 
   /* Motion Curves & Durations */
   --ease-mechanical: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-draw: cubic-bezier(0.4, 0, 0.2, 1);
+  /* Overshoot, for the two things that move like objects: the pebble sliding between 立即插入
+     and 等本轮结束, and the send orb. Nothing else in the console uses it. */
+  --ease-spring: cubic-bezier(0.34, 1.38, 0.64, 1);
   --duration-fast: 150ms;
   --duration-normal: 260ms;
   --duration-blueprint: 340ms;
+  /* A card lifting is slower than a menu opening: 260ms is a flicker on a 70%-wide surface. */
+  --duration-slow: 420ms;
 
   /* Glassmorphism & Floating Elevation */
   --glass-bg: rgba(255, 255, 255, 0.78);
@@ -117,7 +166,45 @@
   --blur-sm: blur(10px) saturate(140%);
   --blur-md: blur(18px) saturate(160%);
   --blur-lg: blur(24px) saturate(170%);
+  /* The card is a sheet of glass thick enough to bend what is behind it; the menu over it is
+     thicker still, so its edge stays readable against the card. */
+  --blur-xl: blur(28px) saturate(150%);
+  --blur-pop: blur(32px) saturate(160%);
   --shadow-float: 0 12px 36px rgba(20, 20, 22, 0.08), 0 2px 8px rgba(20, 20, 22, 0.04);
+  /* The prompt card: one paper surface lifted off another, with a hairline of light along its
+     top edge so the edge reads as an edge and not as a change of colour, plus a second inset
+     ring so the whole silhouette is drawn in white rather than in grey. */
+  --shadow-card-lift:
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.96),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.42),
+    0 28px 56px -18px rgba(44, 37, 28, 0.09),
+    0 6px 18px -6px rgba(44, 37, 28, 0.035);
+  /* Focused: the same card two pixels higher, its inner ring turned to the accent, and the
+     accent let out as a haze underneath. */
+  --shadow-card-focus:
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 1),
+    inset 0 0 0 1px var(--accent-rim),
+    0 34px 68px -18px rgba(44, 37, 28, 0.12),
+    0 0 36px -8px rgba(210, 115, 82, 0.14);
+  /* A menu over the card carries its own floor: it is the only thing on screen with no edge
+     of its own to sit against. */
+  --shadow-popover:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.98),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.45),
+    0 28px 56px -14px rgba(42, 36, 28, 0.14),
+    0 8px 20px -4px rgba(42, 36, 28, 0.045);
+  /* A chosen row is a piece of porcelain laid on the glass: the light along its top edge is
+     what makes it read as a different material rather than a tinted one. */
+  --shadow-porcelain:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 4px 14px -2px rgba(38, 33, 26, 0.075),
+    0 1px 2px rgba(38, 33, 26, 0.03);
+  /* The sliding thumb of the two-way switch, and the wall it slides in. */
+  --shadow-thumb:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 4px 10px -2px rgba(38, 33, 26, 0.09),
+    0 1px 2px rgba(38, 33, 26, 0.04);
+  --shadow-well: inset 0 1.5px 3.5px rgba(36, 31, 24, 0.05);
 
   /* The appearance tab draws two swatches, one per theme: they are pictures of the other
      theme, so these five are the one group that must not follow the active theme. They are
@@ -156,6 +243,28 @@
   --line-mid: #525252;
   --line-strong: #e5e5e5;
 
+  --accent: #e08363;
+  --accent-soft: rgba(224, 131, 99, 0.16);
+  --accent-glow: rgba(224, 131, 99, 0.3);
+  --accent-rim: rgba(224, 131, 99, 0.28);
+  --calm: #8fae99;
+  --calm-glow: rgba(143, 174, 153, 0.22);
+
+  --surface-glass: rgba(26, 25, 23, 0.72);
+  --surface-glass-focus: rgba(30, 29, 26, 0.86);
+  --popover-glass: rgba(28, 27, 24, 0.88);
+  --well-bg: rgba(255, 255, 255, 0.06);
+  --pill-hover: rgba(255, 255, 255, 0.07);
+  --hairline-soft: rgba(255, 255, 255, 0.1);
+  --key-bg: rgba(255, 255, 255, 0.07);
+  --key-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --porcelain: #2a2823;
+  --porcelain-low: #242220;
+
+  --ink-hearth: #edeae3;
+  --ink-stone: #a8a29a;
+  --ink-mist: #757068;
+
   --shadow-hard-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
   --shadow-hard-md: 0 12px 32px rgba(0, 0, 0, 0.55);
   --shadow-dialog: 0 26px 64px rgba(0, 0, 0, 0.62), 0 6px 18px rgba(0, 0, 0, 0.4);
@@ -165,4 +274,30 @@
   --glass-border: rgba(255, 255, 255, 0.1);
   --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   --shadow-float: 0 12px 36px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.25);
+  /* On a dark sheet the light comes from the top edge, not from a shadow: the highlight is
+     white at 6%, and the drop is deeper than in light so the card still separates. */
+  --shadow-card-lift:
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.06),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 28px 56px -18px rgba(0, 0, 0, 0.55),
+    0 6px 18px -6px rgba(0, 0, 0, 0.3);
+  --shadow-card-focus:
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.09),
+    inset 0 0 0 1px var(--accent-rim),
+    0 34px 68px -18px rgba(0, 0, 0, 0.68),
+    0 0 36px -8px rgba(224, 131, 99, 0.2);
+  --shadow-popover:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.07),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 28px 56px -14px rgba(0, 0, 0, 0.7),
+    0 8px 20px -4px rgba(0, 0, 0, 0.45);
+  --shadow-porcelain:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 4px 14px -2px rgba(0, 0, 0, 0.35),
+    0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-thumb:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 4px 10px -2px rgba(0, 0, 0, 0.4),
+    0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-well: inset 0 1.5px 3.5px rgba(0, 0, 0, 0.35);
 }

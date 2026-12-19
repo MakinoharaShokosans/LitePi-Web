@@ -3,11 +3,16 @@
  */
 
 export const FILE_GLYPHS = {
-	folder: <path d="M3 6.5h6l2 2h10v9.5H3z" />,
+	folder: (
+		<>
+			<path d="M3.5 8a2.5 2.5 0 0 1 2.5-2.5h3.4l2 2H18a2.5 2.5 0 0 1 2.5 2.5v6.5A2.5 2.5 0 0 1 18 19H6a2.5 2.5 0 0 1-2.5-2.5V8Z" fill="currentColor" fillOpacity=".16" />
+			<path d="M3.5 10h17" />
+		</>
+	),
 	folderOpen: (
 		<>
-			<path d="M3 6.5h6l2 2h9v3H5.5L3 18z" />
-			<path d="M3 18l2.5-6.5h15.5l-2.5 6.5z" />
+			<path d="M3.5 16.5V8A2.5 2.5 0 0 1 6 5.5h3.4l2 2H18a2.5 2.5 0 0 1 2.5 2.5" />
+			<path d="M3.5 16.5 5 11h16l-1.5 5.8a3 3 0 0 1-2.9 2.2H6a2.5 2.5 0 0 1-2.5-2.5Z" fill="currentColor" fillOpacity=".16" />
 		</>
 	),
 	artifact: (
@@ -35,10 +40,8 @@ export const FILE_GLYPHS = {
 	),
 	note: (
 		<>
-			<path d="M5 4h14v11l-5 5H5z" />
-			<polyline points="14 20 14 15 19 15" />
-			<line x1="8.5" y1="8.5" x2="15.5" y2="8.5" />
-			<line x1="8.5" y1="12" x2="13.5" y2="12" />
+			<rect x="4.5" y="4" width="15" height="16" rx="3" fill="currentColor" fillOpacity=".12" />
+			<path d="M8 9h8M8 12.5h8M8 16h4.5" />
 		</>
 	),
 };

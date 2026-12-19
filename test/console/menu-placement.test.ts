@@ -16,7 +16,7 @@ describe("menuBoxFor", () => {
 		const box = menuBoxFor({ top: 566, bottom: 594 }, VIEWPORT, true);
 
 		expect(box.up).toBe(true);
-		expect(box.maxHeight).toBe(420);
+		expect(box.maxHeight).toBe(326);
 		expect(566 - box.maxHeight).toBeGreaterThan(0);
 	});
 
@@ -32,7 +32,7 @@ describe("menuBoxFor", () => {
 		const box = menuBoxFor({ top: 40, bottom: 68 }, VIEWPORT, true);
 
 		expect(box.up).toBe(false);
-		expect(box.maxHeight).toBeGreaterThan(420 - 1);
+		expect(box.maxHeight).toBeGreaterThan(326 - 1);
 	});
 
 	it("keeps the requested downward side when it fits", () => {

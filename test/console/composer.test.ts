@@ -23,7 +23,6 @@ import {
 } from "../../web/src/features/stream/composer/completion.ts";
 import {
 	imageFiles,
-	MAX_ATTACHMENTS,
 	mergeAttachments,
 	pastedImages,
 	withInlinedFile,
@@ -31,6 +30,7 @@ import {
 	withoutInlinedFile,
 } from "../../web/src/features/stream/composer/attachments.ts";
 import { LOCAL_COMMANDS, runLocalCommand } from "../../web/src/features/stream/composer/commands.ts";
+import { MAX_IMAGES, MAX_INLINED_FILES } from "../../web/src/api/constants.ts";
 import { resolveComposerKey } from "../../web/src/features/stream/composer/keyboard.ts";
 
 const key = (name: string, shiftKey = false, mentionCount = 0, commandCount = 0) =>
@@ -271,8 +271,8 @@ describe("what a prompt carries", () => {
 		const incoming = Array.from({ length: 7 }, (_, index) => attachment(`in${index}`));
 		const merged = mergeAttachments(previous, incoming);
 
-		expect(merged.kept).toHaveLength(MAX_ATTACHMENTS);
-		expect(MAX_ATTACHMENTS).toBe(8);
+		expect(merged.kept).toHaveLength(MAX_IMAGES);
+		expect(MAX_IMAGES).toBe(8);
 		// Two in, seven offered, six kept: the count is what the operator is told.
 		expect(merged.dropped).toBe(1);
 	});
@@ -294,7 +294,7 @@ describe("what a prompt carries", () => {
 		expect(withInlinedFile([], "src/main.ts")).toEqual({ kept: ["src/main.ts"], full: false });
 		expect(withInlinedFile(["src/main.ts"], "src/main.ts")).toEqual({ kept: ["src/main.ts"], full: false });
 
-		const full = Array.from({ length: MAX_ATTACHMENTS }, (_, index) => `f${index}.ts`);
+		const full = Array.from({ length: MAX_INLINED_FILES }, (_, index) => `f${index}.ts`);
 		expect(withInlinedFile(full, "src/main.ts")).toEqual({ kept: full, full: true });
 	});
 

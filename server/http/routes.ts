@@ -21,6 +21,7 @@ export {
 	removeProviderConfig,
 	saveProviderKeyConfig,
 	signOutProviderConfig,
+	syncProviderModelsConfig,
 	probeProviderConfig,
 	reloadModels,
 } from "../api/providers.ts";

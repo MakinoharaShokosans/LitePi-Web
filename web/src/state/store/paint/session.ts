@@ -46,6 +46,22 @@ function unsulliedSession(state: ConsoleState): SessionState | null {
 	return session;
 }
 
+/**
+ * The conversation half of a paint, emptied: what the console shows when no conversation is open.
+ *
+ * Dropping only `state` would leave the turns, the stats and the page offsets of whichever
+ * conversation the bridge listed first — a transcript with no session behind it, and a process
+ * reported for a row that is no longer there.
+ */
+const NOTHING_OPEN = {
+	messages: [],
+	compactions: [],
+	hasMore: false,
+	oldestOffset: 0,
+	turnOffset: 0,
+	process: "stopped",
+} satisfies Partial<BootstrapPayload>;
+
 
 export interface SessionPaint {
 	readonly commands: Pick<
@@ -59,34 +75,12 @@ export interface SessionPaint {
 		| "forkAt"
 		| "loadOlder"
 	>;
-	/** Starts the session a paint landed on, when it is not already running. */
-	readonly startPainted: (payload: BootstrapPayload) => Promise<BootstrapPayload>;
 	/** Deletes the conversation on screen when nobody has said anything in it. */
 	readonly discardEmptySession: () => Promise<void>;
 }
 
-/** Builds the session commands; the connection and workspace sets are built around these. */
+/** Builds the session commands; the workspace set is built around them. */
 export function createSessionPaint({ client, dispatch, state: stateRef }: PaintWiring): SessionPaint {
-	/**
-	 * Starts the session a paint landed on, when it is not already running.
-	 *
-	 * The console shows exactly one conversation, and its model, reasoning and command menus
-	 * are calls into that conversation's process: a page that opens onto a stopped session
-	 * leaves every control read-only. #1 still holds for the bridge itself — a bridge with no
-	 * browser attached starts nothing, and starting a session is a click, not a boot.
-	 */
-	const startPainted = async (payload: BootstrapPayload): Promise<BootstrapPayload> => {
-		const file = payload.state?.sessionFile;
-		// The demo transport has no processes to start; only a real bridge can be asked.
-		if (payload.process !== "stopped" || file === undefined || client.mode !== "bridge") return payload;
-		const cwd = payload.project.cwd;
-		client.setWorkspace(cwd);
-		client.setSession(file);
-		// A failed start leaves the read-only paint in place; startAndPaint reports the reason
-		// when the operator asked for this session by name.
-		return client.openSession(cwd, file).catch(() => payload);
-	};
-
 	/**
 	 * Deletes the conversation on screen when nobody has said anything in it.
 	 *
@@ -135,7 +129,7 @@ export function createSessionPaint({ client, dispatch, state: stateRef }: PaintW
 		newestPaint = path;
 		// Reading another conversation is leaving this one; an unsent one does not survive it.
 		// The snapshot is taken first: the paints below replace what `stateRef` holds.
-		const leaving = path !== stateRef.current.session?.sessionFile ? discardEmptySession() : Promise.resolve();
+		const leaving = path === stateRef.current.session?.sessionFile ? Promise.resolve() : discardEmptySession();
 		client.setWorkspace(cwd);
 		client.setSession(path);
 		// Paint what exists *now* — the file on disk, or a process that is already running —
@@ -258,8 +252,11 @@ export function createSessionPaint({ client, dispatch, state: stateRef }: PaintW
 			if (stateRef.current.session?.sessionFile === path) {
 				client.setSession(null);
 				const payload = await client.bootstrap();
-				// The console lands on whatever session is left: it runs, like any other click.
-				dispatch({ type: "set_session", payload: await startPainted(payload) });
+				// Deleting the conversation on screen chooses no successor: the project stays open and
+				// nothing is painted into the gap. Landing on whatever the bridge lists first started a
+				// process nobody asked for, for a conversation nobody chose — picking one is the rail's
+				// job, and that click starts it.
+				dispatch({ type: "set_session", payload: { ...payload, state: null, ...NOTHING_OPEN } });
 			}
 		},
 		forkAt: async (turn) => {
@@ -321,5 +318,5 @@ export function createSessionPaint({ client, dispatch, state: stateRef }: PaintW
 
 	};
 
-	return { commands, startPainted, discardEmptySession };
+	return { commands, discardEmptySession };
 }

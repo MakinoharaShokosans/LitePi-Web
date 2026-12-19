@@ -17,4 +17,4 @@
 export { describeProviders } from "./describe.ts";
 export { removeProvider, saveProvider } from "./config.ts";
 export { saveProviderKey, signOutProvider } from "./credentials.ts";
-export { probeProvider } from "./probe.ts";
+export { probeProvider, syncProviderModels } from "./probe.ts";

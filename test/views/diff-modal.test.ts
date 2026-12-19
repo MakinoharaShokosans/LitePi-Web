@@ -147,17 +147,40 @@ describe("reading a diff", () => {
 		]);
 	});
 
-	it("keeps an empty line as a line of its own", async () => {
+	it("collapses and reopens each file independently", async () => {
 		console_.loadDiff.mockResolvedValue({
 			git: true,
-			files: [{ path: "a.ts", insertions: 0, deletions: 0, revertable: true, diff: "one\n\ntwo" }],
+			files: [
+				{ ...DIFF.files[0]!, path: "a.ts", diff: "+a" },
+				{ ...DIFF.files[0]!, path: "b.ts", diff: "-b" },
+			],
 		} satisfies DiffPayload);
 		await mount("a.ts");
-
-		expect(lines()).toHaveLength(3);
-		// A blank line in a diff is a blank line, not a collapsed gap in the numbering.
-		expect(lines()[1]?.textContent).toBe(" ");
+		const heads = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>("[class*='_fileHead_']")];
+		expect(lines().map((line) => line.textContent)).toEqual(["+a", "-b"]);
+		await act(async () => heads()[0]?.click());
+		expect(heads()[0]?.getAttribute("aria-expanded")).toBe("false");
+		expect(lines().map((line) => line.textContent)).toEqual(["-b"]);
+		await act(async () => heads()[1]?.click());
+		expect(lines()).toHaveLength(0);
+		await act(async () => heads()[0]?.click());
+		expect(lines().map((line) => line.textContent)).toEqual(["+a"]);
 	});
+
+	it("keeps diff rows at their content width inside the horizontally scrollable pre", async () => {
+		console_.loadDiff.mockResolvedValue({
+			git: true,
+			files: [{ ...DIFF.files[0]!, diff: `+${"x".repeat(240)}` }],
+		} satisfies DiffPayload);
+		await mount("a.ts");
+		const pre = document.querySelector<HTMLElement>("pre");
+		const added = lines()[0];
+		expect(pre?.className).toContain("diff");
+		expect(added?.dataset.kind).toBe("add");
+		expect(added?.className).toContain("line");
+		expect(added?.textContent).toHaveLength(241);
+	});
+
 });
 
 describe("the states that are not a diff", () => {

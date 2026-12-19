@@ -42,8 +42,11 @@ export interface ModelDraft {
 	reasoning: boolean;
 	image: boolean;
 	cost: CostDraft;
-	/** JSON as typed; empty keeps whatever the file already holds. */
 	samplingParams: string;
+	/** Existing API parameter keys are never shown; save preserves their values. */
+	storedSamplingParams?: string[];
+	/** Existing model costs are shown only as key names; their values stay on disk. */
+	storedCostFields?: string[];
 }
 
 export interface OverrideDraft {
@@ -71,7 +74,9 @@ export interface Draft {
 	/** True once the user typed a key; otherwise the stored key is kept. */
 	apiKeyTouched: boolean;
 	headers: HeaderDraft[];
-	/** compat as typed JSON; empty means the file keeps what it has. */
+	/** compat fields not editable in this panel remain in the stored model. */
+	storedCompatFields?: string[];
+	storedHeaders?: string[];
 	compat: string;
 	authHeader: boolean;
 	/** "" is no account flow; the file's own value is never reported, so it is only added. */
@@ -136,7 +141,7 @@ export const EMPTY_DRAFT: Draft = {
 	compat: "",
 	authHeader: false,
 	oauth: "",
-	models: [{ ...EMPTY_MODEL, contextWindow: "128000" }],
+	models: [{ ...EMPTY_MODEL, cost: { ...EMPTY_COST } }],
 	modelOverrides: [],
 	existing: false,
 };
@@ -160,6 +165,8 @@ export function draftFrom(provider: ProviderView): Draft {
 		apiKeyTouched: false,
 		// Names only: a stored value is never shown, so a blank box means "keep it".
 		headers: (provider.headers ?? []).map((name) => ({ name, value: "" })),
+		storedHeaders: provider.headers,
+		storedCompatFields: provider.compat,
 		compat: "",
 		authHeader: provider.authHeader === true,
 		oauth: "",
@@ -173,14 +180,16 @@ export function draftFrom(provider: ProviderView): Draft {
 						image: model.image === true,
 						cost: costDraft(model.cost),
 						samplingParams: "",
-					}))
+						...(model.samplingParams !== undefined ? { storedSamplingParams: model.samplingParams } : {}),
+						...(model.cost !== undefined ? { storedCostFields: Object.keys(model.cost) } : {}),
+				}))
 				: [{ ...EMPTY_MODEL, contextWindow: "128000", cost: { ...EMPTY_COST } }],
 		modelOverrides: (provider.modelOverrides ?? []).map((entry) => ({
 			...EMPTY_OVERRIDE,
 			cost: { ...EMPTY_COST },
 			id: entry.id,
 			existing: true,
-			fields: entry.fields,
+			...(entry.fields !== undefined ? { fields: entry.fields } : {}),
 		})),
 		existing: true,
 	};
@@ -225,40 +234,27 @@ export function badPrice(cost: CostDraft): boolean {
 }
 
 export function toInput(draft: Draft): ProviderInput {
-	const compat = parseObjectText(draft.compat);
-	const headers: Record<string, string> = {};
-	for (const header of draft.headers) {
-		const name = header.name.trim();
-		// A blank value keeps the stored one, which the browser was never shown.
-		if (name.length > 0) headers[name] = header.value;
-	}
 	return {
 		id: draft.id.trim(),
 		...(draft.name.trim().length > 0 ? { name: draft.name.trim() } : {}),
 		baseUrl: draft.baseUrl.trim(),
 		api: draft.api.trim(),
 		...(draft.apiKeyTouched ? { apiKey: draft.apiKey.trim() } : {}),
-		headers,
-		...(compat.ok && compat.value !== undefined ? { compat: compat.value } : {}),
-		...(draft.authHeader ? { authHeader: true } : {}),
-		...(draft.oauth === "radius" ? { oauth: "radius" as const } : {}),
+		...(draft.headers.some((header) => header.name.trim().length > 0)
+			? { headers: Object.fromEntries(draft.headers.map((header) => [header.name.trim(), ""]).filter(([name]) => name.length > 0)) }
+			: draft.storedHeaders !== undefined ? { headers: Object.fromEntries(draft.storedHeaders.map((name) => [name, ""])) } : {}),
 		models: draft.models
 			.filter((model) => model.id.trim().length > 0)
-			.map((model) => {
-				const contextWindow = Number.parseInt(model.contextWindow, 10);
-				const samplingParams = parseObjectText(model.samplingParams);
-				return {
-					id: model.id.trim(),
-					...(model.name.trim().length > 0 ? { name: model.name.trim() } : {}),
-					...(Number.isFinite(contextWindow) && contextWindow > 0 ? { contextWindow } : {}),
-					...(model.reasoning ? { reasoning: true } : {}),
-					...(model.image ? { image: true } : {}),
-					cost: costOf(model.cost),
-					...(samplingParams.ok && samplingParams.value !== undefined
-						? { samplingParams: samplingParams.value }
-						: {}),
-				};
-			}),
+			.map((model) => ({
+				id: model.id.trim(),
+				...(model.name.trim().length > 0 ? { name: model.name.trim() } : {}),
+				...(model.contextWindow.trim().length > 0 && Number.isFinite(Number(model.contextWindow))
+					? { contextWindow: Number(model.contextWindow) }
+					: {}),
+				...(model.reasoning ? { reasoning: true } : {}),
+				...(model.image ? { image: true } : {}),
+				...(Object.keys(costOf(model.cost)).length > 0 ? { cost: costOf(model.cost) } : {}),
+			})),
 		modelOverrides: draft.modelOverrides.flatMap((override) => {
 			const input = overrideOf(override);
 			return input === undefined ? [] : [input];

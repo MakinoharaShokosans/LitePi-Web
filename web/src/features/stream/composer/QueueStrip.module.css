@@ -1,4 +1,4 @@
-/* The local queue and the steering mode, directly above the composer.
+/* The local queue, directly above the composer.
 
    The tray is the console's glass, the same material as the composer's menus: what you have
    not sent yet sits on top of the field rather than behind a frame. The rows inside it are a
@@ -21,59 +21,6 @@
   font-family: var(--font-mono);
   font-size: var(--fs-label);
   color: var(--ink-secondary);
-}
-
-.modeRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px var(--space-2);
-}
-
-.modeLabel {
-  color: var(--ink-hint);
-  white-space: nowrap;
-}
-
-/* A pill of two halves: the roundness is what makes the choice read as a switch rather than
-   as two more buttons in a row of buttons. */
-.modes {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--glass-border);
-  border-radius: 999px;
-  background: var(--bg-panel);
-}
-
-.mode {
-  height: 20px;
-  padding: 0 10px;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  cursor: pointer;
-  transition:
-    background-color var(--duration-fast) var(--ease-mechanical),
-    color var(--duration-fast) var(--ease-mechanical);
-}
-
-.mode:hover {
-  color: var(--ink-primary);
-}
-
-.mode[data-active="true"] {
-  background: var(--ink-primary);
-  color: var(--ink-inverse);
-}
-
-/* 立即插入 is the one mode with no undo: warm, not red, because it is still a valid choice. */
-.warn {
-  color: var(--state-warn);
-  white-space: nowrap;
 }
 
 .group {

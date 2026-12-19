@@ -11,7 +11,7 @@
   gap: 8px;
   padding: 4px 16px;
   background: var(--bg-recessed);
-  border-bottom: 1px solid var(--line-hairline);
+  border-bottom: none;
   font-family: var(--font-mono);
   font-size: var(--fs-label);
   color: var(--ink-secondary);
@@ -54,10 +54,8 @@
   gap: 16px;
   height: 56px;
   padding: 0 22px;
-  background: var(--glass-bg);
-  backdrop-filter: var(--blur-md);
-  -webkit-backdrop-filter: var(--blur-md);
-  border-bottom: 1px solid var(--glass-border);
+  background: color-mix(in srgb, var(--bg-paper) 92%, #eadbd3);
+  border-bottom: none;
 }
 
 .left {
@@ -104,17 +102,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 260px;
-}
-
-.renameInput {
-  width: 220px;
-  height: 26px;
-  padding: 0 8px;
-  border: 1px solid var(--line-mid);
-  border-radius: 6px;
-  background: var(--bg-panel);
-  font-family: var(--font-mono);
-  font-size: var(--fs-label);
 }
 
 .offlineBanner {

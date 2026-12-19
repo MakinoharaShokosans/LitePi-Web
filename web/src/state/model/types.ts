@@ -196,7 +196,7 @@ export type Action =
 	| { type: "set_stop_feedback"; text: string | null }
 	| { type: "begin_open"; path: string }
 	| { type: "end_open" }
-	| { type: "set_preflight"; report: PreflightReport }
+	| { type: "set_preflight"; report: PreflightReport; /** True when the operator asked for this run. */ refresh?: boolean }
 	| { type: "toggle_preflight" }
 	| { type: "dismiss_preflight" }
 	/** The send never reached pi: idle again, text back in the composer, a card in the turn. */

@@ -152,8 +152,11 @@ export function FilesPanel() {
 							onClick={() => toggle(node.path)}
 							aria-expanded={open}
 						>
-							<SvgIcon name={open ? "chevron" : "chevronRight"} size={12} />
-							<SvgIcon name={open ? "folderOpen" : "folder"} size={12} />
+							<SvgIcon name={open ? "chevron" : "chevronRight"} size={16} />
+							<svg className={styles.folderIcon} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+								<path d="M3.5 8.5a2.5 2.5 0 0 1 2.5-2.5h3l1.7 2H18a2.5 2.5 0 0 1 2.5 2.5v6a2.5 2.5 0 0 1-2.5 2.5H6a2.5 2.5 0 0 1-2.5-2.5v-8Z" fill="currentColor" opacity=".25" />
+								<path d="M3.5 11h17M3.5 8.5a2.5 2.5 0 0 1 2.5-2.5h3l1.7 2H18a2.5 2.5 0 0 1 2.5 2.5v6a2.5 2.5 0 0 1-2.5 2.5H6a2.5 2.5 0 0 1-2.5-2.5v-8Z" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+							</svg>
 							<span className={styles.treeName}>{node.name}</span>
 						</button>
 						{open ? renderNodes(node.children, depth + 1) : null}

@@ -14,7 +14,8 @@
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { BootstrapPayload, BridgeEvent, MessagePage, PiEvent } from "../../web/src/api/types.ts";import { ConsoleProvider, useConsole } from "../../web/src/state/console-store.tsx";
+import type { BootstrapPayload, BridgeEvent, PiEvent } from "../../web/src/api/types.ts";
+import { ConsoleProvider, useConsole } from "../../web/src/state/console-store.tsx";
 import { InferenceStream } from "../../web/src/features/stream/InferenceStream.tsx";
 import { stubLayoutApis } from "../dom-stubs.ts";
 
@@ -159,14 +160,6 @@ async function push(...events: PiEvent[]): Promise<void> {
 
 const text = (): string => (container?.textContent ?? "").replace(/\s+/g, " ");
 const turnBlocks = (): Element[] => [...(container?.querySelectorAll("[class*='_turnBlock_']") ?? [])];
-const click = async (selector: string): Promise<void> => {
-	const button = container?.querySelector<HTMLElement>(selector);
-	if (button === null || button === undefined) throw new Error(`no ${selector} to click`);
-	await act(async () => {
-		button.click();
-	});
-	await settle();
-};
 
 beforeEach(() => {
 	bridge.mode = "bridge";
@@ -203,43 +196,25 @@ describe("an empty session", () => {
 	});
 });
 
-describe("a page with more behind it", () => {
-	beforeEach(() => {
-		bridge.payload = payload({
-			messages: [1, 2, 3, 4, 5].flatMap(turnMessages),
-			hasMore: true,
-			oldestOffset: 40,
-			turnOffset: 0,
+describe("the fixed ten-turn window", () => {
+		it("does not offer an older-page control", async () => {
+			bridge.payload = payload({ messages: [1, 2, 3, 4, 5].flatMap(turnMessages), hasMore: true, oldestOffset: 40, turnOffset: 0 });
+			await mount();
+			expect(text()).not.toContain("载入更早的回合");
+			expect(text()).not.toContain("没有更早的回合了");
+		});
+
+		it("limits the visible transcript to ten complete newest turns without deleting history", async () => {
+			bridge.payload = payload({ messages: Array.from({ length: 12 }, (_, index) => index + 1).flatMap(turnMessages) });
+			await mount();
+
+			expect(turnBlocks()).toHaveLength(10);
+			expect(text()).toContain("第 3 问");
+			expect(text()).toContain("答 12");
+			expect(text()).not.toContain("第 2 问");
+			expect(actions?.state.turns).toHaveLength(12);
 		});
 	});
-
-	it("offers the older page and asks for it from where the painted one begins", async () => {
-		bridge.messagePage.mockResolvedValue({
-			messages: turnMessages(0),
-			compactions: [],
-			hasMore: false,
-			oldestOffset: 0,
-			turnOffset: 0,
-		} satisfies MessagePage);
-		await mount();
-
-		expect(text()).toContain("载入更早的回合");
-		await click("[class*='_loadOlder_']");
-
-		// The offset is the contract: asking from anywhere else repeats or skips a turn.
-		expect(bridge.messagePage).toHaveBeenCalledWith(40);
-		expect(turnBlocks()).toHaveLength(6);
-		expect(text()).toContain("没有更早的回合了");
-	});
-
-	it("says nothing about an older page when there is none", async () => {
-		bridge.payload = payload({ messages: [1, 2].flatMap(turnMessages), hasMore: false });
-		await mount();
-
-		expect(text()).not.toContain("载入更早的回合");
-		expect(text()).not.toContain("没有更早的回合了");
-	});
-});
 
 describe("appending a turn", () => {
 	it("leaves the nodes above it alone", async () => {

@@ -7,11 +7,10 @@
  */
 
 import type { ImageAttachment } from "../../../api/types.ts";
+import { MAX_IMAGES, MAX_INLINED_FILES } from "../../../api/constants.ts";
 
 /** Long-edge cap for attached images: larger payloads cost tokens without adding detail. */
 const MAX_IMAGE_EDGE = 1568;
-
-export const MAX_ATTACHMENTS = 8;
 
 function isImage(file: File): boolean {
 	return file.type.startsWith("image/");
@@ -50,16 +49,16 @@ export async function toAttachment(file: File): Promise<ImageAttachment> {
 }
 
 /**
- * Adds `incoming` after `previous`, keeping at most MAX_ATTACHMENTS. `dropped` counts what
- * did not fit, so the caller can say so once instead of silently losing an image.
+ * Adds `incoming` after `previous`, keeping at most `MAX_IMAGES`. `dropped` counts what did
+ * not fit, so the caller can say so once instead of silently losing an image.
  */
 export function mergeAttachments(
 	previous: ImageAttachment[],
 	incoming: ImageAttachment[],
 ): { kept: ImageAttachment[]; dropped: number } {
-	const room = MAX_ATTACHMENTS - previous.length;
+	const room = MAX_IMAGES - previous.length;
 	return {
-		kept: [...previous, ...incoming].slice(0, MAX_ATTACHMENTS),
+		kept: [...previous, ...incoming].slice(0, MAX_IMAGES),
 		dropped: Math.max(0, incoming.length - room),
 	};
 }
@@ -71,7 +70,7 @@ export function withoutAttachmentAt(attachments: ImageAttachment[], index: numbe
 /** Adds one workspace file, unless it is already there or the list is full. */
 export function withInlinedFile(inlined: string[], path: string): { kept: string[]; full: boolean } {
 	if (inlined.includes(path)) return { kept: inlined, full: false };
-	if (inlined.length >= MAX_ATTACHMENTS) return { kept: inlined, full: true };
+	if (inlined.length >= MAX_INLINED_FILES) return { kept: inlined, full: true };
 	return { kept: [...inlined, path], full: false };
 }
 

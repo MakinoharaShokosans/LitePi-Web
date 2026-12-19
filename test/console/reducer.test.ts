@@ -78,8 +78,10 @@ describe("a fresh console", () => {
 		expect(initialState.connection).toBe("connecting");
 	});
 
-	it("says bridge or demo only after a payload arrived", () => {
-		expect(consoleReducer(initialState, { type: "hydrate", payload: bootstrap() }).connection).toBe("bridge");
+	it("leaves the link to the callback that owns it", () => {
+		// The reducer paints a payload, not a transport: which one answered is `set_connection`'s
+		// business, because only the effects hold the transport that was actually chosen.
+		expect(consoleReducer(initialState, { type: "hydrate", payload: bootstrap() }).connection).toBe("connecting");
 	});
 });
 

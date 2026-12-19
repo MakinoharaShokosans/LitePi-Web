@@ -1,0 +1,148 @@
+/*
+ * The stage: the column the prompt is set in, the gallery kicker above it, the seam inside it,
+ * and the keys under it. Everything that belongs to the card itself is in
+ * `EngineeringComposer.module.css`; this file is the setting, not the object.
+ */
+
+.composerWrap {
+  position: relative;
+  flex-shrink: 0;
+  width: 70%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 0 18px;
+  border-top: none;
+  background: transparent;
+  /* The whole stage floats in once, the way a card is set down on a table. */
+  animation: stage-emerge 0.85s var(--ease-mechanical) both;
+}
+
+@keyframes stage-emerge {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* The kicker: the console's name on the left, what the field is doing on the right. It is
+   decoration, so it is aria-hidden — the same words are in the field's label and its status. */
+.editorialHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px 12px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.18em;
+  color: var(--ink-mist);
+  user-select: none;
+  opacity: 0.82;
+  transition:
+    opacity 0.35s ease,
+    color 0.35s ease;
+}
+
+.composerWrap:focus-within .editorialHeader {
+  opacity: 1;
+  color: var(--ink-stone);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.brand::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  opacity: 0.65;
+}
+
+/* A hairline that fades in from both ends, so the card has an inner seam without a rule. */
+.divider {
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--hairline-soft) 14%,
+    var(--hairline-soft) 86%,
+    transparent 100%
+  );
+  opacity: 0.85;
+}
+
+.hints {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding-top: var(--space-4);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.04em;
+  color: var(--ink-mist);
+  user-select: none;
+  opacity: 0.88;
+  transition: opacity 0.3s ease;
+}
+
+.composerWrap:hover .hints {
+  opacity: 1;
+}
+
+.hints > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* A key is a small piece of porcelain, not a word in brackets: it catches the light along its
+   top edge the same way the card and the pebble do. */
+.kbd {
+  padding: 2px 7px;
+  border-radius: var(--radius-key);
+  background: var(--key-bg);
+  box-shadow: var(--key-shadow);
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  line-height: 1.2;
+  color: var(--ink-stone);
+}
+
+
+@media (max-width: 1200px) {
+  .composerWrap {
+    width: 84%;
+  }
+}
+
+@media (max-width: 900px) {
+  .composerWrap {
+    width: 96%;
+  }
+}
+
+@media (max-width: 700px) {
+  .composerWrap {
+    padding: 0 0 10px;
+  }
+
+  /* Enter, Shift+Enter and Shift+Tab mean nothing without a keyboard. */
+  .hints {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composerWrap {
+    animation: none;
+  }
+}

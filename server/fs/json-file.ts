@@ -12,10 +12,28 @@
  */
 
 import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import { dirname, resolve } from "node:path";
 
 /** 0600 on our own writes: these files hold API keys. */
 const FILE_MODE = 0o600;
+const fileLocks = new Map<string, Promise<void>>();
+
+/** Serializes in-process read/modify/write transactions for one owned JSON file. */
+export async function withJsonFileLock<T>(path: string, action: () => Promise<T>): Promise<T> {
+	const key = resolve(path);
+	const previous = fileLocks.get(key) ?? Promise.resolve();
+	let release!: () => void;
+	const current = new Promise<void>((resolveLock) => { release = resolveLock; });
+	const queued = previous.then(() => current);
+	fileLocks.set(key, queued);
+	await previous;
+	try {
+		return await action();
+	} finally {
+		release();
+		if (fileLocks.get(key) === queued) fileLocks.delete(key);
+	}
+}
 
 /** Reads a JSON object file; a missing file is an empty object, not an error. */
 export async function readObject(path: string): Promise<Record<string, unknown>> {

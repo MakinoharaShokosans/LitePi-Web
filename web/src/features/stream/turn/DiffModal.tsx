@@ -36,6 +36,7 @@ export function DiffModal({ path, onClose }: DiffModalProps) {
 	const { loadDiff } = useConsole();
 	const [payload, setPayload] = useState<DiffPayload | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const [expandedFiles, setExpandedFiles] = useState<Record<string, boolean>>({});
 	const closeTip = useLeadTip("关闭 diff", "Esc");
 
 	useEffect(() => {
@@ -43,6 +44,7 @@ export function DiffModal({ path, onClose }: DiffModalProps) {
 		let cancelled = false;
 		setPayload(null);
 		setError(null);
+		setExpandedFiles({});
 		void loadDiff([path])
 			.then((next) => {
 				if (!cancelled) setPayload(next);
@@ -76,17 +78,19 @@ export function DiffModal({ path, onClose }: DiffModalProps) {
 					? null
 					: payload.files.map((file) => (
 							<section key={file.path} className={styles.file}>
-								<div className={styles.fileHead}>
+								<button
+									type="button"
+									className={styles.fileHead}
+									aria-expanded={expandedFiles[file.path] ?? true}
+									onClick={() => setExpandedFiles((current) => ({ ...current, [file.path]: !(current[file.path] ?? true) }))}
+								>
 									<span className={styles.filePath}>{file.path}</span>
-									<span className={styles.stat} data-kind="add">
-										+{file.insertions}
-									</span>
-									<span className={styles.stat} data-kind="del">
-										−{file.deletions}
-									</span>
+									<span className={styles.stat} data-kind="add">+{file.insertions}</span>
+									<span className={styles.stat} data-kind="del">−{file.deletions}</span>
 									{file.revertable ? null : <span className={styles.locked}>无法还原</span>}
-								</div>
-								{file.diff.length === 0 ? (
+									<span className={styles.foldAction}>{expandedFiles[file.path] ?? true ? "收起" : "展开"}</span>
+								</button>
+								{(expandedFiles[file.path] ?? true) ? (file.diff.length === 0 ? (
 									<div className={styles.notice}>没有可显示的行（新建文件或二进制）</div>
 								) : (
 									<pre className={styles.diff}>
@@ -96,7 +100,7 @@ export function DiffModal({ path, onClose }: DiffModalProps) {
 											</span>
 										))}
 									</pre>
-								)}
+								)) : null}
 							</section>
 						))}
 				{payload === null || payload.files.length > 0 ? null : (

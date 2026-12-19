@@ -29,15 +29,15 @@ export function SidebarSearch({ searchInputRef, searchOpen, value, onToggle, onQ
 				<div className={styles.sectionBtns}>
 					<button
 						type="button"
-						className="eng-icon-btn"
+						className={styles.iconBtn}
 						data-active={searchOpen ? "true" : "false"}
 						onClick={onToggle}
 						{...searchTip}
 					>
-						<SvgIcon name="search" size={14} />
+						<SvgIcon name="search" size={18} />
 					</button>
-					<button type="button" className="eng-icon-btn" onClick={onAdd} {...addWorkspaceTip}>
-						<SvgIcon name="plus" size={14} />
+					<button type="button" className={styles.iconBtn} onClick={onAdd} {...addWorkspaceTip}>
+						<SvgIcon name="plus" size={18} />
 					</button>
 				</div>
 			</div>
@@ -54,7 +54,7 @@ export function SidebarSearch({ searchInputRef, searchOpen, value, onToggle, onQ
 					{value ? (
 						<button
 							type="button"
-							className="eng-icon-btn"
+							className={styles.iconBtn}
 							onClick={() => onQuery("")}
 							aria-label="清空搜索"
 						>

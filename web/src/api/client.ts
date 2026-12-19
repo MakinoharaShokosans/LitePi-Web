@@ -27,6 +27,7 @@ import type {
 	ProjectSessions,
 	ProviderInput,
 	ProviderProbe,
+	ProviderProbeInput,
 	ProjectConfigSnapshot,
 	ProviderSnapshot,
 	QueueMode,
@@ -121,8 +122,8 @@ export interface ConsoleApi {
 	respondExtension(response: ExtensionResponse): Promise<void>;
 	providers(): Promise<ProviderSnapshot>;
 	saveProvider(input: ProviderInput): Promise<ProviderSnapshot>;
-	/** Read-only reachability check against a saved provider's endpoint. */
-	probeProvider(provider: string): Promise<ProviderProbe>;
+	probeProvider(input: ProviderProbeInput): Promise<ProviderProbe>;
+	syncProviderModels(): Promise<{ changed: boolean }>;
 	removeProvider(id: string): Promise<ProviderSnapshot>;
 	/** `null` clears the stored key for `provider`. */
 	setProviderKey(provider: string, key: string | null): Promise<ProviderSnapshot>;

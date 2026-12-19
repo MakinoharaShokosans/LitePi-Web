@@ -28,7 +28,7 @@ export interface WorkspacePaint {
 /** Builds the workspace commands; a repaint of one needs a session, a reload needs the bridge. */
 export function createWorkspacePaint(
 	{ client, dispatch, state: stateRef }: PaintWiring,
-	{ startPainted, discardEmptySession }: SessionPaint,
+	{ discardEmptySession }: SessionPaint,
 	{ reloadFromBridge }: ConnectionPaint,
 ): WorkspacePaint {
 	const commands: WorkspacePaint["commands"] = {
@@ -40,8 +40,11 @@ export function createWorkspacePaint(
 			// Back to the session this workspace was last painted at, when it still exists:
 			// a background turn should not be found by opening whatever is newest.
 			client.setSession(lastSessionOf(cwd, stateRef.current.projects, stateRef.current.workspaces));
+			// Choosing a project chooses a conversation to *read*. It does not start one: pi is
+			// started by the click that asks a conversation to work, not by the one that asks
+			// what it says. Same for `openWorkspace` below, for a login and for the first load.
 			const payload = await client.bootstrap();
-			dispatch({ type: "hydrate", payload: await startPainted(payload) });
+			dispatch({ type: "hydrate", payload });
 		},
 		openWorkspace: async (path) => {
 			await discardEmptySession();

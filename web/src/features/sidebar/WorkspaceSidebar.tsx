@@ -1,28 +1,19 @@
 /**
- * The rail's shell: which project groups are closed, what the filter says, which row menu is
- * open, and which dialog is asking. The rules behind those states live in
- * `sidebar-selection.ts`; the parts that paint them are its siblings.
+ * The rail's shell: which project groups are closed, what the filter says, and where each of
+ * them is drawn. The row menu and the five confirmations float above the tree from
+ * `dialogs/SidebarOverlays`; the rules behind the grouping live in `sidebar-selection.ts`.
  */
 
 import { type RefObject, useCallback, useMemo, useState } from "react";
 import { SidebarMorphIcon, SvgIcon, useLeadTip } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
-import { DeleteProjectModal, type DeleteProjectTarget } from "./dialogs/DeleteProjectModal.tsx";
-import type { MenuTarget } from "./tree/ProjectGroup.tsx";
-import {
-	AddProjectModal,
-	DeleteSessionModal,
-	RenameSessionModal,
-	StopProcessModal,
-	type SessionDialogTarget,
-	type StopTarget,
-} from "./dialogs/SidebarDialogs.tsx";
 import { SidebarFooter } from "./chrome/SidebarFooter.tsx";
-import { SidebarMenus, type OpenMenu } from "./chrome/SidebarMenus.tsx";
 import { SidebarSearch } from "./chrome/SidebarSearch.tsx";
+import { SidebarOverlays } from "./dialogs/SidebarOverlays.tsx";
+import { useSidebarDialogs } from "./dialogs/use-sidebar-dialogs.ts";
 import { SidebarTree } from "./tree/SidebarTree.tsx";
 import { projectEntries } from "./tree/project-entries.ts";
-import { filterEntries, liveSessionMap, menuPlacement } from "./tree/sidebar-selection.ts";
+import { filterEntries, liveSessionMap } from "./tree/sidebar-selection.ts";
 import styles from "./WorkspaceSidebar.module.css";
 
 export interface WorkspaceSidebarProps {
@@ -30,18 +21,13 @@ export interface WorkspaceSidebarProps {
 }
 
 export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
-	const { state, setSidebarCollapsed, activateWorkspace, switchSession, newSession, setSettingsOpen } = useConsole();
+	const { state, setSidebarCollapsed, switchSession, newSession, setSettingsOpen } = useConsole();
 
 	const [searchOpen, setSearchOpen] = useState(false);
 	const [searchQuery, setSearchQuery] = useState("");
 	const [collapsedProjects, setCollapsedProjects] = useState<Record<string, boolean>>({});
-	const [menu, setMenu] = useState<OpenMenu | null>(null);
-	const [renameTarget, setRenameTarget] = useState<SessionDialogTarget | null>(null);
-	const [deleteTarget, setDeleteTarget] = useState<SessionDialogTarget | null>(null);
-	const [stopTarget, setStopTarget] = useState<StopTarget | null>(null);
-	/** The cascade delete: which project, and the two steps it takes to confirm it. */
-	const [projectDeletion, setProjectDeletion] = useState<DeleteProjectTarget | null>(null);
-	const [addOpen, setAddOpen] = useState(false);
+	/** The row menu and the five confirmations: placed here, owned by the hook. */
+	const dialogs = useSidebarDialogs();
 
 	const collapseTip = useLeadTip(state.sidebarCollapsed ? "展开会话目录" : "收起会话目录", "Ctrl+B");
 	const newSessionTip = useLeadTip("新建会话：立刻启动 pi，未发消息也能先选模型", "Ctrl+N");
@@ -61,8 +47,8 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 	 * project, so the rail does not list a directory twice.
 	 */
 	const entries = useMemo(
-		() => projectEntries(state.projects, state.workspaces, activeCwd),
-		[state.projects, state.workspaces, activeCwd],
+		() => projectEntries(state.projects, state.workspaces),
+		[state.projects, state.workspaces],
 	);
 	const visibleEntries = useMemo(() => filterEntries(entries, query), [entries, query]);
 
@@ -88,12 +74,6 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 	const toggleProject = useCallback((cwd: string, expanded: boolean) => {
 		setCollapsedProjects((previous) => ({ ...previous, [cwd]: expanded }));
 	}, []);
-
-	const openMenuAt = useCallback((rect: DOMRect, target: MenuTarget) => {
-		setMenu({ ...target, ...menuPlacement(rect) });
-	}, []);
-
-	const closeMenu = useCallback(() => setMenu(null), []);
 
 	const toggleSearch = useCallback(() => {
 		setSearchOpen((open) => !open);
@@ -122,11 +102,11 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 					) : null}
 					<button
 						type="button"
-						className="eng-icon-btn"
+						className={styles.iconBtn}
 						onClick={() => setSidebarCollapsed(!collapsed)}
 						{...collapseTip}
 					>
-						<SidebarMorphIcon collapsed={collapsed} size={14} />
+						<SidebarMorphIcon collapsed={collapsed} size={18} />
 					</button>
 				</div>
 
@@ -135,35 +115,35 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 						<div className={styles.collapsedGroup}>
 							<button
 								type="button"
-								className="eng-icon-btn"
+								className={styles.iconBtn}
 								disabled={state.project === null}
 								onClick={() => {
 									if (state.project !== null) newSessionIn(state.project.cwd);
 								}}
 								{...newSessionTip}
 							>
-								<SvgIcon name="plus" size={14} />
+								<SvgIcon name="plus" size={18} />
 							</button>
 							<button
 								type="button"
-								className="eng-icon-btn"
+								className={styles.iconBtn}
 								onClick={() => {
 									setSidebarCollapsed(false);
 									setSearchOpen(true);
 								}}
 								{...searchTip}
 							>
-								<SvgIcon name="search" size={14} />
+								<SvgIcon name="search" size={18} />
 							</button>
 						</div>
 						<div className={styles.collapsedGroup}>
 							<button
 								type="button"
-								className="eng-icon-btn"
+								className={styles.iconBtn}
 								onClick={() => setSettingsOpen(true)}
 								{...settingsTip}
 							>
-								<SvgIcon name="settings" size={14} />
+								<SvgIcon name="settings" size={18} />
 							</button>
 						</div>
 					</div>
@@ -175,7 +155,7 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 							value={searchQuery}
 							onToggle={toggleSearch}
 							onQuery={setSearchQuery}
-							onAdd={() => setAddOpen(true)}
+							onAdd={dialogs.openAdd}
 						/>
 						<SidebarTree
 							entries={visibleEntries}
@@ -183,49 +163,24 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 							activeCwd={activeCwd}
 							activeSessionPath={activeSessionPath}
 							collapsed={collapsedProjects}
-							menu={menu}
+							menu={dialogs.menu}
 							flags={state.sessions}
 							onToggle={toggleProject}
-							onActivate={activateWorkspace}
 							onStartSession={newSessionIn}
 							onSwitchSession={openSessionRow}
-							onOpenMenu={openMenuAt}
-							onCloseMenu={closeMenu}
+							onOpenMenu={dialogs.openMenu}
+							onCloseMenu={dialogs.closeMenu}
 						/>
 						<SidebarFooter configStale={state.configStale} onOpenSettings={() => setSettingsOpen(true)} />
 					</>
 				)}
 			</aside>
 
-			{menu ? (
-				<SidebarMenus
-					menu={menu}
-					workspaces={state.workspaces}
-					liveSessions={liveSessions}
-					onClose={closeMenu}
-					onStartSession={newSessionIn}
-					onRenameSession={setRenameTarget}
-					onDeleteSession={setDeleteTarget}
-					onStop={setStopTarget}
-					onDeleteProject={setProjectDeletion}
-				/>
-			) : null}
-
-			<RenameSessionModal
-				target={renameTarget}
-				onTitle={(title) =>
-					setRenameTarget((previous) => (previous === null ? null : { ...previous, title }))
-				}
-				onClose={() => setRenameTarget(null)}
-			/>
-			<AddProjectModal open={addOpen} onClose={() => setAddOpen(false)} />
-			<StopProcessModal target={stopTarget} onClose={() => setStopTarget(null)} />
-			<DeleteSessionModal target={deleteTarget} onClose={() => setDeleteTarget(null)} />
-
-			<DeleteProjectModal
-				key={projectDeletion?.cwd ?? "closed"}
-				target={projectDeletion}
-				onClose={() => setProjectDeletion(null)}
+			<SidebarOverlays
+				dialogs={dialogs}
+				workspaces={state.workspaces}
+				liveSessions={liveSessions}
+				onStartSession={newSessionIn}
 			/>
 		</>
 	);

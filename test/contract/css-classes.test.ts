@@ -118,6 +118,23 @@ const UNUSED = [
 	"features/stream/entry/AnsiText.module.css white",
 	"features/stream/entry/AnsiText.module.css whiteBright",
 	"features/stream/entry/AnsiText.module.css yellow",
+	// Provider editor fields removed from the simplified endpoint form; selectors remain
+	// grouped with active shared input rules where deleting them would split identical rules.
+	"features/providers/ProviderEditor.module.css ctxField",
+	"features/providers/ProviderEditor.module.css overrideRow",
+	"features/providers/ProviderEditor.module.css headerRow",
+	"features/providers/ProviderEditor.module.css removeModel",
+	"features/providers/ProviderEditor.module.css modelMeta",
+	"features/providers/ProviderEditor.module.css overrideMeta",
+	"features/providers/ProviderEditor.module.css numField",
+	"features/providers/ProviderEditor.module.css check",
+	"features/settings/SettingsControls.module.css select",
+	"features/settings/SettingsDialog.module.css saveBar",
+	"features/sidebar/tree/SidebarRows.module.css wsStatus",
+	"features/stream/composer/EngineeringComposer.module.css contextMenu",
+	"features/stream/composer/EngineeringComposer.module.css contextItem",
+	"features/stream/composer/ComposerStatusBar.module.css caption",
+	"features/telemetry/TopTelemetryBar.module.css idlePill",
 ];
 
 describe("a class name a component asks for", () => {

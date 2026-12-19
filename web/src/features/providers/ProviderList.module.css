@@ -42,13 +42,6 @@
   min-width: 0;
 }
 
-.rowTitle {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
 .rowName {
   font-size: var(--fs-body);
   color: var(--ink-primary);
@@ -60,19 +53,6 @@
   color: var(--ink-hint);
 }
 
-.rowMeta {
-  font-family: var(--font-mono);
-  font-size: var(--fs-label);
-  line-height: 1.5;
-  color: var(--ink-muted);
-  word-break: break-word;
-}
-
-/* Only the states that need action are coloured; a working provider stays quiet. */
-.rowMeta[data-warn="true"] {
-  color: var(--state-warn);
-}
-
 .rowActions {
   display: flex;
   align-items: center;
@@ -81,27 +61,4 @@
   padding-top: 1px;
 }
 
-.keyEditor {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 4px;
-}
-
-.keyEditor input {
-  flex: 1;
-  min-width: 0;
-  height: 26px;
-  padding: 0 8px;
-  border: 1px solid var(--line-mid);
-  border-radius: var(--radius-micro);
-  background: var(--bg-panel);
-  color: var(--ink-primary);
-  font-family: var(--font-mono);
-  font-size: var(--fs-label);
-}
-
-.keyEditor input:focus {
-  outline: none;
-  border-color: var(--ink-primary);
-}
+.removeButton { border: 0; background: transparent; color: var(--ink-secondary); cursor: pointer; }

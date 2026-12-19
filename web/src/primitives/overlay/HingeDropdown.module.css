@@ -1,3 +1,13 @@
+/*
+ * A hinge: a fog capsule that names one value, and a porcelain card that opens off it with the
+ * alternatives.
+ *
+ * The capsule has no border and no fill at rest — it is a word floating on the card, which is what
+ * lets three of them sit in a row without reading as three buttons. The card it opens is the
+ * thinnest glass in the console (32px of blur) with 24px corners, because it floats over a card
+ * that is already glass and both silhouettes have to stay readable.
+ */
+
 .root {
   position: relative;
   display: inline-block;
@@ -7,22 +17,32 @@
 .trigger {
   display: inline-flex;
   align-items: center;
-  justify-content: space-between;
   gap: 6px;
   max-width: 100%;
   min-width: 0;
-  height: 28px;
-  padding: 0 9px;
+  height: 30px;
+  padding: 0 12px;
   background: transparent;
-  border: 1px solid transparent;
-  border-radius: 6px;
+  border: none;
+  border-radius: var(--radius-pill);
   font-family: var(--font-mono);
-  font-size: var(--fs-label);
-  color: var(--ink-secondary);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.025em;
+  color: var(--ink-stone);
+  cursor: pointer;
+  user-select: none;
   transition:
-    border-color var(--duration-fast) var(--ease-mechanical),
-    background-color var(--duration-fast) var(--ease-mechanical),
-    color var(--duration-fast) var(--ease-mechanical);
+    background-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.28s var(--ease-mechanical),
+    transform 0.25s var(--ease-mechanical);
+}
+
+/* A CJK label is not a mono label: at 11px the mono stack pushes the characters apart until the
+   capsule reads as code. The label gets the sans face and a touch more tracking instead. */
+.trigger[data-variant="cjk"] {
+  font-family: var(--font-sans);
+  letter-spacing: 0.035em;
 }
 
 /* A long model id truncates instead of wrapping into a block of text. */
@@ -46,8 +66,13 @@
 }
 
 .trigger:hover:not(:disabled) {
-  color: var(--ink-primary);
-  background: var(--bg-recessed);
+  background: var(--pill-hover);
+  color: var(--ink-hearth);
+  transform: translateY(-1px);
+}
+
+.trigger:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 /* Nothing to choose: the trigger keeps the value readable but stops looking clickable. */
@@ -56,30 +81,43 @@
   opacity: 0.6;
 }
 
+/* Open: the capsule becomes a piece of porcelain, so the card it is holding has a floor. */
 .trigger[data-open="true"] {
-  background: var(--bg-recessed);
-  border-color: var(--line-hairline);
-  color: var(--ink-primary);
+  background: linear-gradient(180deg, var(--porcelain) 0%, var(--porcelain-low) 100%);
+  color: var(--ink-hearth);
+  font-weight: 500;
+  box-shadow: var(--shadow-thumb);
 }
 
 .menu {
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + 14px);
   left: 0;
   width: max-content;
   min-width: 100%;
-  max-width: 300px;
-  padding: 5px;
-  background: var(--glass-bg-strong);
-  backdrop-filter: var(--blur-md);
-  -webkit-backdrop-filter: var(--blur-md);
-  border: 1px solid var(--glass-border);
-  border-radius: 12px;
-  box-shadow: var(--shadow-float), var(--glass-highlight);
+  max-width: 356px;
+  padding: 9px;
+  background: var(--popover-glass);
+  backdrop-filter: var(--blur-pop);
+  -webkit-backdrop-filter: var(--blur-pop);
+  border-radius: var(--radius-menu);
+  box-shadow: var(--shadow-popover);
+  transform-origin: top left;
   z-index: var(--z-dropdown);
   /* The height cap comes from the measured room; a list taller than it scrolls. */
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hairline-soft) transparent;
+}
+
+.menu::-webkit-scrollbar {
+  width: 4px;
+}
+
+.menu::-webkit-scrollbar-thumb {
+  background: var(--hairline-soft);
+  border-radius: var(--radius-pill);
 }
 
 .menu[data-align="right"] {
@@ -89,39 +127,237 @@
 
 .menu[data-drop-up="true"] {
   top: auto;
-  bottom: calc(100% + 2px);
-  transform-origin: bottom center;
+  bottom: calc(100% + 14px);
+  transform-origin: bottom left;
+}
+
+.menu[data-align="right"][data-drop-up="true"] {
+  transform-origin: bottom right;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .option {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--space-2);
   width: 100%;
-  padding: 6px 10px;
-  border-radius: 5px;
+  height: 38px;
+  padding: 0 14px;
+  border: none;
+  border-radius: var(--radius-row);
+  background: transparent;
   text-align: left;
-  font-family: var(--font-mono);
   font-size: var(--fs-label);
-  color: var(--ink-primary);
+  letter-spacing: 0.025em;
+  color: var(--ink-stone);
   white-space: nowrap;
-  border-bottom: none;
-  transition: background-color var(--duration-fast) var(--ease-mechanical);
+  cursor: pointer;
+  /* Rows arrive in the order they are read, so a list of models unrolls instead of appearing. */
+  animation: item-float-in 0.36s var(--ease-mechanical) backwards;
+  transition:
+    background-color 0.22s ease,
+    color 0.22s ease,
+    transform 0.28s var(--ease-mechanical),
+    box-shadow 0.28s var(--ease-mechanical);
 }
 
+.option:nth-child(1) {
+  animation-delay: 0ms;
+}
+.option:nth-child(2) {
+  animation-delay: 22ms;
+}
+.option:nth-child(3) {
+  animation-delay: 44ms;
+}
+.option:nth-child(4) {
+  animation-delay: 66ms;
+}
+.option:nth-child(5) {
+  animation-delay: 88ms;
+}
+.option:nth-child(6) {
+  animation-delay: 110ms;
+}
+.option:nth-child(7) {
+  animation-delay: 132ms;
+}
+.option:nth-child(8) {
+  animation-delay: 154ms;
+}
+.option:nth-child(9) {
+  animation-delay: 176ms;
+}
+.option:nth-child(n + 10) {
+  animation-delay: 198ms;
+}
+
+@keyframes item-float-in {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Under the cursor a row steps aside two pixels — the list feels like a strip of paper being
+   read, and the step is what says "this one, if you let go now". */
 .option:hover,
 .option[data-focused="true"] {
-  background: var(--bg-recessed);
+  background: var(--pill-hover);
+  color: var(--ink-hearth);
+  transform: translateX(2px);
 }
 
+.option:hover .optionDot {
+  background: color-mix(in srgb, var(--accent) 34%, transparent);
+  transform: scale(0.95);
+}
+
+/* Chosen: porcelain, not a tint. The row lifts off the glass on its own edge of light. */
 .option[data-selected="true"] {
-  background: var(--ink-primary);
-  color: var(--ink-inverse);
+  background: linear-gradient(180deg, var(--porcelain) 0%, var(--porcelain-low) 100%);
+  color: var(--ink-hearth);
+  font-weight: 500;
+  box-shadow: var(--shadow-porcelain);
+}
+
+.option[data-selected="true"]:hover {
+  transform: translateX(0);
+}
+
+/* The dot says "this one" and only the chosen row has one lit: an empty dot on every row is a
+   column of punctuation. */
+.optionDot {
+  flex-shrink: 0;
+  width: 5.5px;
+  height: 5.5px;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  transition:
+    background-color 0.28s ease,
+    box-shadow 0.28s ease,
+    transform 0.32s var(--ease-spring);
+}
+
+.option[data-selected="true"] .optionDot {
+  background: var(--accent);
+  box-shadow: 0 0 9px var(--accent-glow);
+  transform: scale(1.12);
+}
+
+.optionLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The THINK row's label is a code, not a word: mono, a touch more tracking. */
+.option[data-mono="true"] .optionLabel {
+  font-family: var(--font-mono);
+  letter-spacing: 0.045em;
+}
+
+/* Everything after the label sits at the far edge: a provider tag, four bars of depth, a glyph
+   that says how the answer is shown. */
+.optionTail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
 }
 
 .optionMeta {
+  font-family: var(--font-mono);
   font-size: var(--fs-micro);
-  opacity: 0.7;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
+  color: var(--ink-mist);
+  transition: color 0.22s ease;
+}
+
+.option[data-selected="true"] .optionMeta {
+  color: var(--ink-stone);
+}
+
+/* Four bars, not a number: a level is read as a height before it is read as a word. */
+.meter {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2.5px;
+  height: 11px;
+}
+
+.meter i {
+  display: block;
+  width: 2px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--ink-mist) 24%, transparent);
+  transition:
+    background-color 0.28s ease,
+    transform 0.3s var(--ease-spring);
+}
+
+.meter i:nth-child(1) {
+  height: 4px;
+}
+
+.meter i:nth-child(2) {
+  height: 6.5px;
+}
+
+.meter i:nth-child(3) {
+  height: 8.5px;
+}
+
+.meter i:nth-child(4) {
+  height: 11px;
+}
+
+.meter i[data-lit="true"] {
+  background: var(--ink-mist);
+}
+
+.option[data-selected="true"] .meter i[data-lit="true"] {
+  background: var(--accent);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.optionIcon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink-mist);
+  transition:
+    color 0.22s ease,
+    transform 0.28s var(--ease-mechanical);
+}
+
+.option:hover .optionIcon {
+  transform: scale(1.08);
+}
+
+.option[data-selected="true"] .optionIcon {
+  color: var(--ink-stone);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .option {
+    animation: none;
+  }
+
+  .trigger:hover:not(:disabled),
+  .option:hover,
+  .option[data-focused="true"] {
+    transform: none;
+  }
 }

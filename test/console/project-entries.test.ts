@@ -24,10 +24,9 @@ describe("projectEntries", () => {
 		const entries = projectEntries(
 			[project("/work", [session("/work/a.jsonl", "2024-01-01T00:00:00.000Z")])],
 			[workspace("/work", [{ path: "/work/new.jsonl", busy: true, startedAt: Date.parse("2024-03-01T00:00:00.000Z") }])],
-			"/work",
 		);
 		expect(entries).toHaveLength(1);
-		expect(entries[0]?.sessions.map((entry) => entry.path)).toEqual(["/work/new.jsonl", "/work/a.jsonl"]);
+		expect(entries[0]?.sessions.map((entry) => entry.path)).toEqual(["/work/a.jsonl", "/work/new.jsonl"]);
 		expect(entries[0]?.live).toBe(1);
 	});
 
@@ -36,29 +35,24 @@ describe("projectEntries", () => {
 		const entries = projectEntries(
 			[project("/work", [listed])],
 			[workspace("/work", [{ path: "/work/a.jsonl", busy: false, startedAt: Date.parse("2024-03-01T00:00:00.000Z") }])],
-			"/work",
 		);
 		expect(entries[0]?.sessions).toHaveLength(1);
 	});
 
 	it("lists a directory without a scanned project once its process is up", () => {
-		const entries = projectEntries([], [workspace("/fresh", [])], null);
+		const entries = projectEntries([], [workspace("/fresh", [])]);
 		expect(entries.map((entry) => entry.cwd)).toEqual(["/fresh"]);
 	});
 
-	it("puts the painted workspace first and sorts its sessions newest first", () => {
+	it("keeps project and session rows in source order when active session changes", () => {
 		const entries = projectEntries(
 			[
-				project("/a", [session("/a/old.jsonl", "2024-01-01T00:00:00.000Z")]),
-				project("/b", [
-					session("/b/old.jsonl", "2024-01-01T00:00:00.000Z"),
-					session("/b/new.jsonl", "2024-02-01T00:00:00.000Z"),
-				]),
+				project("/a", [session("/a/old.jsonl", "2024-01-01T00:00:00.000Z"), session("/a/new.jsonl", "2024-02-01T00:00:00.000Z")]),
+				project("/b", [session("/b/session.jsonl", "2024-03-01T00:00:00.000Z")]),
 			],
 			[],
-			"/b",
 		);
-		expect(entries.map((entry) => entry.cwd)).toEqual(["/b", "/a"]);
-		expect(entries[0]?.sessions.map((entry) => entry.path)).toEqual(["/b/new.jsonl", "/b/old.jsonl"]);
+		expect(entries.map((entry) => entry.cwd)).toEqual(["/a", "/b"]);
+		expect(entries[0]?.sessions.map((entry) => entry.path)).toEqual(["/a/old.jsonl", "/a/new.jsonl"]);
 	});
 });

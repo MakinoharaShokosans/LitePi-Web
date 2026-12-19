@@ -209,7 +209,7 @@ describe("the rows", () => {
 		expect(active[0]?.textContent).toContain("alpha");
 	});
 
-	it("says a workspace with no process is not started", async () => {
+	it("does not expose whether a workspace process is started", async () => {
 		await mount(
 			payload({
 				workspaces: [workspace("/work/beta", "beta", false)],
@@ -218,8 +218,8 @@ describe("the rows", () => {
 		);
 		await expand();
 
-		// The honest state on arrival: a remembered directory is not a running one.
-		expect(text()).toContain("未启动");
+		// Process lifecycle is not a user-facing project label.
+		expect(text()).not.toContain("未启动");
 	});
 
 	it("lists the sessions under the project that holds them", async () => {

@@ -54,20 +54,6 @@
   }
 }
 
-/*
- * The way back to the tail sits under the column, not over it.
- *
- * It used to float over the last line, which meant the offer to leave the place you were
- * reading was drawn on top of the place you were reading. It now takes a strip below the
- * viewport: the column loses 40px while it shows, and nothing is ever covered.
- */
-.jumpBar {
-  display: flex;
-  justify-content: center;
-  flex-shrink: 0;
-  padding: 6px 0 10px;
-}
-
 .jumpBottomBtn {
   padding: 5px 11px;
   border: 1px solid var(--line-hairline);
@@ -163,30 +149,4 @@
   white-space: nowrap;
 }
 
-/* Older turns: the button is the page boundary, so it sits above the first turn. */
-.loadOlder {
-  align-self: flex-start;
-  height: 26px;
-  padding: 0 10px;
-  border: 1px solid var(--line-hairline);
-  border-radius: 999px;
-  background: var(--bg-panel);
-  color: var(--ink-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--fs-label);
-}
-
-.loadOlder:hover:not(:disabled) {
-  border-color: var(--line-strong);
-  color: var(--ink-primary);
-}
-
-.loadOlder:disabled {
-  opacity: 0.5;
-}
-
-.loadOlderDone {
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  color: var(--ink-hint);
-}
+.jumpBottomBtn { position: absolute; z-index: 2; bottom: 14px; left: 50%; transform: translateX(-50%); width: 40px; height: 40px; padding: 0; display: grid; place-items: center; cursor: pointer; }

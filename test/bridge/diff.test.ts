@@ -68,7 +68,12 @@ describeWithGit("diffFiles", () => {
 
 		const [file] = (await diffFiles(repo, ["notes.txt"])).files;
 
-		expect(file).toMatchObject({ path: "notes.txt", diff: "", insertions: 0, deletions: 0, revertable: false });
+		expect(file).toMatchObject({ path: "notes.txt", insertions: 1, deletions: 0, revertable: false });
+		expect(file?.diff).toContain("+scratch");
+	});
+
+	it("reports an absent untracked file as an error", async () => {
+		await expect(diffFiles(repo, ["missing.txt"])).rejects.toMatchObject({ code: "ENOENT" });
 	});
 
 	it("counts a file the turn deleted as deletions, still revertable", async () => {

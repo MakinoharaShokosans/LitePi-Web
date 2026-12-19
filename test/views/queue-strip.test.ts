@@ -33,7 +33,6 @@ let root: ReturnType<typeof createRoot> | null = null;
 let container: HTMLDivElement | null = null;
 
 interface Handlers {
-	onModeChange: ReturnType<typeof vi.fn<(mode: "steer" | "followUp") => void>>;
 	onRemove: ReturnType<typeof vi.fn<(id: string) => void>>;
 	onUpdate: ReturnType<typeof vi.fn<(id: string, text: string) => void>>;
 	onClear: ReturnType<typeof vi.fn<() => void>>;
@@ -44,7 +43,6 @@ let handlers: Handlers;
 
 function makeHandlers(): Handlers {
 	return {
-		onModeChange: vi.fn<(mode: "steer" | "followUp") => void>(),
 		onRemove: vi.fn<(id: string) => void>(),
 		onUpdate: vi.fn<(id: string, text: string) => void>(),
 		onClear: vi.fn<() => void>(),
@@ -52,11 +50,7 @@ function makeHandlers(): Handlers {
 	};
 }
 
-async function mount(props: {
-	items?: QueueItem[];
-	running?: boolean;
-	mode?: "steer" | "followUp";
-}): Promise<void> {
+async function mount(props: { items?: QueueItem[]; running?: boolean }): Promise<void> {
 	container = document.createElement("div");
 	document.body.append(container);
 	root = createRoot(container);
@@ -65,7 +59,6 @@ async function mount(props: {
 			createElement(QueueStrip, {
 				items: props.items ?? ITEMS,
 				running: props.running ?? true,
-				mode: props.mode ?? "followUp",
 				...handlers,
 			}),
 		);
@@ -134,11 +127,10 @@ describe("when there is nothing to say", () => {
 		expect(container?.childElementCount).toBe(0);
 	});
 
-	it("still draws the tray while a turn runs, because the mode is a choice", async () => {
+	it("draws nothing mid-turn either: an empty tray is a box around nothing", async () => {
 		await mount({ items: [], running: true });
 
-		expect(text()).toContain("回合运行中，回车");
-		expect(cards()).toHaveLength(0);
+		expect(container?.childElementCount).toBe(0);
 	});
 });
 
@@ -190,30 +182,6 @@ describe("the deck", () => {
 		const modes = [...document.querySelectorAll<HTMLElement>("[class*='_itemMode_']")];
 		expect(modes.map((element) => element.textContent)).toEqual(["立即插入", "等本轮结束"]);
 		expect(modes[0]?.dataset.mode).toBe("steer");
-	});
-});
-
-describe("the mode choice", () => {
-	it("warns that 立即插入 cannot be taken back", async () => {
-		await mount({ mode: "steer" });
-
-		expect(text()).toContain("立即插入不可撤回");
-	});
-
-	it("says nothing of the sort for 等本轮结束", async () => {
-		await mount({ mode: "followUp" });
-
-		expect(text()).not.toContain("不可撤回");
-	});
-
-	it("hands the chosen mode back instead of keeping it", async () => {
-		await mount({ mode: "followUp" });
-		const [steer] = [...document.querySelectorAll<HTMLButtonElement>("button")].filter(
-			(element) => element.textContent?.trim() === "立即插入",
-		);
-		await click(steer);
-
-		expect(handlers.onModeChange).toHaveBeenCalledWith("steer");
 	});
 });
 

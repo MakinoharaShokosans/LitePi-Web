@@ -1,18 +1,25 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useLeadTip, useLeadTipHide } from "./GlobalLeadTips.tsx";
 import styles from "./HingeDropdown.module.css";
-import { SvgIcon } from "../SvgIcon";
+import { SvgIcon, type SvgIconName } from "../SvgIcon";
 
 export interface HingeOption<T extends string> {
   value: T;
   label: string;
+  /** A short tag at the far edge of the row: which provider a model comes from. */
   meta?: string;
+  /** A glyph at the far edge: how a turn's reasoning will be shown. */
+  icon?: SvgIconName;
+  /** How far a stepped value has been turned, out of four bars: thinking depth. */
+  meter?: number;
+  /** A label that is a code rather than a name (OFF, MIN, MED): drawn in the mono face. */
+  mono?: boolean;
 }
 
 /** Room a menu needs before a side of the trigger counts as usable. */
 const MIN_USABLE = 180;
-/** A menu taller than this scrolls even on a tall screen; 31 models should not fill it. */
-const MAX_MENU = 420;
+/** A menu taller than this scrolls even on a tall screen; 43 models should not fill it. */
+const MAX_MENU = 326;
 /** Air between the menu and the window edge, and between the menu and its trigger. */
 const VIEWPORT_EDGE = 8;
 const TRIGGER_GAP = 6;
@@ -56,6 +63,8 @@ export interface HingeDropdownProps<T extends string> {
   className?: string;
   /** Extra id on the trigger, for callers that open it from elsewhere. */
   id?: string;
+  /** `cjk` sets the trigger in the sans face: a mono capsule of two characters reads as code. */
+  variant?: "mono" | "cjk";
 }
 
 export function HingeDropdown<T extends string>({
@@ -69,6 +78,7 @@ export function HingeDropdown<T extends string>({
   disabled = false,
   className,
   id,
+  variant = "mono",
 }: HingeDropdownProps<T>) {
   const [open, setOpen] = useState(false);
   const [focusIdx, setFocusIdx] = useState(0);
@@ -162,6 +172,7 @@ export function HingeDropdown<T extends string>({
         ref={triggerRef}
         {...(id === undefined ? {} : { id })}
         className={styles.trigger}
+        data-variant={variant}
         data-open={open ? "true" : "false"}
         data-inert={inert ? "true" : "false"}
         aria-haspopup={inert ? undefined : "listbox"}
@@ -196,25 +207,44 @@ export function HingeDropdown<T extends string>({
           data-align={align}
           data-drop-up={box.up ? "true" : "false"}
         >
-          {options.map((opt, idx) => (
-            <button
-              key={opt.value}
-              type="button"
-              role="option"
-              aria-selected={opt.value === value}
-              className={styles.option}
-              data-selected={opt.value === value ? "true" : "false"}
-              data-focused={idx === focusIdx ? "true" : "false"}
-              onMouseEnter={() => setFocusIdx(idx)}
-              onClick={() => {
-                onChange(opt.value);
-                setOpen(false);
-              }}
-            >
-              <span>{opt.label}</span>
-              {opt.meta ? <span className={styles.optionMeta}>{opt.meta}</span> : null}
-            </button>
-          ))}
+          <div className={styles.list}>
+          {options.map((opt, idx) => {
+            const lit = opt.meter ?? 0;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="option"
+                aria-selected={opt.value === value}
+                className={styles.option}
+                data-selected={opt.value === value ? "true" : "false"}
+                data-focused={idx === focusIdx ? "true" : "false"}
+                data-mono={opt.mono === true ? "true" : "false"}
+                onMouseEnter={() => setFocusIdx(idx)}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+              >
+                <span className={styles.optionDot} aria-hidden="true" />
+                <span className={styles.optionLabel}>{opt.label}</span>
+                {opt.meta === undefined && opt.meter === undefined && opt.icon === undefined ? null : (
+                  <span className={styles.optionTail}>
+                    {opt.meta === undefined ? null : <span className={styles.optionMeta}>{opt.meta}</span>}
+                    {opt.meter === undefined ? null : (
+                      <span className={styles.meter} aria-hidden="true">
+                        {[1, 2, 3, 4].map((step) => (
+                          <i key={step} data-lit={step <= lit ? "true" : "false"} />
+                        ))}
+                      </span>
+                    )}
+                    {opt.icon === undefined ? null : <SvgIcon name={opt.icon} size={12} className={styles.optionIcon} />}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+          </div>
         </div>
       ) : null}
     </div>

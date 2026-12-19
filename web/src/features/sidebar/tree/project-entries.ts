@@ -16,7 +16,6 @@ import type { ProjectEntry } from "./ProjectGroup.tsx";
 export function projectEntries(
 	projects: ProjectSessions[],
 	workspaces: WorkspaceInfo[],
-	activeCwd: string | null,
 ): ProjectEntry[] {
 	const byCwd = new Map<string, ProjectEntry>();
 	for (const project of projects) {
@@ -53,11 +52,5 @@ export function projectEntries(
 			});
 		}
 	}
-	const ordered = [...byCwd.values()];
-	for (const entry of ordered) {
-		entry.sessions.sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
-	}
-	return ordered.sort(
-		(left, right) => Number(right.cwd === activeCwd) - Number(left.cwd === activeCwd),
-	);
+	return [...byCwd.values()];
 }

@@ -9,6 +9,7 @@
 
 import type { AssistantEvent, ExtensionRequest, PiEvent } from "../../api/types.ts";
 import { foldNotice } from "../store/notices.ts";
+import { sessionLabel } from "../model/labels.ts";
 import type { ConsoleState, ExtensionNotice } from "../model/types.ts";
 import {
 	appendError,
@@ -145,12 +146,26 @@ export function applyEvent(state: ConsoleState, event: PiEvent): ConsoleState {
 			// old error on its row, so a `some` over the transcript flagged every later run as
 			// failed until the session was repainted.
 			const failed = state.turns.at(-1)?.status === "error";
+			const indexedSession = state.session?.sessionFile
+				? state.projects.flatMap((project) => project.sessions).find((entry) => entry.path === state.session?.sessionFile)
+				: undefined;
+			const sessionTitle = state.session?.sessionName?.trim() || (indexedSession ? sessionLabel(indexedSession) : "当前会话");
+			const completedNotice = !failed && !event.aborted
+				? {
+						id: `turn-complete-${Date.now()}`,
+						message: `${sessionTitle} 对话已完成一轮`,
+						notifyType: "info" as const,
+						session: state.session?.sessionFile,
+						count: 1,
+					}
+				: null;
 			return {
 				...withSessionFlag(state, failed ? "error" : "done"),
 				running: false,
 				pending: false,
 				pendingEchoTurnId: null,
 				turns: closeAllTurns(state.turns, event.aborted),
+				notices: completedNotice === null ? state.notices : foldNotice(state.notices, completedNotice),
 				...(event.aborted ? { queued: { steering: [], followUp: [] } } : {}),
 			};
 		}

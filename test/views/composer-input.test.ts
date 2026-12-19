@@ -367,3 +367,24 @@ describe("how the thinking is shown", () => {
 		expect(trigger().textContent).toContain("思考展开");
 	});
 });
+
+describe("the card", () => {
+	it("holds the status band inside it, above the field", async () => {
+		await mount();
+
+		const card = container?.querySelector<HTMLElement>("[class*='_box_']");
+		if (card === null || card === undefined) throw new Error("no card");
+		const band = card.querySelector<HTMLElement>("[class*='_bar_']");
+		if (band === null) throw new Error("the status band is not in the card");
+
+		// Document order is what "above" means to a reader and to a screen reader.
+		expect(band.compareDocumentPosition(field()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	});
+
+	it("spells the three keys out as keys, not as a sentence", async () => {
+		await mount();
+
+		const keys = [...(container?.querySelectorAll<HTMLElement>("kbd") ?? [])].map((element) => element.textContent);
+		expect(keys).toEqual(["Enter", "Shift+Enter", "Shift+Tab"]);
+	});
+});

@@ -1,13 +1,6 @@
 /**
- * The five-turn window: the transcript is a queue, not a growing list.
- *
- * A console left open all afternoon used to keep every turn it had ever been sent — five, then
- * forty, each with its own tool cards and clusters, all still in the DOM. The window is five
- * top-level turns, and a sixth pushes the oldest out, so what is in memory is what a reader can
- * reach without asking for more.
- *
- * Paging back is the exception that proves it: the reader asked for more, so a prepend is not
- * trimmed. The window closes again on the next turn, which is what "the newest five" means.
+ * The ten-turn display window: the transcript renders the newest ten turns, while state retains
+ * every turn so history and context are never deleted by presentation limits.
  */
 
 import { describe, expect, it } from "vitest";
@@ -72,10 +65,10 @@ function apply(state: ConsoleState, events: PiEvent[]): ConsoleState {
 	return events.reduce((current, event) => consoleReducer(current, { type: "apply_event", event }), state);
 }
 
-/** A painted page of five turns, as the bridge sends one. */
+/** A painted page of ten turns, as the bridge sends one. */
 function painted(pageOffset = 0): ConsoleState {
 	const messages: PiMessage[] = [];
-	for (let turn = 0; turn < 5; turn += 1) {
+	for (let turn = 0; turn < 10; turn += 1) {
 		messages.push(question(`第 ${turn + 1} 问`, 1000 + turn * 10));
 		messages.push({ role: "assistant", content: [{ type: "text", text: `答 ${turn + 1}` }], timestamp: 1001 + turn * 10 });
 	}
@@ -85,37 +78,31 @@ function painted(pageOffset = 0): ConsoleState {
 	});
 }
 
-describe("the five-turn window", () => {
-	it("holds five turns, not one more", () => {
-		expect(MAX_TURNS).toBe(5);
-		expect(painted().turns).toHaveLength(5);
+describe("the ten-turn display window", () => {
+	it("uses ten as the display limit while retaining the painted history", () => {
+		expect(MAX_TURNS).toBe(10);
+		expect(painted().turns).toHaveLength(10);
 	});
 
-	it("pushes the oldest turn out when a sixth arrives", () => {
-		const state = apply(painted(), asked("第 6 问", 2000));
-		expect(state.turns).toHaveLength(5);
-		expect(state.turns.map((turn) => turn.index)).toEqual([2, 3, 4, 5, 6]);
-		expect(state.turns.at(-1)?.userPrompt).toBe("第 6 问");
+	it("keeps the complete state history when an eleventh turn arrives", () => {
+		const state = apply(painted(), asked("第 11 问", 2000));
+		expect(state.turns).toHaveLength(11);
+		expect(state.turns.at(-1)?.userPrompt).toBe("第 11 问");
 	});
 
-	it("keeps the newest five, so the window follows the conversation", () => {
+	it("retains every turn as the conversation continues", () => {
 		let state = painted();
-		for (let turn = 6; turn <= 8; turn += 1) state = apply(state, asked(`第 ${turn} 问`, 2000 + turn));
-		expect(state.turns.map((turn) => turn.index)).toEqual([4, 5, 6, 7, 8]);
+		for (let turn = 11; turn <= 13; turn += 1) state = apply(state, asked(`第 ${turn} 问`, 2000 + turn));
+		expect(state.turns.map((turn) => turn.index)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
 	});
 
-	it("says there is more once it has dropped something, and moves the page back with it", () => {
-		// The page starts at message 10 of the file, so its turns begin at 10, 12, 14, 16, 18.
-		const state = apply(painted(10), asked("第 6 问", 2000));
-		// The turns that fell out are above the window: loading again must start where the window
-		// now begins, or the next page would overlap what is on screen.
+	it("keeps paging metadata independent from the display limit", () => {
+		const state = apply(painted(10), asked("第 11 问", 2000));
 		expect(state.hasMore).toBe(true);
-		expect(state.oldestOffset).toBe(state.turns[0]?.offset);
-		expect(state.oldestOffset).toBe(12);
+		expect(state.oldestOffset).toBe(10);
 	});
 
-	it("does not trim what the reader asked for", () => {
-		// Paging back is an explicit request: the window holds ten turns until the next one starts.
+	it("does not trim turns explicitly prepended by the reader", () => {
 		const paged = consoleReducer(painted(10), {
 			type: "prepend_older",
 			messages: [question("第 0 问", 900)],
@@ -124,20 +111,6 @@ describe("the five-turn window", () => {
 			oldestOffset: 0,
 			turnOffset: 0,
 		});
-		expect(paged.turns.length).toBe(6);
-	});
-
-	it("closes again on the next turn, because that is what the newest five means", () => {
-		const paged = consoleReducer(painted(10), {
-			type: "prepend_older",
-			messages: [question("第 0 问", 900)],
-			compactions: [],
-			hasMore: false,
-			oldestOffset: 0,
-			turnOffset: 0,
-		});
-		const state = apply(paged, asked("第 6 问", 2000));
-		expect(state.turns).toHaveLength(5);
-		expect(state.turns.at(-1)?.userPrompt).toBe("第 6 问");
+		expect(paged.turns.length).toBe(11);
 	});
 });

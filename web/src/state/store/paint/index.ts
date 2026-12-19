@@ -44,8 +44,6 @@ export interface PaintActions {
 	readonly commands: ConsolePaintCommands;
 	/** The bootstrap call a tab makes for "whatever project it was on". */
 	readonly bootstrapOrAnyProject: () => Promise<BootstrapPayload>;
-	/** Starts the session a paint landed on, when it is not already running. */
-	readonly startPainted: (payload: BootstrapPayload) => Promise<BootstrapPayload>;
 	/** Repaints from whatever transport answers now: a login, a deleted project, a retry. */
 	readonly reloadFromBridge: () => Promise<void>;
 }
@@ -53,7 +51,7 @@ export interface PaintActions {
 /** Builds the paint commands once: the provider keeps the result for the life of the page. */
 export function createPaintActions(wiring: ConnectionWiring): PaintActions {
 	const session = createSessionPaint(wiring);
-	const connection = createConnectionPaint(wiring, session);
+	const connection = createConnectionPaint(wiring);
 	const workspace = createWorkspacePaint(wiring, session, connection);
 
 	return {
@@ -63,7 +61,6 @@ export function createPaintActions(wiring: ConnectionWiring): PaintActions {
 			...workspace.commands,
 		},
 		bootstrapOrAnyProject: connection.bootstrapOrAnyProject,
-		startPainted: session.startPainted,
 		reloadFromBridge: connection.reloadFromBridge,
 	};
 }

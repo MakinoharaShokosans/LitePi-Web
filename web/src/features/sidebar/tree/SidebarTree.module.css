@@ -1,4 +1,9 @@
-/* 项目树: the tree's own scaffolding — the list, the empty hint, and the children's indent rail. */
+/*
+ * 项目树: the tree's own scaffolding — the list, the empty hint, and the children's indent rail.
+ *
+ * The indent is one hairline, not a bracket: the session rows under a project have to read as
+ * inside it without drawing a box around them.
+ */
 
 .treeList {
   display: flex;
@@ -7,18 +12,19 @@
 }
 
 .treeEmpty {
-  padding: 8px 6px;
+  padding: 10px 8px;
   font-family: var(--font-mono);
   font-size: var(--fs-label);
-  line-height: 1.5;
-  color: var(--ink-hint);
+  line-height: 1.65;
+  letter-spacing: 0.01em;
+  /* An empty tree's hint is the only thing on screen: it is guidance, so it is stone, not mist. */
+  color: var(--ink-stone);
 }
 
 .treeChildren {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  margin-left: 13px;
-  padding-left: 9px;
-  border-left: 1px solid var(--line-hairline);
+  gap: 8px;
+  margin: 6px 0 6px 13px;
+  padding-left: 0;
 }

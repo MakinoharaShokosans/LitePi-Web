@@ -9,10 +9,10 @@
  * not offer it — a select whose value has no option would silently display the first one.
  */
 
-import { act, createElement } from "react";
+import { act, createElement, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ModelChoice, SettingsSnapshot } from "../../web/src/api/types.ts";
+import type { ModelChoice, ProviderSnapshot, SettingsSnapshot } from "../../web/src/api/types.ts";
 import { EndpointsPane } from "../../web/src/features/settings/panes/EndpointsPane.tsx";
 import { stubLayoutApis } from "../dom-stubs.ts";
 
@@ -20,7 +20,19 @@ import { stubLayoutApis } from "../dom-stubs.ts";
 stubLayoutApis();
 
 // The provider half has its own tests; this file is about the three leaves beside it.
-vi.mock("../../web/src/features/providers/ProvidersPanel.tsx", () => ({ ProvidersPanel: () => null }));
+vi.mock("../../web/src/features/providers/ProvidersPanel.tsx", () => ({
+	ProvidersPanel: ({ onSnapshotChange }: { onSnapshotChange?: (snapshot: ProviderSnapshot) => void }) => {
+		useEffect(() => {
+			onSnapshotChange?.({
+				modelsFile: "/home/.pi/models.json",
+				authFile: "/home/.pi/auth.json",
+				providers: [],
+				catalog: [],
+			});
+		}, [onSnapshotChange]);
+		return null;
+	},
+}));
 
 const models: ModelChoice[] = [
 	{ provider: "anthropic", id: "claude-opus", name: "Opus", api: "messages", contextWindow: 200_000, reasoning: true },
@@ -131,8 +143,7 @@ describe("what it reads", () => {
 		);
 		await mount();
 
-		expect(select("默认供应商").value).toBe("openai");
-		expect(select("默认模型").value).toBe("gpt-5");
+		expect(select("默认模型").value).toBe("openai/gpt-5");
 		expect(select("默认思考级别").value).toBe("high");
 		// Nothing to write: the button wears the clean face, not a disabled one.
 		expect(save().getAttribute("data-state")).toBe("clean");
@@ -141,16 +152,15 @@ describe("what it reads", () => {
 	it("says which file it writes", async () => {
 		await mount();
 
-		expect(text()).toContain("/home/.pi/settings.json");
+		expect(text()).toContain("/home/.pi/models.json");
+		expect(text()).toContain("/home/.pi/auth.json");
 	});
 
 	it("lists the models of the chosen provider only", async () => {
 		await mount();
+		await choose("默认模型", "anthropic/claude-opus");
+
 		expect(options("默认模型").filter((row) => row.endsWith("GPT-5"))).toHaveLength(1);
-
-		await choose("默认供应商", "anthropic");
-
-		expect(options("默认模型").filter((row) => row.endsWith("GPT-5"))).toHaveLength(0);
 	});
 
 	it("still shows a stored value the bridge does not offer", async () => {
@@ -159,9 +169,8 @@ describe("what it reads", () => {
 
 		// A select whose value has no matching option displays the first one, which would say
 		// "unset" about a file that says otherwise.
-		expect(select("默认供应商").value).toBe("groq");
-		expect(options("默认供应商")).toContain("groq|groq（当前列表里没有）");
-		expect(options("默认模型")).toContain("llama-9|llama-9（当前列表里没有）");
+		expect(select("默认模型").value).toBe("groq/llama-9");
+		expect(options("默认模型")).toContain("groq/llama-9|groq/llama-9（当前列表里没有）");
 	});
 
 	it("reports a file it could not read", async () => {
@@ -193,20 +202,17 @@ describe("what it writes", () => {
 		);
 		await mount();
 
-		await choose("默认供应商", "openai");
-
-		// A model from another provider would point at a pair that does not exist.
-		expect(select("默认模型").value).toBe("");
+		await choose("默认模型", "openai/gpt-5");
 		await clickSave();
 		expect(console_.saveSettings).toHaveBeenCalledWith("agent", {
 			defaultProvider: "openai",
-			defaultModel: "",
+			defaultModel: "gpt-5",
 		});
 	});
 
 	it("says the write lands on the next pi start", async () => {
 		await mount();
-		await choose("默认供应商", "openai");
+		await choose("默认模型", "openai/gpt-5");
 		await clickSave();
 
 		expect(text()).toContain("pi 下次启动时生效");
@@ -216,19 +222,19 @@ describe("what it writes", () => {
 	it("keeps the draft when the write is refused", async () => {
 		console_.saveSettings.mockRejectedValue(new Error("settings.json 不是合法 JSON"));
 		await mount();
-		await choose("默认供应商", "openai");
+		await choose("默认模型", "openai/gpt-5");
 		await clickSave();
 
 		expect(text()).toContain("settings.json 不是合法 JSON");
-		expect(select("默认供应商").value).toBe("openai");
+		expect(select("默认模型").value).toBe("openai/gpt-5");
 		// Still dirty, so the button offers the same write again rather than claiming success.
 		expect(save().getAttribute("data-state")).toBe("dirty");
 	});
 
 	it("writes nothing when nothing changed", async () => {
 		await mount();
-		await choose("默认供应商", "openai");
-		await choose("默认供应商", "");
+		await choose("默认模型", "openai/gpt-5");
+		await choose("默认模型", "");
 
 		expect(save().getAttribute("data-state")).toBe("clean");
 		await clickSave();
@@ -237,14 +243,14 @@ describe("what it writes", () => {
 
 	it("drops the draft when it is abandoned", async () => {
 		await mount();
-		await choose("默认供应商", "openai");
+		await choose("默认模型", "openai/gpt-5");
 		const discard = [...document.querySelectorAll("button")].find((button) => button.textContent === "放弃改动");
 		await act(async () => {
 			discard?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
 		});
 		await settle();
 
-		expect(select("默认供应商").value).toBe("");
+		expect(select("默认模型").value).toBe("");
 		expect(save().getAttribute("data-state")).toBe("clean");
 	});
 });
@@ -257,7 +263,7 @@ describe("the state line", () => {
 
 	it("says there are unsaved changes", async () => {
 		await mount();
-		await choose("默认供应商", "openai");
+		await choose("默认模型", "openai/gpt-5");
 		expect(text()).toContain("默认模型有未保存的改动");
 	});
 

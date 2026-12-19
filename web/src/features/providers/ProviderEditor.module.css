@@ -140,12 +140,6 @@
   border-color: var(--state-danger);
 }
 
-.fieldHint {
-  font-size: var(--fs-label);
-  line-height: 1.5;
-  color: var(--ink-hint);
-}
-
 .fieldError {
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
@@ -162,6 +156,21 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.removeModel {
+  min-height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-micro);
+  background: var(--bg-panel);
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+
+.removeModel:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .modelRow,
@@ -272,14 +281,6 @@
   color: var(--ink-hint);
 }
 
-/* The line that keeps 可达 from being read as 可用. */
-.probeNote {
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  line-height: 1.5;
-  color: var(--ink-hint);
-}
-
 /* Narrow screens: two input columns leave every field too small to read or type in. */
 @media (max-width: 700px) {
   .grid,
@@ -306,8 +307,16 @@
 
   .field > span:first-child,
   .ctxField > span,
-  .check,
-  .fieldHint {
+  .check {
     font-size: var(--fs-label);
   }
 }
+
+.secretControl { display: flex; align-items: center; gap: 6px; }
+.secretControl input { flex: 1; }
+.modelRow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(100px, .7fr) auto; align-items: center; }
+.contextField { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--fs-micro); color: var(--ink-secondary); }
+.removeModelButton { border: 0; background: transparent; color: var(--ink-secondary); cursor: pointer; }
+.removeModelButton:disabled { opacity: .4; cursor: not-allowed; }
+@media (max-width: 600px) { .modelRow { grid-template-columns: 1fr 1fr; } }
+.secretField { min-width: 0; }

@@ -304,3 +304,36 @@ describe("a session that was deleted in another tab", () => {
 		expect(bridge.setSession).toHaveBeenCalledWith(null);
 	});
 });
+
+describe("the event stream", () => {
+	/**
+	 * A project with no conversation yet is a real state, and it used to close the stream: the
+	 * subscription's guard read `session === null`, so opening one tore the `EventSource` down
+	 * and switching back built another. The frames that arrived while it reconnected were
+	 * dropped — including a turn still running in the conversation being left.
+	 */
+	it("is one stream for the whole tab, however many sessions are painted", async () => {
+		await mount();
+		expect(bridge.subscribe).toHaveBeenCalledTimes(1);
+
+		// A project that holds no session at all: the conversation goes away, the link does not.
+		bridge.bootstrap.mockResolvedValue(
+			payload({ project: { cwd: "/empty", name: "empty" }, state: null, process: "stopped" }),
+		);
+		await act(async () => {
+			await console_?.activateWorkspace("/empty");
+		});
+		await settle();
+		expect(console_?.state.session).toBe(null);
+		expect(bridge.subscribe).toHaveBeenCalledTimes(1);
+
+		// And back to one: still the stream the page opened with.
+		bridge.bootstrap.mockResolvedValue(payload());
+		await act(async () => {
+			await console_?.activateWorkspace(CWD);
+		});
+		await settle();
+		expect(console_?.state.session?.sessionFile).toBe(SESSION);
+		expect(bridge.subscribe).toHaveBeenCalledTimes(1);
+	});
+});

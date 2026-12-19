@@ -6,7 +6,6 @@
  * the reducer alone.
  */
 
-import { apiClient } from "../../api/client.ts";
 import type { BootstrapPayload } from "../../api/types.ts";
 import { applyEvent, applyEvents } from "./events.ts";
 import { readLocalQueue } from "../model/queue.ts";
@@ -74,32 +73,12 @@ function hydrate(state: ConsoleState, payload: BootstrapPayload): ConsoleState {
 	};
 }
 
-/**
- * The live window: five top-level turns, held as a queue. A sixth pushes the oldest one out, so
- * a session left open all afternoon keeps the same amount of transcript in memory and the same
- * amount on screen.
- *
- * Only a turn *appended* at the tail pushes one out. Paging back is the reader asking for more,
- * and a queue that dropped what they just loaded would be the console arguing with them; the
- * window closes again on the next turn, which is what "the newest five" means.
- */
-export const MAX_TURNS = 5;
+// The transcript view slices the newest ten turns for display. State retains the complete
+// transcript so loading, retries, and context reconstruction never lose history.
+export const MAX_TURNS = 10;
 
-function windowed(previous: ConsoleState, next: ConsoleState): ConsoleState {
-	if (next.turns.length <= MAX_TURNS) return next;
-	const appended = next.turns.at(-1)?.id !== previous.turns.at(-1)?.id;
-	if (!appended) return next;
-	const kept = next.turns.slice(-MAX_TURNS);
-	return {
-		...next,
-		turns: kept,
-		// The turns that fell out are above the window, so there is something to load again — and
-		// the next page has to start where the window now does, or `载入更早` would ask for a page
-		// that overlaps what is on screen.
-		hasMore: true,
-		pagedBack: false,
-		oldestOffset: kept[0]?.offset ?? next.oldestOffset,
-	};
+function windowed(_previous: ConsoleState, next: ConsoleState): ConsoleState {
+	return next;
 }
 
 export function consoleReducer(state: ConsoleState, action: Action): ConsoleState {
@@ -112,8 +91,7 @@ export function consoleReducer(state: ConsoleState, action: Action): ConsoleStat
 				sessions: path === undefined ? next.sessions : Object.fromEntries(
 					Object.entries(next.sessions).filter(([candidate]) => candidate !== path),
 				),
-				connection: apiClient.mode === "bridge" ? "bridge" : "demo",
-		paintedOnce: true,
+				paintedOnce: true,
 			};
 		}
 		case "set_session":
@@ -249,8 +227,17 @@ export function consoleReducer(state: ConsoleState, action: Action): ConsoleStat
 			return { ...state, loadingOlder: action.loading };
 		case "set_stop_feedback":
 			return { ...state, stopFeedback: action.text };
-		case "set_preflight":
-			return { ...state, preflight: action.report };
+		case "set_preflight": {
+			// An error the operator has not seen must not stay behind an earlier 忽略, and an explicit
+			// re-check is the operator asking to be shown the report again. Either way the strip
+			// comes back; a quiet run leaves the choice they already made alone.
+			const loud = action.refresh === true || action.report.checks.some((check) => check.level === "error");
+			return {
+				...state,
+				preflight: action.report,
+				preflightDismissed: loud ? false : state.preflightDismissed,
+			};
+		}
 		case "toggle_preflight":
 			return { ...state, preflightOpen: !state.preflightOpen };
 		case "dismiss_preflight":

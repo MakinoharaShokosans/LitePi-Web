@@ -2,6 +2,7 @@ import type {
 	BootstrapPayload,
 	ProviderInput,
 	ProviderProbe,
+	ProviderProbeInput,
 	ProviderSnapshot,
 } from "../../shared/types.ts";
 import {
@@ -11,6 +12,7 @@ import {
 	saveProvider,
 	saveProviderKey,
 	signOutProvider,
+	syncProviderModels,
 } from "../providers/index.ts";
 import type { BridgeContext, BridgeRequest } from "./context.ts";
 import { bootstrap, type RawModel, type RawSessionState } from "./session.ts";
@@ -107,13 +109,24 @@ export async function signOutProviderConfig(
 	return providers(context, request);
 }
 
+export async function syncProviderModelsConfig(context: BridgeContext): Promise<{ changed: boolean }> {
+	const changed = await syncProviderModels(context.config.agentDir);
+	if (changed) announceConfigChanged(context);
+	return { changed };
+}
+
 /** One read-only reachability check against a saved provider's `baseUrl`. */
 export async function probeProviderConfig(
 	context: BridgeContext,
 	request: BridgeRequest,
 ): Promise<ProviderProbe> {
-	const provider = typeof request.body.provider === "string" ? request.body.provider : "";
-	return probeProvider(context.config.agentDir, provider);
+	const input: ProviderProbeInput = {
+		provider: typeof request.body.provider === "string" ? request.body.provider : "",
+		...(typeof request.body.baseUrl === "string" ? { baseUrl: request.body.baseUrl } : {}),
+		...(typeof request.body.api === "string" ? { api: request.body.api } : {}),
+		...(typeof request.body.apiKey === "string" ? { apiKey: request.body.apiKey } : {}),
+	};
+	return probeProvider(context.config.agentDir, input);
 }
 
 /**

@@ -24,10 +24,10 @@ import styles from "./InspectorDrawer.module.css";
 /** How long the content stays mounted while the drawer slides out (`--duration-normal`). */
 const EXIT_MS = 260;
 
-const PANEL_TITLES: Record<InspectorPanel, { badge: string; title: string }> = {
-	session: { badge: "INSPECT", title: "会话检视" },
-	files: { badge: "TREE", title: "项目目录" },
-	extension: { badge: "EXT", title: "扩展面板" },
+const PANEL_TITLES: Record<InspectorPanel, { title: string }> = {
+	session: { title: "会话检视" },
+	files: { title: "项目目录" },
+	extension: { title: "扩展面板" },
 };
 
 function LedgerRow({ label, value }: { label: string; value: string }) {
@@ -185,7 +185,12 @@ export function InspectorDrawer() {
 				<div className={styles.panel}>
 					<div className={styles.header}>
 						<div className={styles.headerTitle}>
-							<span className="eng-badge">{meta.badge}</span>
+							<span className={styles.headerIcon} aria-hidden="true">
+								<svg viewBox="0 0 32 32" fill="none">
+									<path d="M5 10.5C5 7.46 7.46 5 10.5 5h11C24.54 5 27 7.46 27 10.5v11c0 3.04-2.46 5.5-5.5 5.5h-11C7.46 27 5 24.54 5 21.5v-11Z" fill="currentColor" opacity=".18" />
+									{shown === "files" ? <path d="M9.5 13.5v7c0 1.1.9 2 2 2h9c1.1 0 2-.9 2-2v-6c0-1.1-.9-2-2-2h-4l-1.5-2h-3.5c-1.1 0-2 .9-2 2v1Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /> : <path d="M10 19.5c1.8 0 2-7 4.1-7 1.9 0 1.9 7 3.8 7 2.1 0 2.3-7 4.1-7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />}
+								</svg>
+							</span>
 							<span className={styles.headerText}>{meta.title}</span>
 						</div>
 						<button type="button" className="eng-icon-btn" onClick={() => setInspector(null)} {...closeTip}>

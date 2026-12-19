@@ -1,0 +1,149 @@
+.endpoints {
+  gap: 28px;
+  padding: 28px clamp(22px, 4vw, 52px) 36px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.groupHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 0 4px;
+}
+
+.groupTitle {
+  margin: 0;
+  color: var(--ink-primary);
+  font-size: var(--fs-title);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.groupCard {
+  padding: 8px 22px;
+  border: 0;
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--bg-recessed) 66%, var(--bg-paper));
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 38%);
+  align-items: center;
+  gap: 24px;
+  padding: 18px 2px;
+}
+
+.row + .row {
+  border-top: 1px solid color-mix(in srgb, var(--line-hairline) 38%, transparent);
+}
+
+.rowText {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.rowLabel {
+  color: var(--ink-primary);
+  font-size: var(--fs-body);
+  font-weight: 550;
+}
+
+.rowHint {
+  color: var(--ink-hint);
+  font-size: var(--fs-label);
+  line-height: 1.5;
+}
+
+.select {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--bg-paper);
+  color: var(--ink-primary);
+  box-shadow: 0 5px 18px color-mix(in srgb, var(--ink-primary) 6%, transparent);
+}
+
+.select:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 62%, transparent);
+  outline-offset: 2px;
+}
+
+.saveBar {
+  position: sticky;
+  bottom: -32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 14px 6px 18px;
+  background: color-mix(in srgb, var(--bg-paper) 94%, transparent);
+  backdrop-filter: blur(14px);
+}
+
+.plainButton {
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-recessed) 70%, var(--bg-paper));
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+
+.plainButton:hover:not(:disabled) {
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+}
+
+.plainButton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.endpoints :global(button:focus-visible) {
+  outline: 2px solid color-mix(in srgb, var(--accent) 62%, transparent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .endpoints {
+    gap: 22px;
+    padding: 22px 16px 30px;
+  }
+  .groupHeading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .groupCard {
+    padding: 4px 16px;
+    border-radius: 22px;
+  }
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 14px 0;
+  }
+  .saveBar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+.pathsCard { display: flex; flex-direction: column; gap: 8px; padding: 14px 18px; border-radius: 18px; background: var(--bg-recessed); }
+.pathRow { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pathRow code { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--ink-secondary); }
+.copyPath { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-secondary); cursor: pointer; }
+.copyPath:hover { background: var(--bg-paper); }

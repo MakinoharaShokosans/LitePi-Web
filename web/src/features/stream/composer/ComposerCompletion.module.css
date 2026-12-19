@@ -10,10 +10,12 @@
   flex-direction: column;
   gap: 2px;
   padding: 6px;
-  border: 1px solid var(--line-mid);
-  border-radius: 10px;
-  background: var(--bg-panel);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-menu);
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--blur-md);
+  -webkit-backdrop-filter: var(--blur-md);
+  box-shadow: var(--shadow-popover);
 }
 
 .completionItem {
@@ -22,8 +24,9 @@
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  padding: 6px 10px;
-  border-radius: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-row);
   text-align: left;
   font-size: var(--fs-label);
   color: var(--ink-secondary);
@@ -61,7 +64,7 @@
   align-self: center;
   padding: 4px 8px;
   border: 1px solid var(--line-hairline);
-  border-radius: var(--radius-micro);
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--ink-secondary);
   font-family: var(--font-mono);

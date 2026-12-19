@@ -10,6 +10,7 @@ import { apiClient } from "../../api/client.ts";
 import type { PiEvent } from "../../api/types.ts";
 import type { ConsoleStore, StateCell } from "./actions.ts";
 import { createEventBatcher, type EventBatcher } from "./event-batch.ts";
+import { connectedStatus, mayTalkToBridge } from "../model/bridge-gate.ts";
 import { lastSessionOf, writeLastSession, writeLocalQueue } from "../model/queue.ts";
 import type { Action, ConsoleState } from "../model/types.ts";
 
@@ -177,8 +178,14 @@ export function useConsoleEffects({
 				// rewrote the session file, which invalidated the read cache and made the next
 				// load re-parse it.
 				dispatch({ type: "hydrate", payload });
+				// Which transport answered is a fact about the link, so the effects say it: the reducer
+				// paints the conversation and nothing else.
+				dispatch({ type: "set_connection", connection: connectedStatus(apiClient.mode) });
 				// After the payload paints, never before it: the check is the second thing to read.
 				void checkPreflight();
+				if (apiClient.mode === "bridge") {
+					void apiClient.syncProviderModels().catch(() => ({ changed: false }));
+				}
 			})
 			.catch(() => {
 				// Even the demo could not paint: show the console's empty state, not a blank page.
@@ -189,8 +196,17 @@ export function useConsoleEffects({
 		};
 	}, [bootstrapOrAnyProject, checkPreflight, dispatch]);
 
+	/**
+	 * Whether this tab may hold the stream: the password question, and nothing else.
+	 *
+	 * The session used to be part of this, and switching one tore the `EventSource` down and
+	 * built another — the frames that arrived while the replacement connected were dropped, and
+	 * a turn running in the session being left went silent in the sidebar that was reporting it.
+	 */
+	const streamable = mayTalkToBridge(state);
+
 	useEffect(() => {
-		if (state.session === null) return;
+		if (!streamable) return;
 		const unsubscribe = apiClient.subscribe((event, workspace, session) => {
 			if (event.type === "workspaces_changed") {
 				void apiClient.workspaces().then((list) => dispatch({ type: "set_workspaces", workspaces: list }));
@@ -250,7 +266,7 @@ export function useConsoleEffects({
 			}
 		}, (up) => {
 			const wasDown = connectionRef.current === "reconnecting";
-			if (up) dispatch({ type: "set_connection", connection: apiClient.mode === "bridge" ? "bridge" : "demo" });
+			if (up) dispatch({ type: "set_connection", connection: connectedStatus(apiClient.mode) });
 			else if (apiClient.mode === "bridge") dispatch({ type: "set_connection", connection: "reconnecting" });
 
 			if (up && wasDown) {
@@ -263,5 +279,5 @@ export function useConsoleEffects({
 			}
 		});
 		return unsubscribe;
-	}, [batcher, dispatch, flushQueue, refreshSessions, refreshStats, reloadStaleConfig, state.session === null, linkEpoch]);
+	}, [batcher, dispatch, flushQueue, refreshSessions, refreshStats, reloadStaleConfig, streamable, linkEpoch]);
 }

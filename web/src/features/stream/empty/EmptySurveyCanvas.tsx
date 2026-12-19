@@ -4,8 +4,9 @@ import { useConsole } from "../../../state/console-store.tsx";
 import styles from "./EmptySurveyCanvas.module.css";
 
 export interface EmptySurveyCanvasProps {
-	projectName: string;
-	/** The first moves under the starters: resume, a new session, another project. */
+	/** The workspace the canvas belongs to; nothing is drawn for a console with no project. */
+	projectName?: string;
+	/** The line of state under the starters: what is open, and why nothing is running. */
 	children?: ReactNode;
 }
 
@@ -115,7 +116,9 @@ export function EmptySurveyCanvas({ projectName, children }: EmptySurveyCanvasPr
 			}}
 		>
 			<EngineeringCanvas width={240} height={220} onDraw={draw} />
-			<span className={styles.projectHint}>当前工作区 · {projectName}</span>
+			{projectName === undefined ? null : (
+				<span className={styles.projectHint}>当前工作区 · {projectName}</span>
+			)}
 
 			<div className={styles.starters}>
 				{STARTERS.map((starter) => (

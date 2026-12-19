@@ -9,7 +9,7 @@
 
 import { useCallback, useState } from "react";
 import type { Turn } from "../../api/types.ts";
-import { BlueprintConfirmModal, EngineeringScrollbar } from "../../primitives/index.ts";
+import { BlueprintConfirmModal, EngineeringScrollbar, SvgIcon } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
 import { DiffModal } from "./turn/DiffModal.tsx";
 import { EmptyTranscript } from "./empty/EmptyTranscript.tsx";
@@ -29,10 +29,11 @@ export type { CompactionEntry, Row, StepCounts } from "./turn/rows.ts";
 export { isSeamOnlyTurn } from "./turn/turnFacts.ts";
 
 export function InferenceStream() {
-	const { state, forkAt, resend, revert, loadOlder } = useConsole();
+	const { state, forkAt, resend, revert } = useConsole();
 	// An empty session paints the canvas instead of a turn list, so the painted session's
 	// turns are only shown when there is at least one.
-	const turns = state.turns;
+	const allTurns = state.turns;
+	const turns = allTurns.slice(-10);
 	/** No turn block exists yet, so the list itself has to say that a turn is starting. */
 	const waiting = awaitingNextTurn({
 		pending: state.pending,
@@ -104,21 +105,6 @@ export function InferenceStream() {
 					<div className={styles.scrollHost}>
 						<EngineeringScrollbar viewportRef={scrollVpRef}>
 							<div className={styles.turnList}>
-								{/* Older turns are read from the session file, so this works with no process. */}
-								{state.hasMore ? (
-									<button
-										type="button"
-										className={styles.loadOlder}
-										disabled={state.loadingOlder}
-										onClick={() => void loadOlder()}
-									>
-										{state.loadingOlder ? "载入中…" : "载入更早的回合"}
-									</button>
-								) : state.pagedBack ? (
-									// Only after a page was actually read: a conversation that fits on
-									// one page never asked the question, so it gets no answer line.
-									<span className={styles.loadOlderDone}>没有更早的回合了</span>
-								) : null}
 								{turns.map((turn) => (
 									<div
 										key={turn.id}
@@ -140,7 +126,7 @@ export function InferenceStream() {
 										/>
 									</div>
 								))}
-								{waiting ? <PendingTurn index={nextTurnNumber(turns)} /> : null}
+								{waiting ? <PendingTurn index={nextTurnNumber(allTurns)} /> : null}
 							</div>
 						</EngineeringScrollbar>
 
@@ -155,11 +141,15 @@ export function InferenceStream() {
 						/>
 
 						{showJumpBottom ? (
-							<div className={styles.jumpBar}>
-								<button type="button" className={styles.jumpBottomBtn} onClick={scrollToBottom}>
-									↓ 跟随最新输出
-								</button>
-							</div>
+							<button
+								type="button"
+								className={styles.jumpBottomBtn}
+								onClick={scrollToBottom}
+								aria-label="跟随最新输出"
+								title="跟随最新输出"
+							>
+								<SvgIcon name="arrowDown" size={18} />
+							</button>
 						) : null}
 					</div>
 				)}

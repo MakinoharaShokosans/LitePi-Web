@@ -24,7 +24,6 @@ export interface SidebarTreeProps {
 	/** Background run state per session path; stable while only the transcript changes. */
 	flags: Record<string, SessionFlag>;
 	onToggle: (cwd: string, expanded: boolean) => void;
-	onActivate: (cwd: string) => void;
 	onStartSession: (cwd: string) => void;
 	onSwitchSession: (cwd: string, path: string) => void;
 	onOpenMenu: (rect: DOMRect, target: MenuTarget) => void;
@@ -40,7 +39,6 @@ export function SidebarTree({
 	menu,
 	flags,
 	onToggle,
-	onActivate,
 	onStartSession,
 	onSwitchSession,
 	onOpenMenu,
@@ -48,7 +46,7 @@ export function SidebarTree({
 }: SidebarTreeProps) {
 	return (
 		<div className={shellStyles.treeWrap}>
-			<EngineeringScrollbar>
+			<EngineeringScrollbar className={shellStyles.treeScroll} showPercent={false}>
 				<div className={styles.treeList}>
 					{entries.length === 0 ? (
 						<span className={styles.treeEmpty}>还没有项目。用上方的 + 添加一个目录。</span>
@@ -64,7 +62,6 @@ export function SidebarTree({
 							projectMenuOpen={menu?.kind === "project" && menu.cwd === entry.cwd}
 							sessionMenuPath={sessionMenuPathOf(entry, menu?.kind === "session" ? menu.path : null)}
 							onToggle={onToggle}
-							onActivate={onActivate}
 							onStartSession={onStartSession}
 							onSwitchSession={onSwitchSession}
 							onOpenMenu={onOpenMenu}

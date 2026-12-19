@@ -58,6 +58,7 @@ export type {
 	ProviderInput,
 	ProviderModelInput,
 	ProviderProbe,
+	ProviderProbeInput,
 	ProviderSnapshot,
 	ProviderView,
 	SettingField,

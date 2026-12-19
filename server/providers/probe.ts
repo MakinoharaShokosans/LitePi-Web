@@ -4,9 +4,9 @@
  */
 
 import { join } from "node:path";
-import type { ProviderProbe } from "../../shared/types.ts";
+import type { ProviderProbe, ProviderProbeInput } from "../../shared/types.ts";
 import { HttpError } from "../http/http-error.ts";
-import { readObject } from "../fs/json-file.ts";
+import { readObject, withJsonFileLock, writeObject } from "../fs/json-file.ts";
 import { AUTH_FILE, asRecord, MODELS_FILE, providerEntries } from "./config.ts";
 
 /**
@@ -62,14 +62,17 @@ async function probeKey(
 	return stored.length > 0 ? { value: stored, note: "" } : { note: "" };
 }
 
-/** Counts models in an OpenAI/Anthropic/Google style listing, without trusting the shape. */
-function countModels(payload: unknown): number | undefined {
+function readModels(payload: unknown): { id: string; name?: string }[] | undefined {
 	const record = asRecord(payload);
-	for (const key of ["data", "models"]) {
-		const list = record?.[key];
-		if (Array.isArray(list)) return list.length;
+	const list = record?.data ?? record?.models;
+	if (!Array.isArray(list)) return undefined;
+	const models: { id: string; name?: string }[] = [];
+	for (const item of list) {
+		const model = asRecord(item);
+		if (typeof model?.id !== "string" || model.id.trim().length === 0) return undefined;
+		models.push({ id: model.id, ...(typeof model.name === "string" ? { name: model.name } : {}) });
 	}
-	return undefined;
+	return models.length > 0 ? models : undefined;
 }
 
 /** Turns a fetch failure into something a person can act on. */
@@ -96,24 +99,23 @@ function probeFailure(cause: unknown): string {
 	}
 }
 
-/** One `GET` against the provider's model list, used by the panel's 测试连接 button. */
-export async function probeProvider(agentDir: string, id: string): Promise<ProviderProbe> {
+export async function probeProvider(agentDir: string, input: ProviderProbeInput): Promise<ProviderProbe> {
 	const started = Date.now();
+	const { provider: id } = input;
 	const entries = providerEntries((await readObject(join(agentDir, MODELS_FILE))).providers);
-	const entry = entries[id];
-	if (entry === undefined) throw HttpError.notFound(`${id} is not defined in ${MODELS_FILE}`);
-
-	const baseUrl = typeof entry.baseUrl === "string" ? entry.baseUrl.trim() : "";
-	const api = typeof entry.api === "string" ? entry.api.trim() : "";
-	if (baseUrl.length === 0) throw HttpError.badRequest("baseUrl is required to probe");
-	if (api.length === 0) throw HttpError.badRequest("api is required to probe");
+	const entry = entries[id] ?? {};
+	const baseUrl = typeof input.baseUrl === "string" ? input.baseUrl.trim() : typeof entry.baseUrl === "string" ? entry.baseUrl.trim() : "";
+	const api = typeof input.api === "string" ? input.api.trim() : typeof entry.api === "string" ? entry.api.trim() : "";
+	if (baseUrl.length === 0) throw HttpError.badRequest("baseUrl is required to fetch models");
+	if (api.length === 0) throw HttpError.badRequest("API format is required to fetch models");
 
 	const spec = PROBE_ENDPOINTS[api];
 	if (spec === undefined) {
-		return { ok: false, detail: `无法自动探测 api「${api}」；保存后重载，用一条消息验证`, ms: Date.now() - started };
+		return { ok: false, detail: `不支持自动获取 api「${api}」的模型列表`, ms: Date.now() - started };
 	}
 
-	const { value: key, note } = await probeKey(agentDir, id, entry);
+	const { value: storedKey, note } = await probeKey(agentDir, id, entry);
+	const key = input.apiKey?.trim() || storedKey;
 	const headers: Record<string, string> = { accept: "application/json" };
 	let url: string;
 	if (spec.auth === "query") {
@@ -144,14 +146,54 @@ export async function probeProvider(agentDir: string, id: string): Promise<Provi
 			};
 		}
 		const payload: unknown = await response.json().catch(() => undefined);
-		const count = countModels(payload);
+		const models = readModels(payload);
+		if (models === undefined) {
+			return { ok: false, status: response.status, detail: "端点未返回可识别的模型 ID；未导入任何内容", ms };
+		}
 		return {
 			ok: true,
 			status: response.status,
-			detail: `HTTP ${response.status}${count === undefined ? " · 可访问" : ` · ${count} 个模型`}${suffix}`,
+			detail: `HTTP ${response.status} · 获取 ${models.length} 个模型`,
+			models,
 			ms,
 		};
 	} catch (cause) {
 		return { ok: false, detail: `连接失败：${probeFailure(cause)}${suffix}`, ms: Date.now() - started };
 	}
+}
+
+/** Fetches model IDs for configured endpoints and persists only endpoint-returned identity fields. */
+export async function syncProviderModels(agentDir: string): Promise<boolean> {
+	const path = join(agentDir, MODELS_FILE);
+	const initial = providerEntries((await readObject(path)).providers);
+	let changed = false;
+	for (const [id, configured] of Object.entries(initial)) {
+		if (typeof configured.baseUrl !== "string" || typeof configured.api !== "string") continue;
+		const result = await probeProvider(agentDir, { provider: id });
+		if (!result.ok || result.models === undefined) continue;
+		const fetchedModels = result.models;
+		const didChange = await withJsonFileLock(path, async () => {
+			const config = await readObject(path);
+			const providers = providerEntries(config.providers);
+			const current = providers[id];
+			if (current === undefined || current.baseUrl !== configured.baseUrl || current.api !== configured.api) return false;
+			const previous = Array.isArray(current.models) ? current.models : [];
+			const byId = new Map(previous.flatMap((item) => {
+				const model = asRecord(item);
+				return typeof model?.id === "string" ? [[model.id, model] as const] : [];
+			}));
+			const next = fetchedModels.map((model) => ({
+				...byId.get(model.id),
+				id: model.id,
+				...(model.name === undefined ? {} : { name: model.name }),
+			}));
+			if (JSON.stringify(previous) === JSON.stringify(next)) return false;
+			current.models = next;
+			config.providers = providers;
+			await writeObject(path, config);
+			return true;
+		});
+		changed ||= didChange;
+	}
+	return changed;
 }

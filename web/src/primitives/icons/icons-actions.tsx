@@ -48,6 +48,13 @@ export const ACTION_GLYPHS = {
 			<polyline points="16 8 16 4 4 4 4 16 8 16" />
 		</>
 	),
+	view: (
+		<>
+			<path d="M3.5 12s3.2-5 8.5-5 8.5 5 8.5 5-3.2 5-8.5 5-8.5-5-8.5-5Z" />
+			<circle cx="12" cy="12" r="2.2" />
+		</>
+	),
+	arrowDown: <polyline points="5 9 12 16 19 9" />,
 	save: (
 		<>
 			<path d="M12 3.5v10" />

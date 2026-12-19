@@ -5,24 +5,12 @@
 export const UI_GLYPHS = {
 	search: (
 		<>
-			<circle cx="10.5" cy="10.5" r="5.5" />
-			<line x1="14.5" y1="14.5" x2="19.5" y2="19.5" />
-			<line x1="10.5" y1="8.5" x2="10.5" y2="12.5" />
-			<line x1="8.5" y1="10.5" x2="12.5" y2="10.5" />
+			<circle cx="10.5" cy="10.5" r="6" />
+			<path d="m15 15 4.5 4.5" />
 		</>
 	),
 	settings: (
-		<>
-			<circle cx="12" cy="12" r="3.5" />
-			<line x1="12" y1="3" x2="12" y2="6" />
-			<line x1="12" y1="18" x2="12" y2="21" />
-			<line x1="3" y1="12" x2="6" y2="12" />
-			<line x1="18" y1="12" x2="21" y2="12" />
-			<line x1="5.6" y1="5.6" x2="7.8" y2="7.8" />
-			<line x1="16.2" y1="16.2" x2="18.4" y2="18.4" />
-			<line x1="18.4" y1="5.6" x2="16.2" y2="7.8" />
-			<line x1="7.8" y1="16.2" x2="5.6" y2="18.4" />
-		</>
+		<path d="M9.2 2.8h5.6l.7 2.1 1.9 1.1 2.1-.5 2.8 4.8-1.5 1.6v2.2l1.5 1.6-2.8 4.8-2.1-.5-1.9 1.1-.7 2.1H9.2l-.7-2.1-1.9-1.1-2.1.5-2.8-4.8 1.5-1.6v-2.2L1.7 10.3 4.5 5.5l2.1.5 1.9-1.1.7-2.1ZM12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" />
 	),
 	crosshair: (
 		<>
@@ -68,4 +56,20 @@ export const UI_GLYPHS = {
 	),
 	chevron: <polyline points="6 9 12 15 18 9" />,
 	chevronRight: <polyline points="9 6 15 12 9 18" />,
+	/* How a turn's reasoning is shown, one glyph per answer: two chevrons closing on each
+	   other, two opening apart, and a line for "not at all". They read at 12px because each
+	   one is a single movement, not a picture of a state. */
+	foldClosed: (
+		<>
+			<polyline points="7 20 12 15 17 20" />
+			<polyline points="7 4 12 9 17 4" />
+		</>
+	),
+	foldOpen: (
+		<>
+			<polyline points="7 15 12 20 17 15" />
+			<polyline points="7 9 12 4 17 9" />
+		</>
+	),
+	foldHidden: <line x1="5" y1="12" x2="19" y2="12" />,
 };

@@ -83,6 +83,7 @@ function readConfigModels(entry: Record<string, unknown>): ProviderView["models"
 			id: record.id,
 			...(typeof record.name === "string" ? { name: record.name } : {}),
 			...(typeof record.contextWindow === "number" ? { contextWindow: record.contextWindow } : {}),
+			...(typeof record.maxTokens === "number" ? { maxTokens: record.maxTokens } : {}),
 			...(record.reasoning === true ? { reasoning: true } : {}),
 			...(input.includes("image") ? { image: true } : {}),
 			...(cost !== undefined ? { cost } : {}),

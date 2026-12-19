@@ -1,124 +1,51 @@
 /**
  * The prompt field and everything the prompt carries.
  *
- * The pieces that answer a keystroke or a file live in ./composer, one module per concern:
- * the field and its suggestions, the queued prompts, the attachments, the toolbar. What is
- * left here is the draft state they share and the order a prompt travels through them.
+ * What the field remembers lives in the modules beside this one: `use-completion.ts` holds the
+ * two lists that open over it, `use-attachments.ts` what the send carries, `commands.ts` the
+ * slash commands the console answers itself, and `submit-prompt.ts` the decision Enter makes.
+ * What is left here is the draft the console owns, how the next send behaves, and the order
+ * those pieces are drawn in — one piece of local state, not seven.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { FileEntry, ImageAttachment } from "../../../api/types.ts";
+import { useEffect, useRef, useState } from "react";
 import { SvgIcon } from "../../../primitives/index.ts";
 import { useConsole } from "../../../state/console-store.tsx";
+import stage from "./ComposerStage.module.css";
 import styles from "./EngineeringComposer.module.css";
-import {
-	imageFiles,
-	MAX_ATTACHMENTS,
-	mergeAttachments,
-	toAttachment,
-	withInlinedFile,
-	withoutAttachmentAt,
-	withoutInlinedFile,
-} from "./attachments.ts";
 import { runLocalCommand } from "./commands.ts";
-import {
-	buildMentionCandidates,
-	buildSlashCandidates,
-	type ComposerCompletion,
-	FILE_CACHE_MS,
-	mentionQuery,
-	slashQuery,
-	withAcceptedMention,
-	withInsertedToken,
-	withoutMentionToken,
-} from "./completion.ts";
 import { ComposerAttachments, ComposerDropZone } from "./ComposerAttachments.tsx";
 import { ComposerControls } from "./ComposerControls.tsx";
 import { ComposerCompletionPopover, ComposerInput } from "./ComposerInput.tsx";
 import { ComposerQueue } from "./ComposerQueue.tsx";
+import { ComposerStatusBar } from "./ComposerStatusBar.tsx";
+import { submitPrompt } from "./submit-prompt.ts";
+import { useAttachments } from "./use-attachments.ts";
+import { useCompletion } from "./use-completion.ts";
 
 export function EngineeringComposer() {
 	const { state, sendPrompt, abortRun, setDraft, newSession, compact, listFiles } = useConsole();
-	const [selectedIndex, setSelectedIndex] = useState(0);
-	const [dismissed, setDismissed] = useState(false);
-	const [attachments, setAttachments] = useState<ImageAttachment[]>([]);
-	/** Workspace-relative files the bridge reads and appends, same as `pi @file`. */
-	const [inlined, setInlined] = useState<string[]>([]);
-	const [notice, setNotice] = useState<string | null>(null);
-	const [files, setFiles] = useState<FileEntry[]>([]);
 	/** How the next send behaves while a turn runs: queued locally (the default), or steered in. */
 	const [queueMode, setQueueMode] = useState<"steer" | "followUp">("followUp");
-	const fileCache = useRef<{ cwd: string | null; at: number } | null>(null);
+	const attachments = useAttachments();
 	const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+	/** True for a moment after a key lands, so the bead and the bars can answer the typing. */
+	const [typing, setTyping] = useState(false);
+
+	useEffect(() => {
+		if (state.draft.trim().length === 0) {
+			setTyping(false);
+			return;
+		}
+		setTyping(true);
+		const timer = window.setTimeout(() => setTyping(false), 650);
+		return () => window.clearTimeout(timer);
+	}, [state.draft]);
 
 	// The demo transport has no pi behind it: a send replays one scripted turn, so the field
 	// stays usable and the hint says what the answer will be.
 	const demo = state.connection === "demo";
 	const inputHint = demo ? "演示模式：回车重放一段内置脚本回答" : "输入任务，/ 触发命令 · @ 引用文件";
-
-	const query = useMemo(() => slashQuery(state.draft), [state.draft]);
-	const mention = useMemo(() => (query === undefined ? mentionQuery(state.draft) : undefined), [query, state.draft]);
-
-	const candidates = useMemo(
-		() => buildSlashCandidates(state.commands, query, dismissed),
-		[dismissed, query, state.commands],
-	);
-	const mentionCandidates = useMemo(
-		() => buildMentionCandidates(files, mention, dismissed),
-		[dismissed, files, mention],
-	);
-
-	useEffect(() => {
-		setSelectedIndex(0);
-	}, [query, mention]);
-
-	// The `@` list is fetched once per workspace and reused for the following keystrokes.
-	useEffect(() => {
-		if (mention === undefined) return;
-		const cwd = state.project?.cwd ?? null;
-		const cached = fileCache.current;
-		if (cached !== null && cached.cwd === cwd && Date.now() - cached.at < FILE_CACHE_MS) return;
-		let cancelled = false;
-		void listFiles().then((listing) => {
-			if (cancelled) return;
-			fileCache.current = { cwd, at: Date.now() };
-			setFiles(listing.files);
-		});
-		return () => {
-			cancelled = true;
-		};
-	}, [listFiles, mention, state.project?.cwd]);
-
-	const clamped = candidates.length > 0 ? Math.min(selectedIndex, candidates.length - 1) : 0;
-	const mentionClamped = mentionCandidates.length > 0 ? Math.min(selectedIndex, mentionCandidates.length - 1) : 0;
-
-	const addAttachments = async (incoming: File[]) => {
-		const images = imageFiles(incoming);
-		if (images.length === 0) return;
-		const read = await Promise.all(images.map((file) => toAttachment(file)));
-		setAttachments((previous) => {
-			const { kept, dropped } = mergeAttachments(previous, read);
-			if (dropped > 0) setNotice(`最多 ${MAX_ATTACHMENTS} 张图片，已忽略 ${dropped} 张`);
-			return kept;
-		});
-	};
-
-	/** Attaches a file's content and removes the `@token` it came from, so it is not sent twice. */
-	const addInline = (path: string) => {
-		setInlined((previous) => {
-			const { kept, full } = withInlinedFile(previous, path);
-			if (full) setNotice(`最多内联 ${MAX_ATTACHMENTS} 个文件`);
-			return kept;
-		});
-		setDraft(withoutMentionToken(state.draft));
-		setDismissed(true);
-	};
-
-	const insertToken = (token: string) => {
-		setDraft(withInsertedToken(state.draft, token));
-		setDismissed(false);
-		textareaRef.current?.focus();
-	};
 
 	const runCommand = (name: string): boolean =>
 		runLocalCommand(name, {
@@ -127,85 +54,80 @@ export function EngineeringComposer() {
 			compact: () => void compact(),
 		});
 
-	const submit = () => {
-		const text = state.draft.trim();
-		if (text.length === 0 && attachments.length === 0 && inlined.length === 0) {
-			if (state.running) void abortRun();
-			return;
-		}
-		if (text.startsWith("/")) {
-			const name = text.slice(1).split(/\s+/)[0] ?? "";
-			if (runCommand(name)) return;
-		}
-		const sentImages = attachments;
-		const sentFiles = inlined;
-		setNotice(null);
-		void sendPrompt(text, {
-			images: sentImages,
-			files: sentFiles,
-			...(state.running ? { behavior: queueMode } : {}),
-		}).catch((error: unknown) => {
-			// The bridge reads inlined files, so its refusals arrive here and not in the transcript.
-			setNotice(error instanceof Error ? error.message : String(error));
-			setDraft(text);
-			setAttachments(sentImages);
-			setInlined(sentFiles);
-		});
-		setAttachments([]);
-		setInlined([]);
-	};
+	const completion = useCompletion({
+		draft: state.draft,
+		commands: state.commands,
+		cwd: state.project?.cwd ?? null,
+		listFiles,
+		setDraft,
+		onInline: attachments.addFile,
+		runCommand,
+	});
 
-	const completion: ComposerCompletion = {
-		commands: candidates,
-		commandIndex: clamped,
-		mentions: mentionCandidates,
-		mentionIndex: mentionClamped,
-		step: (delta) => {
-			// The two lists never open together, so the open one is whichever has rows.
-			const length = mentionCandidates.length > 0 ? mentionCandidates.length : candidates.length;
-			setSelectedIndex((previous) => (previous + delta + length) % length);
-		},
-		acceptCommand: (index) => {
-			const candidate = candidates[index];
-			if (!candidate) return;
-			if (!runCommand(candidate.key)) setDraft(`/${candidate.key} `);
-		},
-		acceptMention: (index) => {
-			const candidate = mentionCandidates[index];
-			if (!candidate) return;
-			setDraft(withAcceptedMention(state.draft, candidate));
-		},
-		inlineMention: (index) => {
-			const candidate = mentionCandidates[index];
-			if (candidate !== undefined && !candidate.isDir) addInline(candidate.path);
-		},
-		dismiss: () => setDismissed(true),
+	const submit = () =>
+		submitPrompt({
+			draft: state.draft,
+			running: state.running,
+			queueMode,
+			attachments,
+			sendPrompt,
+			setDraft,
+			abortRun,
+			runCommand,
+		});
+
+	const insertToken = (token: string) => {
+		completion.insert(token);
+		textareaRef.current?.focus();
 	};
 
 	return (
 		// No lead tips in here: the toolbar sits under the field, so every bubble the
 		// buttons raise would be drawn across the line the operator is typing. The buttons
 		// keep the same words as aria-labels, and the row under the box spells the keys out.
-		<div className={styles.composerWrap} data-lead-tip="off">
+		<div className={stage.composerWrap} data-lead-tip="off">
 			<ComposerCompletionPopover completion={completion} />
 
-			{notice !== null ? (
+			{/* The gallery kicker: the console's name, and what the field is doing with it. */}
+			<div className={stage.editorialHeader} aria-hidden="true">
+				<span className={stage.brand}>LITEPI · ATELIER</span>
+				<span>{typing ? `RESONANCE · ${String(state.draft.trim().length).padStart(2, "0")}` : "AMBIENT · CALM"}</span>
+			</div>
+
+			{attachments.notice !== null ? (
 				<div className={styles.noticeBar}>
-					<span>· {notice}</span>
-					<button type="button" className={styles.noticeDismiss} onClick={() => setNotice(null)} aria-label="关闭提示">
+					<span>· {attachments.notice}</span>
+					<button
+						type="button"
+						className={styles.noticeDismiss}
+						onClick={() => attachments.say(null)}
+						aria-label="关闭提示"
+					>
 						<SvgIcon name="close" size={12} />
 					</button>
 				</div>
 			) : null}
 
-			<ComposerQueue mode={queueMode} onModeChange={setQueueMode} />
+			<ComposerQueue />
 
-			<ComposerDropZone onFiles={(dropped) => void addAttachments(dropped)}>
+			<ComposerDropZone onFiles={(dropped) => void attachments.addImages(dropped)}>
+				{/* The band inside the card: what the console is doing, and what Enter will do about it. */}
+				<ComposerStatusBar
+					running={state.running}
+					pending={state.pending}
+					process={state.process}
+					typing={typing}
+					mode={queueMode}
+					onModeChange={setQueueMode}
+				/>
+
+				<div className={stage.divider} aria-hidden="true" />
+
 				<ComposerAttachments
-					files={inlined}
-					images={attachments}
-					onRemoveFile={(path) => setInlined((previous) => withoutInlinedFile(previous, path))}
-					onRemoveImage={(index) => setAttachments((previous) => withoutAttachmentAt(previous, index))}
+					files={attachments.files}
+					images={attachments.images}
+					onRemoveFile={attachments.removeFile}
+					onRemoveImage={attachments.removeImage}
 				/>
 
 				<ComposerInput
@@ -214,27 +136,30 @@ export function EngineeringComposer() {
 					completion={completion}
 					textareaRef={textareaRef}
 					onChange={(draft) => {
-						setDismissed(false);
+						completion.reopen();
 						setDraft(draft);
 					}}
 					onSubmit={submit}
-					onAttachFiles={(pasted) => void addAttachments(pasted)}
+					onAttachFiles={(pasted) => void attachments.addImages(pasted)}
 				/>
 
 				<ComposerControls
-					hasImages={attachments.length > 0}
-					hasPayload={attachments.length > 0 || inlined.length > 0}
+					hasPayload={attachments.hasPayload}
 					onSend={submit}
-					onAttachFiles={(picked) => void addAttachments(picked)}
-					onInsertToken={insertToken}
 				/>
 			</ComposerDropZone>
 
 			{/* Shortcuts stay outside the field so the placeholder can stay short. */}
-			<div className={styles.hints}>
-				<span>Enter 发送</span>
-				<span>Shift+Enter 换行</span>
-				<span>Shift+Tab 把文件内容附进消息</span>
+			<div className={stage.hints}>
+				<span>
+					<kbd className={stage.kbd}>Enter</kbd> 发送
+				</span>
+				<span>
+					<kbd className={stage.kbd}>Shift+Enter</kbd> 换行
+				</span>
+				<span>
+					<kbd className={stage.kbd}>Shift+Tab</kbd> 把文件内容附进消息
+				</span>
 			</div>
 		</div>
 	);

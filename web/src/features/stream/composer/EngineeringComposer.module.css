@@ -1,46 +1,59 @@
-/* The prompt: its column, the field, the controls at its foot, and the hints under it. */
-
-.composerWrap {
-  position: relative;
-  flex-shrink: 0;
-  width: 70%;
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 6px 10px 20px 0;
-  border-top: none;
-  background: transparent;
-}
+/*
+ * The prompt card's own furniture: the field, the tools at its foot, the orb that closes it, and
+ * the context menu that hangs off the tool row. The column it sits in, the kicker above it and the
+ * keys under it live in `ComposerStage.module.css`.
+ */
 
 .textarea {
   width: 100%;
-  min-height: 46px;
-  max-height: 160px;
-  padding: 12px 14px 6px;
+  /* The floor is two lines, the ceiling is where a draft stops being a draft; past it the field
+     scrolls. Both are in CSS because the field measures its own content in JS and must not be
+     the one that decides how tall it may get. */
+  min-height: 64px;
+  max-height: 220px;
+  padding: 4px 6px 2px 0;
   resize: none;
+  overflow-y: auto;
   font-family: var(--font-sans);
-  font-size: var(--fs-body);
-  line-height: 1.5;
-  color: var(--ink-primary);
+  font-size: var(--fs-title);
+  line-height: 1.72;
+  letter-spacing: 0.02em;
+  color: var(--ink-hearth);
+  /* The caret is the one other place the accent appears: it is where the prompt is. */
+  caret-color: var(--accent);
+  transition:
+    height 0.2s var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical);
 }
 
 .textarea::placeholder {
-  color: var(--ink-hint);
-  font-family: var(--font-mono);
-  font-size: var(--fs-label);
+  color: var(--ink-mist);
+  font-weight: 400;
+  letter-spacing: 0.035em;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s var(--ease-mechanical);
+}
+
+/* Typing into the field pushes the placeholder aside rather than hiding it. */
+.textarea:focus::placeholder {
+  opacity: 0.55;
+  transform: translateX(3px);
 }
 
 /* The demo transport cannot send: the field says so instead of swallowing keystrokes. */
 .textarea:disabled {
-  color: var(--ink-muted);
+  color: var(--ink-mist);
   cursor: not-allowed;
 }
 
 .toolbar {
+  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 6px 10px 8px;
+  gap: var(--space-2);
+  padding-top: 2px;
   border-top: none;
   background: transparent;
 }
@@ -48,32 +61,34 @@
 .toolbarLeft {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-width: 0;
-  /* One row: a wrapped model name pushes the field off the bottom of a phone. No
-     overflow clipping here: the drop-up menus are children of these triggers. */
-  flex-wrap: nowrap;
+  /* Wrapping, because a model id too long for the column should push the THINK capsule to the
+     next line rather than be truncated to its provider. The drop-up menus are children of these
+     triggers, so nothing here clips. */
+  flex-wrap: wrap;
 }
 
 .mutedLabel {
   font-family: var(--font-mono);
-  font-size: var(--fs-label);
-  color: var(--ink-muted);
+  font-size: var(--fs-micro);
+  color: var(--ink-mist);
 }
 
-/* Shows why there is no menu instead of opening an empty one: MODEL and THINK both use it. */
+/* Shows why there is no menu instead of opening an empty one: MODEL and THINK both use it, and
+   it is drawn as the capsule that is not a menu — same height, same roundness, no chevron. */
 .lockedChip {
   display: inline-flex;
   align-items: center;
-  height: 22px;
-  padding: 0 7px;
-  border: 1px solid var(--line-hairline);
-  border-radius: var(--radius-micro);
+  height: 30px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
-  letter-spacing: 0.02em;
-  color: var(--ink-hint);
-  opacity: 0.75;
+  letter-spacing: 0.025em;
+  color: var(--ink-mist);
   cursor: default;
   white-space: nowrap;
 }
@@ -81,113 +96,167 @@
 .rightTools {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   position: relative;
 }
 
-/* The send button keeps the icon-button frame and only widens when it has to say 发送中…. */
-.sendButton {
+/* Round, borderless, and transparent until the cursor arrives: the tools are the quietest row
+   in the card, and the orb to their right is the only solid thing in it. */
+.toolbar .rightTools > button {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-stone);
+  transition:
+    background-color 0.24s ease,
+    color 0.24s ease,
+    transform 0.28s var(--ease-spring);
+}
+
+.toolbar .rightTools > button:hover:not(:disabled) {
+  background: var(--pill-hover);
+  color: var(--ink-hearth);
+  transform: translateY(-1.5px) scale(1.04);
+}
+
+.toolbar .rightTools > button:active:not(:disabled) {
+  transform: scale(0.93);
+}
+
+/*
+ * The orb. A stone of terracotta light with a halo that breathes while a turn can be stopped;
+ * with nothing to stop it puts the halo away and becomes a neutral disc, which is the difference
+ * between "send it" and "stop it" said in one shape.
+ */
+.toolbar .rightTools > .sendButton {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: width 120ms ease;
+  width: 30px;
+  height: 30px;
+  margin-left: 3px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--ink-hearth) 6%, transparent);
+  color: var(--ink-hearth);
+  transition:
+    width var(--duration-fast) var(--ease-mechanical),
+    background-color 0.3s ease,
+    color 0.3s ease,
+    transform 0.32s var(--ease-spring),
+    box-shadow 0.3s ease;
 }
 
-/* While a send is unacknowledged the button carries the word, so nobody sends twice. */
-.sendButton[data-pending="true"] {
+.toolbar .rightTools > .sendButton[data-abort="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* The halo is one ring, inset three pixels, breathing on a three-second cycle. */
+.toolbar .rightTools > .sendButton[data-abort="true"]::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--accent-glow);
+  animation: orb-ring-breathe 3s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes orb-ring-breathe {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.25;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 0.75;
+  }
+}
+
+.toolbar .rightTools > .sendButton[data-abort="true"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  transform: scale(1.08);
+  box-shadow: 0 4px 14px -2px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+/* While a send is unacknowledged the orb carries the word, so nobody sends twice. */
+.toolbar .rightTools > .sendButton[data-pending="true"] {
   width: auto;
   gap: 6px;
-  padding: 0 10px;
-}
-
-/* Abort is the one destructive control in the composer: a red ring around a centre dot
-   reads as stop at a glance, and the tint only appears under the cursor. */
-.sendButton[data-abort="true"] {
-  color: var(--state-danger);
-}
-
-.sendButton[data-abort="true"]:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--state-danger) 12%, transparent);
-  color: var(--state-danger);
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
 }
 
 .sendLabel {
   font-family: var(--font-mono);
-  font-size: var(--fs-label);
+  font-size: var(--fs-micro);
   white-space: nowrap;
 }
 
+/* The context menu is the same glass as the drop-up menus, opening upward from the tool row. */
 .contextMenu {
   position: absolute;
   right: 0;
-  bottom: calc(100% + 8px);
+  bottom: calc(100% + 14px);
   z-index: var(--z-dropdown);
   display: flex;
   flex-direction: column;
-  min-width: 176px;
-  padding: 4px;
-  border: 1px solid var(--line-mid);
-  border-radius: var(--radius-micro);
-  background: var(--bg-panel);
-  box-shadow: var(--shadow-hard-md);
+  gap: 3px;
+  min-width: 184px;
+  padding: 9px;
+  border-radius: var(--radius-menu);
+  background: var(--popover-glass);
+  backdrop-filter: var(--blur-pop);
+  -webkit-backdrop-filter: var(--blur-pop);
+  box-shadow: var(--shadow-popover);
 }
 
 .contextItem {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
+  gap: var(--space-2);
+  height: 38px;
+  padding: 0 14px;
   border: none;
-  border-radius: var(--radius-micro);
+  border-radius: var(--radius-row);
   background: transparent;
-  color: var(--ink-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--fs-label);
-  text-align: left;
-  cursor: pointer;
-}
-
-.contextItem:hover {
-  background: var(--bg-recessed);
-  color: var(--ink-primary);
-}
-
-@media (max-width: 1200px) {
-  .composerWrap {
-    width: 84%;
-  }
-}
-
-@media (max-width: 900px) {
-  .composerWrap {
-    width: 96%;
-  }
-}
-
-.hints {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  padding-top: 6px;
+  color: var(--ink-stone);
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
-  letter-spacing: 0.01em;
-  color: var(--ink-hint);
+  letter-spacing: 0.025em;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.22s ease,
+    color 0.22s ease,
+    transform 0.28s var(--ease-mechanical);
+}
+
+.contextItem:hover:not(:disabled) {
+  background: var(--pill-hover);
+  color: var(--ink-hearth);
+}
+
+.contextItem:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .noticeBar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 5px 10px;
-  border: 1px solid var(--line-hairline);
-  border-radius: var(--radius-micro);
-  background: var(--bg-recessed);
-  color: var(--ink-secondary);
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--well-bg);
+  color: var(--ink-stone);
   font-family: var(--font-mono);
-  font-size: var(--fs-label);
+  font-size: var(--fs-micro);
 }
 
 .noticeDismiss {
@@ -197,19 +266,19 @@
   width: 16px;
   height: 16px;
   border: none;
+  border-radius: var(--radius-pill);
   background: transparent;
-  color: var(--ink-muted);
+  color: var(--ink-mist);
   cursor: pointer;
 }
 
-@media (max-width: 700px) {
-  .composerWrap {
-    padding: 4px 6px 10px;
-  }
+.noticeDismiss:hover {
+  color: var(--ink-hearth);
+}
 
+@media (max-width: 700px) {
   .toolbar {
     gap: 6px;
-    padding: 4px 6px 6px;
   }
 
   .toolbarLeft {
@@ -217,18 +286,13 @@
     gap: 2px;
   }
 
-  /* The model name gets the room the hidden prefix freed. */
-  .toolbarLeft > *:first-child {
-    flex: 1;
-    min-width: 0;
-  }
-
   .textarea {
-    padding: 10px 10px 4px;
+    font-size: var(--fs-body);
   }
+}
 
-  /* Enter, Shift+Enter and Shift+Tab mean nothing without a keyboard. */
-  .hints {
-    display: none;
+@media (prefers-reduced-motion: reduce) {
+  .toolbar .rightTools > .sendButton[data-abort="true"]::before {
+    animation: none;
   }
 }

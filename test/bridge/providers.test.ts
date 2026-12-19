@@ -7,8 +7,8 @@
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { describeProviders, saveProvider } from "../../server/providers/index.ts";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describeProviders, saveProvider, syncProviderModels } from "../../server/providers/index.ts";
 import type { ProviderInput, ProviderView } from "../../shared/types.ts";
 
 let agentDir: string;
@@ -51,6 +51,66 @@ async function viewOf(id = "custom"): Promise<ProviderView> {
 	if (provider === undefined) throw new Error(`${id} is not in the snapshot`);
 	return provider;
 }
+
+describe("syncProviderModels", () => {
+	it("merges returned identities without losing current model/provider metadata", async () => {
+		await seed({
+			custom: {
+				baseUrl: "https://api.example.test/v1",
+				api: "openai-completions",
+				customProviderFlag: true,
+				models: [
+					{ id: "kept", name: "old", contextWindow: 64000, cost: { input: 1 } },
+					{ id: "removed", headers: { "X-Model": "keep-only-if-present" } },
+				],
+			},
+			unconfigured: { models: [{ id: "manual" }] },
+		});
+		const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+			new Response(JSON.stringify({ data: [{ id: "kept", name: "Kept Model" }, { id: "new-model" }] }), {
+				status: 200,
+				headers: { "content-type": "application/json" },
+			}),
+		);
+		try {
+			expect(await syncProviderModels(agentDir)).toBe(true);
+			expect(await readProviders()).toEqual({
+				custom: {
+					baseUrl: "https://api.example.test/v1",
+					api: "openai-completions",
+					customProviderFlag: true,
+					models: [
+						{ id: "kept", name: "Kept Model", contextWindow: 64000, cost: { input: 1 } },
+						{ id: "new-model" },
+					],
+				},
+				unconfigured: { models: [{ id: "manual" }] },
+			});
+			expect(fetchMock).toHaveBeenCalledTimes(1);
+		} finally {
+			fetchMock.mockRestore();
+		}
+	});
+
+	it("does not overwrite provider edits made while the endpoint request is in flight", async () => {
+		await seed({ custom: { baseUrl: "https://api.example.test/v1", api: "openai-completions", models: [{ id: "old" }] } });
+		let finish!: (response: Response) => void;
+		const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+		try {
+			const syncing = syncProviderModels(agentDir);
+			while (finish === undefined) await new Promise((resolve) => setTimeout(resolve, 0));
+			await saveProvider(agentDir, inputOf({ baseUrl: "https://api.example.test/v2", models: [{ id: "manually-saved" }] }));
+			finish(new Response(JSON.stringify({ data: [{ id: "remote" }] }), {
+				status: 200,
+				headers: { "content-type": "application/json" },
+			}));
+			expect(await syncing).toBe(false);
+			expect((await readProviders()).custom).toMatchObject({ baseUrl: "https://api.example.test/v2", models: [{ id: "manually-saved" }] });
+		} finally {
+			fetchMock.mockRestore();
+		}
+	});
+});
 
 describe("saveProvider new fields", () => {
 	it("writes headers, compat, authHeader, oauth and both per-model fields", async () => {

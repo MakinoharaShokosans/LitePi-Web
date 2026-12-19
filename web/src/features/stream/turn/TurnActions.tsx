@@ -48,6 +48,7 @@ function changedFiles(turn: Turn): string[] {
 
 export function TurnActions({ turn, onFork, onResend, onViewDiff, onRevert }: TurnActionsProps) {
 	const [copied, setCopied] = useState<"answer" | "prompt" | null>(null);
+	const [filesOpen, setFilesOpen] = useState(false);
 	const copyAnswerTip = useLeadTip("复制这条回答");
 	const copyPromptTip = useLeadTip("复制这条提问");
 	const forkTip = useLeadTip("编辑重发：从这一轮分叉，历史保留到本轮之前，提问回到输入框；原会话完整保留");
@@ -70,10 +71,18 @@ export function TurnActions({ turn, onFork, onResend, onViewDiff, onRevert }: Tu
 		<div className={styles.footer}>
 			{files.length > 0 ? (
 				<div className={styles.files} data-count={files.length}>
-					<span className={styles.filesLabel}>
-						{finished ? "本轮改动" : "改动中"} {files.length} 个文件
-					</span>
-					{files.map((path) => (
+					<button
+						type="button"
+						className={styles.filesToggle}
+						aria-expanded={filesOpen}
+						onClick={() => setFilesOpen((open) => !open)}
+					>
+						<SvgIcon name="chevronRight" size={12} />
+						<span className={styles.filesLabel}>
+							{finished ? "本轮改动" : "改动中"} {files.length} 个文件
+						</span>
+					</button>
+					{filesOpen ? files.map((path) => (
 						<div key={path} className={styles.fileRow}>
 							<button
 								type="button"
@@ -96,11 +105,9 @@ export function TurnActions({ turn, onFork, onResend, onViewDiff, onRevert }: Tu
 								还原
 							</button>
 						</div>
-					))}
+					)) : null}
 				</div>
-			) : (
-				<span />
-			)}
+			) : null}
 
 			<div className={styles.actions}>
 				{turn.userPrompt.trim().length > 0 ? (

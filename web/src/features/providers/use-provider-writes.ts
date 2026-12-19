@@ -172,11 +172,30 @@ export function useProviderWrites({
 		});
 
 	const checkEndpoint = () => {
-		if (draft === null || !draft.existing) return;
+		if (draft === null) return;
 		setProbe({ kind: "busy" });
 		void api.current
-			.probeProvider(draft.id)
-			.then((result) => setProbe({ kind: "done", result }))
+			.probeProvider({
+				provider: draft.id.trim() || "new-provider",
+				baseUrl: draft.baseUrl,
+				api: draft.api,
+				apiKey: draft.apiKey,
+			})
+			.then((result) => {
+				setProbe({ kind: "done", result });
+				if (result.ok && result.models !== undefined) {
+					setDraft((current) => current === null ? current : {
+						...current,
+						models: result.models!.map((model) => ({
+							...EMPTY_MODEL,
+							id: model.id,
+							name: model.name ?? "",
+							contextWindow: "",
+							cost: { ...EMPTY_MODEL.cost },
+						})),
+					});
+				}
+			})
 			.catch((cause: unknown) =>
 				setProbe({ kind: "done", result: { ok: false, detail: messageOf(cause), ms: 0 } }),
 			);
@@ -191,7 +210,7 @@ export function useProviderWrites({
 	};
 
 	const addProvider = () => {
-		setDraft({ ...EMPTY_DRAFT, models: [{ ...EMPTY_MODEL, contextWindow: "128000" }] });
+		setDraft({ ...EMPTY_DRAFT, models: [{ ...EMPTY_MODEL, cost: { ...EMPTY_MODEL.cost } }] });
 		setTouched(false);
 		setProbe({ kind: "idle" });
 	};

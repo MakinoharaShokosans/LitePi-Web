@@ -127,10 +127,19 @@ export interface ProviderCatalogEntry {
 }
 
 /** Result of one reachability probe against a configured provider's `baseUrl`. */
+export interface ProviderProbeInput {
+	provider: string;
+	baseUrl?: string;
+	api?: string;
+	apiKey?: string;
+}
+
 export interface ProviderProbe {
 	ok: boolean;
 	/** One line for the panel: status, model count, or the failure reason. */
 	detail: string;
+	/** Model IDs and names exactly as returned by the endpoint; no inferred metadata. */
+	models?: { id: string; name?: string }[];
 	status?: number;
 	ms: number;
 }

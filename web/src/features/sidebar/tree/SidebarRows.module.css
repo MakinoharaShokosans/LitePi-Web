@@ -1,8 +1,17 @@
-/* 项目与会话行: one project row per directory, the session rows under it, and the run-state marks they paint. */
+/*
+ * 项目与会话行: one project row per directory, the session rows under it, and the run-state marks
+ * they paint.
+ *
+ * Two elevations, and nothing else: a row at rest is the shelf itself with a name on it, and a
+ * row that is open is a piece of porcelain lifted a millimetre off that shelf. Hover is not a
+ * third elevation — it is the shelf catching a little more light (`--pill-hover`), so a row can
+ * be traced without anything moving under the cursor.
+ */
 
 .wsGroup {
   display: flex;
   flex-direction: column;
+  margin-bottom: 14px;
 }
 
 .wsRow {
@@ -10,25 +19,30 @@
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  height: 30px;
-  padding: 0 4px 0 6px;
-  border-radius: 6px;
-  color: var(--ink-secondary);
+  height: 36px;
+  padding: 0 6px 0 5px;
+  border-radius: 12px;
+  color: var(--ink-stone);
   transition:
     background-color var(--duration-fast) var(--ease-mechanical),
+    box-shadow var(--duration-normal) var(--ease-mechanical),
     color var(--duration-fast) var(--ease-mechanical);
 }
 
 .wsRow:hover,
-.wsRow[data-active="true"],
 .wsRow[data-menu-open="true"] {
-  background: var(--bg-recessed);
-  color: var(--ink-primary);
+  background: var(--pill-hover);
+  color: var(--ink-hearth);
 }
 
+/*
+ * The project the transcript belongs to is a tint, not a plate: porcelain is kept for the one
+ * row you are actually reading, so the open session is never competing with the group holding it.
+ * Its accent bead says "here" on both rows without either of them being raised.
+ */
 .wsRow[data-active="true"] {
-  color: var(--ink-primary);
-  font-weight: 600;
+  background: transparent;
+  box-shadow: none;
 }
 
 .wsToggle {
@@ -36,32 +50,46 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   height: 100%;
   text-align: left;
+}
+
+.wsToggle:disabled {
+  /* A directory that is gone still has to be readable — it is why the row is there — but not
+     offered. */
+  opacity: 0.55;
 }
 
 .wsChevronBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 22px;
+  width: 18px;
+  height: 24px;
   flex-shrink: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-key);
   color: inherit;
+  transition: background-color var(--duration-fast) var(--ease-mechanical);
 }
 
 .wsChevronBtn:hover {
-  background: var(--line-hairline);
+  background: var(--pill-hover);
 }
 
 .wsChevron {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--ink-muted);
-  transition: transform var(--duration-fast) var(--ease-mechanical);
+  color: var(--ink-mist);
+  transition:
+    transform var(--duration-normal) var(--ease-spring),
+    color var(--duration-fast) var(--ease-mechanical);
+}
+
+.wsRow:hover .wsChevron,
+.wsChevron[data-expanded="true"] {
+  color: var(--ink-stone);
 }
 
 .wsChevron[data-expanded="true"] {
@@ -71,7 +99,11 @@
 .wsName {
   flex: 1;
   min-width: 0;
+  /* A project row is the heading of its own group, so it carries one step of weight the
+     session rows below it do not. */
   font-size: var(--fs-body);
+  font-weight: 500;
+  letter-spacing: -0.005em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -82,29 +114,33 @@
   flex-shrink: 0;
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
-  color: var(--ink-hint);
+  letter-spacing: 0.06em;
+  color: var(--ink-mist);
   white-space: nowrap;
 }
 
+/* Where the transcript is painting: the same bead the composer's status band lights, in the
+   same colour, so "here" means the same thing on both sides of the split. */
 .wsActiveDot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--ink-primary);
+  width: 5.5px;
+  height: 5.5px;
   flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
 }
 
 /*
- * A running turn gets a spinner, a finished one a still dot: motion says "work in
- * progress", a dot says "stopped here". Both are 2px borders so the ring stays crisp.
+ * A running turn gets a spinner, a finished one a still bead: motion says "work in
+ * progress", a bead says "stopped here". Both are 2px borders so the ring stays crisp.
  */
 .spinner {
   flex-shrink: 0;
   width: 10px;
   height: 10px;
-  border: 1.5px solid var(--line-mid);
-  border-top-color: var(--ink-primary);
-  border-radius: 50%;
+  border: var(--stroke-mid) solid var(--hairline-soft);
+  border-top-color: var(--accent);
+  border-radius: var(--radius-pill);
   animation: ws-spin 900ms linear infinite;
 }
 
@@ -130,7 +166,8 @@
 }
 
 .wsRow:hover .rowActions,
-.wsRow[data-menu-open="true"] .rowActions {
+.wsRow[data-menu-open="true"] .rowActions,
+.wsRow[data-active="true"] .rowActions {
   opacity: 1;
 }
 
@@ -144,31 +181,42 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 5px;
-  color: var(--ink-muted);
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  color: var(--ink-mist);
+  transition:
+    background-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical),
+    transform var(--duration-fast) var(--ease-spring);
+}
+
+.inlineIconBtn:hover:not(:disabled) {
+  color: var(--ink-hearth);
+  background: var(--pill-hover);
+  transform: translateY(-1px);
+}
+
+.inlineIconBtn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.emptySessionBtn {
+  align-self: flex-start;
+  height: 26px;
+  padding: 0 10px;
+  margin-left: 2px;
+  font-size: var(--fs-label);
+  color: var(--ink-stone);
+  border-radius: var(--radius-pill);
   transition:
     background-color var(--duration-fast) var(--ease-mechanical),
     color var(--duration-fast) var(--ease-mechanical);
 }
 
-.inlineIconBtn:hover {
-  color: var(--ink-primary);
-  background: var(--line-hairline);
-}
-
-.emptySessionBtn {
-  align-self: flex-start;
-  padding: 5px 8px;
-  font-size: var(--fs-label);
-  color: var(--ink-muted);
-  border-radius: 6px;
-}
-
-.emptySessionBtn:hover {
-  color: var(--ink-primary);
-  background: var(--bg-recessed);
+.emptySessionBtn:hover:not(:disabled) {
+  color: var(--ink-hearth);
+  background: var(--pill-hover);
 }
 
 .sessionRow {
@@ -177,24 +225,25 @@
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  height: 30px;
-  padding: 0 4px 0 8px;
-  border-radius: 6px;
-  color: var(--ink-secondary);
+  height: 34px;
+  padding: 0 5px 0 10px;
+  border-radius: 11px;
+  color: var(--ink-stone);
   transition:
     background-color var(--duration-fast) var(--ease-mechanical),
+    box-shadow var(--duration-normal) var(--ease-mechanical),
     color var(--duration-fast) var(--ease-mechanical);
 }
 
 .sessionRow:hover,
 .sessionRow[data-menu-open="true"] {
-  background: var(--bg-recessed);
-  color: var(--ink-primary);
+  background: var(--pill-hover);
+  color: var(--ink-hearth);
 }
 
 .sessionRow[data-active="true"] {
-  background: var(--bg-recessed);
-  color: var(--ink-primary);
+  background: color-mix(in srgb, var(--accent-soft) 58%, var(--porcelain));
+  color: var(--ink-hearth);
 }
 
 .sessionMain {
@@ -208,21 +257,18 @@
 }
 
 .sessionGlyph {
-  width: 12px;
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  color: var(--ink-faint);
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  color: var(--ink-mist);
 }
 
+/* The open session's mark is the accent bead: the same "here" as the project's, one level down. */
 .sessionGlyph[data-active="true"] {
-  color: var(--ink-primary);
-}
-
-.sessionGlyph[data-pending="true"] {
-  color: var(--ink-primary);
-  font-weight: 700;
+  color: var(--accent);
 }
 
 .sessionTitle {
@@ -239,16 +285,19 @@
   font-weight: 500;
 }
 
+/* Settled is sage, failed is red: the same pair the composer uses for "asleep" and "wrong". */
 .sessionDone {
-  width: 5px;
-  height: 5px;
+  width: 5.5px;
+  height: 5.5px;
   flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--ansi-green);
+  border-radius: var(--radius-pill);
+  background: var(--calm);
+  box-shadow: 0 0 0 2px var(--calm-glow);
 }
 
 .sessionDone[data-error="true"] {
   background: var(--state-danger);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--state-danger) 22%, transparent);
 }
 
 .sessionRight {
@@ -257,15 +306,15 @@
   align-items: center;
   justify-content: flex-end;
   min-width: 26px;
-  height: 22px;
+  height: 24px;
   flex-shrink: 0;
 }
 
 .sessionMeta {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: var(--fs-label);
-  color: var(--ink-hint);
+  font-size: var(--fs-micro);
+  color: var(--ink-mist);
   transition: opacity var(--duration-fast) var(--ease-mechanical);
 }
 
@@ -275,10 +324,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 5px;
-  color: var(--ink-muted);
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  color: var(--ink-mist);
   opacity: 0;
   pointer-events: none;
   transition:
@@ -288,8 +337,8 @@
 }
 
 .sessionMoreBtn:hover {
-  color: var(--ink-primary);
-  background: var(--line-hairline);
+  color: var(--ink-hearth);
+  background: var(--pill-hover);
 }
 
 .sessionRow:hover .sessionMeta,
@@ -314,7 +363,6 @@
   }
 }
 
-
 /*
  * Touch: rows are 30px with hover-only actions. Rows grow to a hittable height and the
  * per-row "new session" button goes away, because the + is only room taken from the
@@ -323,13 +371,13 @@
 @media (hover: none) {
   .wsRow,
   .sessionRow {
-    height: 36px;
+    height: 38px;
   }
 
   .inlineIconBtn,
   .sessionMoreBtn {
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
   }
 
   .wsRow .rowActions [data-new-btn="true"] {

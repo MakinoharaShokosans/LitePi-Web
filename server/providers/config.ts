@@ -11,7 +11,7 @@
 
 import { join } from "node:path";
 import type { ModelCostInput, ModelOverrideInput, ProviderInput } from "../../shared/types.ts";
-import { readObject, writeObject } from "../fs/json-file.ts";
+import { readObject, withJsonFileLock, writeObject } from "../fs/json-file.ts";
 import { HttpError } from "../http/http-error.ts";
 
 export const MODELS_FILE = "models.json";
@@ -219,9 +219,10 @@ export async function saveProvider(agentDir: string, input: ProviderInput): Prom
 	}
 
 	const path = join(agentDir, MODELS_FILE);
-	const config: ModelsConfig = await readObject(path);
-	const providers = providerEntries(config.providers);
-	const existing = providers[id] ?? {};
+	return withJsonFileLock(path, async () => {
+		const config: ModelsConfig = await readObject(path);
+		const providers = providerEntries(config.providers);
+		const existing = providers[id] ?? {};
 
 	// Models the panel cannot show (cost, headers, compat, inputLimits) survive under
 	// the same id: editing a row must not silently drop metadata written by hand.
@@ -253,8 +254,16 @@ export async function saveProvider(agentDir: string, input: ProviderInput): Prom
 				: {}),
 			// An unticked box means "not this", so it writes the negative only when the
 			// file said otherwise; otherwise the field stays absent.
-			...(model.reasoning === true ? { reasoning: true } : before?.reasoning === true ? { reasoning: false } : {}),
-			...(model.image === true ? { input: ["text", "image"] } : beforeInput.includes("image") ? { input: ["text"] } : {}),
+			...(model.reasoning === true
+				? { reasoning: true }
+				: model.reasoning === false && before?.reasoning === true
+					? { reasoning: false }
+					: {}),
+			...(model.image === true
+				? { input: ["text", "image"] }
+				: model.image === false && beforeInput.includes("image")
+					? { input: ["text"] }
+					: {}),
 		};
 		// Prices and sampling parameters are written only when the panel sent them, so a
 		// provider saved from an older console keeps what the file already had.
@@ -315,18 +324,20 @@ export async function saveProvider(agentDir: string, input: ProviderInput): Prom
 	config.$schema ??= MODELS_SCHEMA;
 	config.providers = { ...providers, [id]: merged };
 	await writeObject(path, config);
+	});
 }
 
 /** Removes one provider from `models.json`; other entries and top-level fields stay. */
 export async function removeProvider(agentDir: string, id: string): Promise<void> {
 	const path = join(agentDir, MODELS_FILE);
-	const config: ModelsConfig = await readObject(path);
-	const providers = providerEntries(config.providers);
-	if (providers[id] === undefined) {
-		throw HttpError.notFound(`${id} is not defined in ${MODELS_FILE}`);
-	}
-	const remaining = { ...providers };
-	delete remaining[id];
-	config.providers = remaining;
-	await writeObject(path, config);
+	await withJsonFileLock(path, async () => {
+		const config: ModelsConfig = await readObject(path);
+		const providers = providerEntries(config.providers);
+		if (providers[id] === undefined) {
+			throw HttpError.notFound(`${id} is not defined in ${MODELS_FILE}`);
+		}
+		delete providers[id];
+		config.providers = providers;
+		await writeObject(path, config);
+	});
 }

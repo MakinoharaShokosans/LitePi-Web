@@ -68,16 +68,18 @@ export function CompactionSeam({ entries }: { entries: CompactionEntry[] }) {
 
 	return (
 		<div className={styles.compactionRow}>
-			<button
-				type="button"
-				className={styles.compactionToggle}
-				onClick={() => setOpen((value) => !value)}
-				aria-expanded={open}
-			>
-				<span className={styles.compactionRule} aria-hidden="true" />
-				<span className={styles.compactionText}>{label}</span>
-				<span className={styles.compactionRule} aria-hidden="true" />
-			</button>
+				<div className={styles.compactionSticky}>
+					<button
+						type="button"
+						className={styles.compactionToggle}
+						onClick={() => setOpen((value) => !value)}
+						aria-expanded={open}
+					>
+						<span className={styles.compactionRule} aria-hidden="true" />
+						<span className={styles.compactionText}>{label}</span>
+						<span className={styles.compactionRule} aria-hidden="true" />
+					</button>
+				</div>
 			{open ? (
 				<div className={styles.compactionSummaries}>
 					{entries.map((entry, index) =>

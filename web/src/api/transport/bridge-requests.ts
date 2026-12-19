@@ -23,6 +23,7 @@ import type {
 	ProjectSessions,
 	ProviderInput,
 	ProviderProbe,
+	ProviderProbeInput,
 	ProviderSnapshot,
 	QueueMode,
 	SessionState,
@@ -80,7 +81,8 @@ export interface BridgeRequests {
 	respondExtension(response: ExtensionResponse): Promise<void>;
 	providers(): Promise<ProviderSnapshot>;
 	saveProvider(input: ProviderInput): Promise<ProviderSnapshot>;
-	probeProvider(provider: string): Promise<ProviderProbe>;
+	probeProvider(input: ProviderProbeInput): Promise<ProviderProbe>;
+	syncProviderModels(): Promise<{ changed: boolean }>;
 	removeProvider(id: string): Promise<ProviderSnapshot>;
 	setProviderKey(provider: string, key: string | null): Promise<ProviderSnapshot>;
 	signOutProvider(provider: string): Promise<ProviderSnapshot>;
@@ -304,8 +306,12 @@ export function createRequests(core: RequestCore): BridgeRequests {
 			return core.post<ProviderSnapshot>("/api/providers/remove", { id });
 		},
 
-		probeProvider(provider: string): Promise<ProviderProbe> {
-			return core.post<ProviderProbe>("/api/providers/probe", { provider });
+		syncProviderModels(): Promise<{ changed: boolean }> {
+			return core.post<{ changed: boolean }>("/api/providers/sync-models", {});
+		},
+
+		probeProvider(input: ProviderProbeInput): Promise<ProviderProbe> {
+			return core.post<ProviderProbe>("/api/providers/probe", { ...input });
 		},
 
 		signOutProvider(provider: string): Promise<ProviderSnapshot> {

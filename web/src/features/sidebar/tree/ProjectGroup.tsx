@@ -60,7 +60,6 @@ export interface ProjectGroupProps {
 	/** Set only on the group that owns the session whose menu is open. */
 	sessionMenuPath: string | null;
 	onToggle: (cwd: string, expanded: boolean) => void;
-	onActivate: (cwd: string) => void;
 	onStartSession: (cwd: string) => void;
 	onSwitchSession: (cwd: string, path: string) => void;
 	onOpenMenu: (rect: DOMRect, target: MenuTarget) => void;
@@ -76,15 +75,11 @@ export const ProjectGroup = memo(function ProjectGroup({
 	projectMenuOpen,
 	sessionMenuPath,
 	onToggle,
-	onActivate,
 	onStartSession,
 	onSwitchSession,
 	onOpenMenu,
 	onCloseMenu,
 }: ProjectGroupProps) {
-	// Collapsed, the session rows are hidden, so the run state of the whole group has to
-	// surface on its own row: a finished background turn must not go unnoticed.
-	const groupFlag = expanded ? undefined : worstFlagOf(entry, activeSessionPath, flags);
 	return (
 		<div className={styles.wsGroup}>
 			<div
@@ -100,7 +95,7 @@ export const ProjectGroup = memo(function ProjectGroup({
 					aria-label={`${entry.name} 展开或收起`}
 				>
 					<span className={styles.wsChevron} data-expanded={expanded ? "true" : "false"}>
-						<SvgIcon name="chevronRight" size={12} />
+						<SvgIcon name="chevronRight" size={16} />
 					</span>
 				</button>
 				<button
@@ -108,22 +103,11 @@ export const ProjectGroup = memo(function ProjectGroup({
 					className={styles.wsToggle}
 					title={entry.exists ? `${entry.name} · ${entry.cwd}` : `${entry.cwd} 已不存在`}
 					disabled={!entry.exists}
-					onClick={() => onActivate(entry.cwd)}
+					onClick={() => onToggle(entry.cwd, expanded)}
 				>
-					<SvgIcon name={expanded ? "folderOpen" : "folder"} size={14} />
+					<SvgIcon name={expanded ? "folderOpen" : "folder"} size={20} />
 					<span className={styles.wsName}>{entry.name}</span>
-					{/* Run state belongs to a session row: one workspace can hold many sessions, so
-					    a spinner here would not say which one is running. Only a finished run
-					    surfaces on the group, and only while its rows are hidden. */}
-					{groupFlag === "done" || groupFlag === "error" ? (
-						<span
-							className={styles.sessionDone}
-							data-error={groupFlag === "error" ? "true" : "false"}
-							title={groupFlag === "error" ? "有会话的上一次后台运行失败" : "有会话的后台运行已结束"}
-						/>
-					) : null}
-					{/* A directory with no pi process: the row says so instead of pretending. */}
-					{entry.running ? null : <span className={styles.wsStatus}>未启动</span>}
+					{/* A directory with no pi process: the row stays quiet until the user opens a session. */}
 					{active ? <span className={styles.wsActiveDot} title="当前工作区" /> : null}
 				</button>
 
@@ -136,7 +120,7 @@ export const ProjectGroup = memo(function ProjectGroup({
 						aria-label={`在 ${entry.name} 新建会话`}
 						onClick={() => onStartSession(entry.cwd)}
 					>
-						<SvgIcon name="plus" size={12} />
+						<SvgIcon name="plus" size={16} />
 					</button>
 					<button
 						type="button"
@@ -195,7 +179,7 @@ export const ProjectGroup = memo(function ProjectGroup({
 										onClick={() => onSwitchSession(entry.cwd, session.path)}
 									>
 										<span className={styles.sessionGlyph} data-active={sessionActive ? "true" : "false"}>
-											{sessionActive ? "●" : "·"}
+											<SvgIcon name="note" size={18} />
 										</span>
 										<span className={styles.sessionTitle}>{sessionLabel(session)}</span>
 										{flag?.state === "running" ? (

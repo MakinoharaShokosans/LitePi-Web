@@ -44,6 +44,7 @@ export type {
 	ProviderCatalogEntry,
 	ProviderInput,
 	ProviderProbe,
+	ProviderProbeInput,
 	ProviderSnapshot,
 	ProviderView,
 	QueueMode,

@@ -1,22 +1,11 @@
-/**
- * API 端点: the two files pi reads at startup for model access, reached from the console.
- *
- * Two halves, two mechanisms. 默认模型 writes three leaves of the agent directory's
- * `settings.json` and waits for the next pi start, so it saves on demand and says so.
- * 供应商与凭证 edits `models.json` and `auth.json` through the panel, which owns its own
- * reload offer; embedding it here keeps one editing surface for a provider rather than a
- * second one that would drift.
- */
-
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { SettingsSnapshot } from "../../../api/types.ts";
-import { SaveButton } from "../../../primitives/index.ts";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ProviderSnapshot, SettingsSnapshot } from "../../../api/types.ts";
+import { SvgIcon, SaveButton } from "../../../primitives/index.ts";
 import { useConsole } from "../../../state/console-store.tsx";
 import { ProvidersPanel } from "../../providers/ProvidersPanel.tsx";
-import styles from "../SettingsControls.module.css";
+import styles from "./EndpointsPane.module.css";
 import shellStyles from "../SettingsDialog.module.css";
 
-/** The three leaves this section owns; everything else in the file is not its business. */
 const DEFAULTS = {
 	provider: "defaultProvider",
 	model: "defaultModel",
@@ -31,31 +20,52 @@ interface Defaults {
 
 const EMPTY: Defaults = { provider: "", model: "", thinking: "" };
 
-/**
- * A stored value that the running bridge does not offer — no pi process means no model
- * list at all — still has to be shown. A select whose value has no matching option silently
- * displays the first one, which would say "unset" about a file that says otherwise.
- */
-function StoredOption({ value, known }: { value: string; known: boolean }) {
-	if (value === "" || known) return null;
-	return <option value={value}>{`${value}（当前列表里没有）`}</option>;
-}
-
-/** A settings value may be a number or a list; this section only ever reads strings. */
 function textOf(values: Record<string, unknown>, key: string): string {
 	const raw = values[key];
 	return typeof raw === "string" ? raw : "";
 }
 
+function modelValue(provider: string, id: string): string {
+	return provider.length > 0 && id.length > 0 ? `${provider}/${id}` : "";
+}
+
+function StoredModelOption({ value, known }: { value: string; known: boolean }) {
+	if (value === "" || known) return null;
+	return <option value={value}>{`${value}（当前列表里没有）`}</option>;
+}
+
+function CopyPath({ path, label }: { path: string; label: string }) {
+	const [copied, setCopied] = useState(false);
+	return (
+		<div className={styles.pathRow}>
+			<code title={path}>{path}</code>
+			<button
+				type="button"
+				className={styles.copyPath}
+				aria-label={`复制${label}路径`}
+				title={`复制${label}路径`}
+				onClick={() => {
+					void navigator.clipboard?.writeText(path).then(() => {
+						setCopied(true);
+						window.setTimeout(() => setCopied(false), 1200);
+					});
+				}}
+			>
+				<SvgIcon name={copied ? "check" : "copy"} size={14} />
+			</button>
+		</div>
+	);
+}
+
 export function EndpointsPane() {
 	const { state, settings, saveSettings } = useConsole();
 	const [snapshot, setSnapshot] = useState<SettingsSnapshot | null>(null);
+	const [providerSnapshot, setProviderSnapshot] = useState<ProviderSnapshot | null>(null);
 	const [saved, setSaved] = useState<Defaults>(EMPTY);
 	const [draft, setDraft] = useState<Defaults>(EMPTY);
 	const [error, setError] = useState<string | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
-	/** The button's check mark is a moment, not a state: the truth is `dirty` right after. */
 	const [justSaved, setJustSaved] = useState(false);
 	const savedTimerRef = useRef<number | null>(null);
 
@@ -88,21 +98,8 @@ export function EndpointsPane() {
 		[],
 	);
 
-	/** One row per provider the picker offers, in the order the picker shows them. */
-	const providers = useMemo(() => {
-		const seen = new Map<string, string>();
-		for (const model of state.models) {
-			if (!seen.has(model.provider)) seen.set(model.provider, model.provider);
-		}
-		return [...seen.keys()];
-	}, [state.models]);
-
-	/** Every model, or only the chosen provider's; an unset provider lists them all. */
-	const models = useMemo(
-		() => state.models.filter((model) => draft.provider === "" || model.provider === draft.provider),
-		[state.models, draft.provider],
-	);
-
+	const models = state.models;
+	const selectedModel = modelValue(draft.provider, draft.model);
 	const dirty = draft.provider !== saved.provider || draft.model !== saved.model || draft.thinking !== saved.thinking;
 
 	const save = async () => {
@@ -127,7 +124,7 @@ export function EndpointsPane() {
 			setJustSaved(true);
 			if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current);
 			savedTimerRef.current = window.setTimeout(() => setJustSaved(false), 1400);
-			setNotice("已写入 settings.json；pi 下次启动时生效（在上面的供应商面板里可以现在重载）。");
+			setNotice("默认模型已保存；pi 下次启动时生效。");
 			setError(null);
 		} catch (failure) {
 			setError(failure instanceof Error ? failure.message : "写入 settings.json 失败");
@@ -137,60 +134,35 @@ export function EndpointsPane() {
 	};
 
 	return (
-		<div className={shellStyles.tabBody}>
+		<div className={`${shellStyles.tabBody} ${styles.endpoints}`}>
 			<section className={styles.group}>
-				<h3 className={styles.groupTitle}>默认模型</h3>
-				<p className={shellStyles.footnote}>
-					新建会话时 pi 用的起点。写进 <code>{snapshot?.path ?? "settings.json"}</code>，重启 pi 后生效。
-				</p>
+				<div className={styles.groupHeading}>
+					<div>
+						<h3 className={styles.groupTitle}>默认模型</h3>
+						<p className={shellStyles.footnote}>新建会话时使用的模型和思考级别。</p>
+					</div>
+				</div>
 
 				<div className={styles.groupCard}>
 					<div className={styles.row}>
 						<div className={styles.rowText}>
-							<span className={styles.rowLabel}>供应商</span>
-							<span className={styles.rowHint}>留空表示不指定，由 pi 用内置顺序挑。</span>
+							<span className={styles.rowLabel}>默认模型</span>
+							<span className={styles.rowHint}>供应商和模型会一起保存，避免组合错配。</span>
 						</div>
 						<select
 							className={styles.select}
-							value={draft.provider}
-							aria-label="默认供应商"
+							value={selectedModel}
+							aria-label="默认模型"
 							onChange={(event) => {
-								// A model from another provider would point at a pair that does not exist,
-								// so changing the box clears the model and asks for a new one.
-								setDraft((current) => ({ ...current, provider: event.target.value, model: "" }));
+								const [provider = "", ...id] = event.target.value.split("/");
+								setDraft((current) => ({ ...current, provider, model: id.join("/") }));
 							}}
 						>
 							<option value="">（不指定）</option>
-							<StoredOption value={draft.provider} known={providers.includes(draft.provider)} />
-							{providers.map((provider) => (
-								<option key={provider} value={provider}>
-									{provider}
-								</option>
-							))}
-						</select>
-					</div>
-
-					<div className={styles.row}>
-						<div className={styles.rowText}>
-							<span className={styles.rowLabel}>模型</span>
-							<span className={styles.rowHint}>
-								{draft.provider === "" ? "全部可用模型。" : `${draft.provider} 的模型。`}
-							</span>
-						</div>
-						<select
-							className={styles.select}
-							value={draft.model}
-							aria-label="默认模型"
-							onChange={(event) => setDraft((current) => ({ ...current, model: event.target.value }))}
-						>
-							<option value="">（不指定）</option>
-							<StoredOption
-								value={draft.model}
-								known={models.some((model) => model.id === draft.model)}
-							/>
+							<StoredModelOption value={selectedModel} known={models.some((model) => modelValue(model.provider, model.id) === selectedModel)} />
 							{models.map((model) => (
-								<option key={`${model.provider}/${model.id}`} value={model.id}>
-									{draft.provider === "" ? `${model.provider} / ${model.name}` : model.name}
+								<option key={modelValue(model.provider, model.id)} value={modelValue(model.provider, model.id)}>
+									{model.provider} / {model.name}
 								</option>
 							))}
 						</select>
@@ -199,7 +171,7 @@ export function EndpointsPane() {
 					<div className={styles.row}>
 						<div className={styles.rowText}>
 							<span className={styles.rowLabel}>思考级别</span>
-							<span className={styles.rowHint}>这个模型默认花多少推理预算。</span>
+							<span className={styles.rowHint}>这个模型默认使用的推理预算。</span>
 						</div>
 						<select
 							className={styles.select}
@@ -208,48 +180,42 @@ export function EndpointsPane() {
 							onChange={(event) => setDraft((current) => ({ ...current, thinking: event.target.value }))}
 						>
 							<option value="">（不指定）</option>
-							<StoredOption value={draft.thinking} known={state.thinkingLevels.some((level) => level === draft.thinking)} />
-							{state.thinkingLevels.map((level) => (
-								<option key={level} value={level}>
-									{level}
-								</option>
-							))}
+							{state.thinkingLevels.map((level) => <option key={level} value={level}>{level}</option>)}
 						</select>
 					</div>
 				</div>
 
 				{error !== null ? <p className={shellStyles.errorText}>{error}</p> : null}
 				{notice !== null ? <p className={shellStyles.footnote}>{notice}</p> : null}
-
-				<div className={shellStyles.saveBar}>
-					<span className={shellStyles.saveState}>
-						{dirty ? "默认模型有未保存的改动" : snapshot?.problems.length ? "文件里有 pi 不接受的值" : "与磁盘一致"}
-					</span>
+				<div className={styles.saveBar}>
+					<span className={shellStyles.saveState}>{dirty ? "默认模型有未保存的改动" : snapshot?.problems.length ? "文件里有 pi 不接受的值" : "与磁盘一致"}</span>
 					<div className={shellStyles.saveActions}>
-						<button
-							type="button"
-							className={styles.plainButton}
-							disabled={!dirty || busy}
-							onClick={() => setDraft(saved)}
-						>
-							放弃改动
-						</button>
-						<SaveButton
-							dirty={dirty}
-							busy={busy}
-							saved={justSaved}
-							onSave={() => {
-								setJustSaved(false);
-								void save();
-							}}
-						/>
+						<button type="button" className={styles.plainButton} disabled={!dirty || busy} onClick={() => setDraft(saved)}>放弃改动</button>
+						<SaveButton dirty={dirty} busy={busy} saved={justSaved} onSave={() => { setJustSaved(false); void save(); }} />
 					</div>
 				</div>
 			</section>
 
 			<section className={styles.group}>
-				<h3 className={styles.groupTitle}>供应商与凭证</h3>
-				<ProvidersPanel embedded />
+				<div className={styles.groupHeading}>
+					<h3 className={styles.groupTitle}>供应商</h3>
+				</div>
+				<ProvidersPanel embedded onSnapshotChange={setProviderSnapshot} />
+			</section>
+
+			<section className={styles.group}>
+				<div className={styles.groupHeading}>
+					<div>
+						<h3 className={styles.groupTitle}>本地配置文件</h3>
+						<p className={shellStyles.footnote}>点击复制路径；密钥文件不会回传到界面。</p>
+					</div>
+				</div>
+				<div className={styles.pathsCard}>
+					{providerSnapshot ? <>
+						<CopyPath path={providerSnapshot.modelsFile} label="models.json" />
+						<CopyPath path={providerSnapshot.authFile} label="auth.json" />
+					</> : <span className={shellStyles.footnote}>正在读取配置路径…</span>}
+				</div>
 			</section>
 		</div>
 	);

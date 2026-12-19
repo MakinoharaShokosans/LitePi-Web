@@ -2,13 +2,14 @@
  * The connection half of the paint commands: what the bridge reports, and how a tab finds it
  * again after a login, a dropped link or a pruned project.
  *
- * Nothing here decides which conversation is on screen. It asks `session.ts` to paint one,
- * which is the only order that works: a repaint needs a session, a session needs nothing.
+ * Nothing here decides which conversation is on screen: a repaint paints what the bridge
+ * reports and stops there. Starting pi is a separate click.
  */
 
+import { connectedStatus } from "../../model/bridge-gate.ts";
 import type { BootstrapPayload, ProjectSessions } from "../../../api/types.ts";
 import type { ConsoleActions } from "../../console-store.tsx";
-import { type PaintWiring, type SessionPaint } from "./session.ts";
+import type { PaintWiring } from "./session.ts";
 
 /** The wiring a connection command needs: the transport, plus a stream it may have to rebuild. */
 export interface ConnectionWiring extends PaintWiring {
@@ -27,11 +28,8 @@ export interface ConnectionPaint {
 	readonly reloadFromBridge: () => Promise<void>;
 }
 
-/** Builds the connection commands around an already-built session set. */
-export function createConnectionPaint(
-	{ client, dispatch, rebuildStream }: ConnectionWiring,
-	{ startPainted }: SessionPaint,
-): ConnectionPaint {
+/** Builds the connection commands. */
+export function createConnectionPaint({ client, dispatch, rebuildStream }: ConnectionWiring): ConnectionPaint {
 	// ---------------------------------------------------------------------------
 	// What the bridge reports
 	// ---------------------------------------------------------------------------
@@ -56,7 +54,9 @@ export function createConnectionPaint(
 	 */
 	const checkPreflight = async (refresh?: boolean): Promise<void> => {
 		try {
-			dispatch({ type: "set_preflight", report: await client.preflight(refresh) });
+			const report = await client.preflight(refresh);
+			// The flag says who asked: a re-check is the operator asking to see the strip again.
+			dispatch({ type: "set_preflight", report, refresh: refresh === true });
 		} catch {
 			// The report is machine state, not console state: a failed check is worth no bar.
 		}
@@ -97,7 +97,12 @@ export function createConnectionPaint(
 		}
 		const payload = await bootstrapOrAnyProject();
 		client.setWorkspace(payload.project.cwd);
-		dispatch({ type: "hydrate", payload: await startPainted(payload) });
+		// A repaint starts nothing: a login and a retry usually follow a load that painted a file,
+		// and a deleted project lands on whatever is left — neither is a click on a conversation.
+		dispatch({ type: "hydrate", payload });
+		// A repaint is the one moment the transport may have changed under this tab (a login, a
+		// retry that found the bridge), so the link status is restated from the transport itself.
+		dispatch({ type: "set_connection", connection: connectedStatus(client.mode) });
 		// A repaint is the one moment a mounted drive or a pruned project can have changed.
 		void checkPreflight();
 	};
