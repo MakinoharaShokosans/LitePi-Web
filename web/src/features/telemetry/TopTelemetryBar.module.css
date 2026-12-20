@@ -144,46 +144,12 @@
   color: var(--ink-inverse);
 }
 
-/* Stopping a run is the one destructive action in this bar, so it reads as one. */
-.stopButton {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 30px;
-  padding: 0 14px;
-  border: none;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--state-danger) 12%, var(--bg-recessed));
-  color: var(--state-danger);
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  cursor: pointer;
-}
-
-.stopButton:hover {
-  background: var(--state-danger);
-  color: var(--ink-inverse);
-}
-
 .right {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-/* No process behind the painted session: the state the console exists to make visible. */
-.idlePill {
-  padding: 5px 12px;
-  border: none;
-  border-radius: 999px;
-  background: var(--bg-recessed);
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  color: var(--ink-muted);
-  white-space: nowrap;
-}
-
-/* Configuration written but not loaded: amber, quiet, and gone once it is applied. */
 .staleMark {
   display: inline-flex;
   align-items: center;
@@ -235,30 +201,4 @@
   }
 }
 
-/* The stop glyph is an outlined square, which inside a red rounded border reads as an
-   empty box. Filling it makes the one dangerous control in the bar readable at a glance. */
-.stopButton svg rect {
-  fill: currentColor;
-}
-
-/* Phone: an icon for stopping, because the top bar has four other controls and a word
-   here pushes them off the edge. The border goes too: a filled square is the signal. */
-@media (max-width: 700px) {
-  .stopLabel {
-    display: none;
-  }
-
-  .stopButton {
-    width: 30px;
-    height: 28px;
-    justify-content: center;
-    padding: 0;
-    border-color: transparent;
-    background: transparent;
-  }
-
-  .stopButton:hover {
-    background: transparent;
-    color: var(--state-danger);
-  }
-}
+  /* Phone: the top bar only contains inspectors; no stop control lives here. */

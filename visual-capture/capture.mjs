@@ -222,8 +222,44 @@ try {
 	await requireButton("添加供应商");
 	await pause(350);
 	if (!(await evaluate('Boolean(document.querySelector(\'[data-editing="true"]\'))'))) throw new Error("Provider editor did not open");
-	await evaluate("document.querySelector('[role=tabpanel]')?.scrollTo({top: document.querySelector('[role=tabpanel]').scrollHeight, behavior: 'instant'})");
+	await evaluate(`(() => {
+		const add = [...document.querySelectorAll('button')].find(button => button.innerText.trim() === '添加模型');
+		if (!add) throw new Error('Add model button not found');
+		add.click();
+		return true;
+	})()`);
+	await pause(100);
+	for (let i = 0; i < 5; i += 1) {
+		await evaluate(`(() => { const button = [...document.querySelectorAll('button')].find(button => button.innerText.trim() === '添加模型'); if (!button) throw new Error('Add model button disappeared'); button.click(); return true; })()`);
+		await pause(100);
+	}
+	await evaluate(`(() => {
+		const values = [
+			['gpt-6-astra', 'OpenAI: GPT-6 Astra', '128000'],
+			['gpt-6-sol', 'OpenAI: GPT-6 Sol', '128000'],
+			['gpt-6.1-sol', 'OpenAI: GPT-6.1 Sol', '128000'],
+			['codex-auto-review', 'Codex Auto Review', '128000'],
+			['gpt-6.1-terra', 'OpenAI: GPT-6.1 Terra', '252000'],
+			['gpt-6.2-sol', 'OpenAI: GPT-6.2 Sol', '128000'],
+			['gpt-6.2-astra', 'OpenAI: GPT-6.2 Astra', '128000'],
+		];
+		const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+		for (const [index, row] of [...document.querySelectorAll('[class*="modelRow"]')].entries()) {
+			for (const [column, value] of values[index].entries()) {
+				const input = row.querySelectorAll('input')[column];
+				setter.call(input, value);
+				input.dispatchEvent(new Event('input', { bubbles: true }));
+				input.dispatchEvent(new Event('change', { bubbles: true }));
+			}
+		}
+		return true;
+	})()`);
+	await pause(350);
 	await captureOverlay("overlays/provider-editor.png", '[data-editing="true"]', "Provider editor");
+	await call("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+	await pause(250);
+	await captureOverlay("overlays/mobile-provider-editor.png", '[data-editing="true"]', "Mobile provider editor");
+	await call("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
 	await requireButton("关闭右侧抽屉");
 	await closeTopDialog();
 	await pause(350);

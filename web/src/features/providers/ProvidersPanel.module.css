@@ -11,7 +11,7 @@
   flex-direction: column;
   gap: 14px;
   /* Bottom room so the last block does not sit on the modal border. */
-  padding: 14px 18px 20px;
+  padding: 18px 24px 24px;
 }
 
 /* Embedded in the settings dialog, the surrounding section already pads: a second frame
@@ -64,15 +64,26 @@
   gap: 8px;
 }
 
-.section[data-editing="true"] {
-  padding-top: 12px;
-  border-top: 1px solid var(--line-hairline);
-}
-
 .sectionHead {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.section[data-editing="true"] {
+  gap: 16px;
+  padding: 16px 24px 24px;
+  overflow-y: auto;
+}
+
+.editorToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 34px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line-hairline) 42%, transparent);
 }
 
 .sectionTitle {
@@ -85,6 +96,7 @@
   color: var(--ink-primary);
   white-space: nowrap;
 }
+
 
 .sectionCount {
   font-size: var(--fs-micro);
@@ -141,16 +153,13 @@
 }
 
 .textButton {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-  height: 22px;
-  padding: 0 2px;
-  border: none;
-  background: transparent;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-recessed) 74%, var(--bg-paper));
   color: var(--ink-secondary);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--fs-label);
   cursor: pointer;
   white-space: nowrap;
@@ -232,6 +241,10 @@
 @media (max-width: 700px) {
   .panel {
     padding: 10px 12px 16px;
+  }
+
+  .section[data-editing="true"] {
+    padding: 12px;
   }
 }
 

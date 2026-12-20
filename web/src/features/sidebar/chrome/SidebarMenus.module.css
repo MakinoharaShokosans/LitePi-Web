@@ -1,17 +1,37 @@
-/* 行菜单: the menu a row's more button opens, placed in the viewport because the rail would clip it. */
+/*
+ * 行菜单: the menu a row's more button opens, placed in the viewport because the rail would clip it.
+ *
+ * The same layering the composer's menus use, one step smaller: a card of porcelain glass with a
+ * floor of its own, rows that are the shelf until the cursor finds them, and one destructive row
+ * that says so in the failure red rather than in the accent.
+ */
 
 .moreMenu {
   position: fixed;
   z-index: 600;
-  min-width: 152px;
-  padding: 4px;
-  border-radius: 8px;
-  border: 1px solid var(--line-hairline);
-  background: var(--bg-panel);
-  box-shadow: var(--shadow-menu);
+  min-width: 168px;
+  padding: 6px;
+  border-radius: var(--radius-menu);
+  background: var(--popover-glass);
+  backdrop-filter: var(--blur-pop);
+  box-shadow: var(--shadow-popover);
   display: flex;
   flex-direction: column;
   gap: 2px;
+  animation: menu-emerge var(--duration-normal) var(--ease-mechanical) both;
+}
+
+/* A menu that appears where the eye is already looking should arrive, not pop: 6px of travel and
+   a shade of scale, both invisible on their own. */
+@keyframes menu-emerge {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .menuItem,
@@ -20,21 +40,32 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 6px 10px;
-  border-radius: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-row);
   font-size: var(--fs-label);
   text-align: left;
-  color: var(--ink-primary);
-  transition: background-color var(--duration-fast) var(--ease-mechanical);
+  color: var(--ink-stone);
+  transition:
+    background-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical),
+    transform var(--duration-fast) var(--ease-mechanical);
 }
 
-.menuItem:hover,
-.menuItemDanger:hover {
-  background: var(--bg-recessed);
+.menuItem:hover:not(:disabled) {
+  background: var(--pill-hover);
+  color: var(--ink-hearth);
+  transform: translateX(2px);
 }
 
 .menuItemDanger {
-  color: var(--ink-secondary);
+  color: var(--state-danger);
+}
+
+.menuItemDanger:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--state-danger);
+  transform: translateX(2px);
 }
 
 .menuItem:disabled,
@@ -43,11 +74,13 @@
   cursor: not-allowed;
 }
 
-.menuItem:disabled:hover,
-.menuItemDanger:disabled:hover {
-  background: transparent;
-}
+@media (prefers-reduced-motion: reduce) {
+  .moreMenu {
+    animation: none;
+  }
 
-.menuItemDanger:hover {
-  color: var(--ink-primary);
+  .menuItem:hover:not(:disabled),
+  .menuItemDanger:hover:not(:disabled) {
+    transform: none;
+  }
 }

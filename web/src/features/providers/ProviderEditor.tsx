@@ -43,8 +43,7 @@ export function ProviderEditor({ draft, problems, busy, probe, catalog, onPatch,
 
 	return (
 		<section className={panelStyles.section} data-editing="true">
-			<div className={panelStyles.sectionHead}>
-				<span className={panelStyles.sectionTitle}>{draft.existing ? `编辑 ${draft.id}` : "接入新供应商"}</span>
+			<div className={`${panelStyles.sectionHead} ${panelStyles.editorToolbar}`}>
 				<div className={panelStyles.sectionActions}>
 					<button type="button" className={panelStyles.textButton} onClick={onProbe} disabled={busy || probe.kind === "busy"}>获取模型</button>
 					<button type="button" className={panelStyles.textButton} onClick={onCancel}>取消</button>

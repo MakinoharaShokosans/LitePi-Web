@@ -5,9 +5,9 @@
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
-  padding: 14px 16px;
+  padding: var(--space-4);
   font-size: var(--fs-label);
-  color: var(--ink-secondary);
+  color: var(--ink-stone);
 }
 
 .pathRow {
@@ -21,34 +21,42 @@
 .pathText {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 5px 7px;
-  border: 1px solid var(--line-hairline);
-  border-radius: var(--radius-micro);
-  background: var(--bg-recessed);
+  padding: 6px 10px;
+  border-radius: var(--radius-row);
+  background: var(--well-bg);
+  box-shadow: var(--shadow-well);
   font-family: var(--font-mono);
   font-size: var(--fs-label);
-  line-height: 1.45;
-  color: var(--ink-secondary);
+  line-height: 1.5;
+  color: var(--ink-stone);
   overflow-wrap: anywhere;
 }
 
 .stepButton,
 .plainButton {
   flex-shrink: 0;
-  height: 26px;
-  padding: 0 9px;
-  border: 1px solid var(--line-hairline);
-  border-radius: var(--radius-micro);
+  height: 28px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
   background: none;
   font-family: var(--font-mono);
   font-size: var(--fs-label);
-  color: var(--ink-secondary);
+  color: var(--ink-stone);
+  transition:
+    background-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical),
+    transform var(--duration-fast) var(--ease-spring);
 }
 
 .stepButton:hover:not(:disabled),
 .plainButton:hover {
-  border-color: var(--line-strong);
-  color: var(--ink-primary);
+  background: var(--pill-hover);
+  color: var(--ink-hearth);
+}
+
+.stepButton:active:not(:disabled),
+.plainButton:active {
+  transform: scale(0.96);
 }
 
 /* Nothing above a filesystem root, so the button says so instead of guessing a path. */
@@ -71,24 +79,33 @@
 .rootChip {
   display: inline-flex;
   align-items: center;
-  max-width: 160px;
-  height: 22px;
-  padding: 0 7px;
+  max-width: 168px;
+  height: 24px;
+  padding: 0 9px;
   overflow: hidden;
-  border: 1px solid var(--line-hairline);
-  border-radius: var(--radius-micro);
+  border-radius: var(--radius-pill);
   background: none;
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--ink-secondary);
+  color: var(--ink-stone);
+  transition:
+    background-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical),
+    box-shadow var(--duration-normal) var(--ease-mechanical);
 }
 
-.rootChip:hover,
+.rootChip:hover {
+  background: var(--pill-hover);
+  color: var(--ink-hearth);
+}
+
+/* The place you are already looking at: porcelain, with the light along its top edge. */
 .rootChip[data-active="true"] {
-  border-color: var(--line-strong);
-  color: var(--ink-primary);
+  background: linear-gradient(180deg, var(--porcelain) 0%, var(--porcelain-low) 100%);
+  box-shadow: var(--shadow-porcelain);
+  color: var(--ink-hearth);
 }
 
 /* A directory that exists but cannot be read: the marker matches the skills pane's warnings. */
@@ -97,8 +114,8 @@
   padding-left: 9px;
   border-left: 2px solid var(--state-warn);
   font-size: var(--fs-label);
-  line-height: 1.5;
-  color: var(--ink-secondary);
+  line-height: 1.55;
+  color: var(--ink-stone);
 }
 
 .filterRow {
@@ -111,30 +128,37 @@
 .filterInput {
   flex: 1 1 auto;
   min-width: 0;
-  height: 28px;
-  padding: 0 9px;
-  border: 1px solid var(--line-mid);
-  border-radius: var(--radius-micro);
-  background: var(--bg-paper);
+  height: 32px;
+  padding: 0 11px;
+  border-radius: var(--radius-row);
+  background: var(--well-bg);
+  box-shadow: var(--shadow-well);
   font-family: var(--font-mono);
   font-size: var(--fs-label);
-  color: var(--ink-primary);
+  color: var(--ink-hearth);
+  transition:
+    background-color var(--duration-normal) var(--ease-mechanical),
+    box-shadow var(--duration-normal) var(--ease-mechanical);
 }
 
 .filterInput::placeholder {
-  color: var(--ink-hint);
+  color: var(--ink-mist);
 }
 
 .filterInput:focus {
-  border-color: var(--line-strong);
+  background: var(--porcelain);
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    0 0 24px -8px var(--accent-glow);
+  outline: none;
 }
 
 .count {
   flex-shrink: 0;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: var(--fs-label);
-  color: var(--ink-muted);
+  font-size: var(--fs-micro);
+  color: var(--ink-mist);
 }
 
 .hiddenToggle {
@@ -144,7 +168,7 @@
   flex-shrink: 0;
   font-family: var(--font-mono);
   font-size: var(--fs-label);
-  color: var(--ink-muted);
+  color: var(--ink-stone);
   cursor: pointer;
   user-select: none;
 }
@@ -152,7 +176,7 @@
 .hiddenToggle input {
   width: 12px;
   height: 12px;
-  accent-color: var(--ink-primary);
+  accent-color: var(--accent);
   cursor: pointer;
 }
 
@@ -173,32 +197,34 @@
 .row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   width: 100%;
   min-width: 0;
-  padding: 5px 7px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-micro);
+  height: 30px;
+  padding: 0 9px;
+  border-radius: var(--radius-row);
   background: none;
   font-family: var(--font-mono);
   font-size: var(--fs-label);
   text-align: left;
-  color: var(--ink-secondary);
+  color: var(--ink-stone);
+  transition:
+    background-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical);
 }
 
 .row:hover {
-  border-color: var(--line-hairline);
-  background: var(--bg-recessed);
-  color: var(--ink-primary);
+  background: var(--pill-hover);
+  color: var(--ink-hearth);
 }
 
 .rowIcon {
   flex-shrink: 0;
-  color: var(--ink-faint);
+  color: var(--ink-mist);
 }
 
 .row:hover .rowIcon {
-  color: var(--ink-primary);
+  color: var(--ink-hearth);
 }
 
 .rowName {
@@ -211,22 +237,22 @@
 
 /* Revealed on request, so the row stays one line and still says what it is. */
 .row[data-hidden="true"] {
-  color: var(--ink-hint);
+  color: var(--ink-mist);
 }
 
 .hiddenTag {
   flex-shrink: 0;
   font-size: var(--fs-micro);
   letter-spacing: 0.02em;
-  color: var(--ink-hint);
+  color: var(--ink-mist);
 }
 
 .note {
   margin: 0;
   font-family: var(--font-mono);
   font-size: var(--fs-label);
-  line-height: 1.5;
-  color: var(--ink-hint);
+  line-height: 1.6;
+  color: var(--ink-stone);
 }
 
 .quiet {
@@ -234,15 +260,15 @@
   text-align: center;
   font-family: var(--font-mono);
   font-size: var(--fs-label);
-  color: var(--ink-hint);
+  color: var(--ink-stone);
 }
 
 .errorText {
   margin: 0;
   font-family: var(--font-mono);
   font-size: var(--fs-label);
-  line-height: 1.5;
-  color: var(--ink-secondary);
+  line-height: 1.55;
+  color: var(--ink-stone);
 }
 
 .footer {
@@ -252,19 +278,28 @@
   gap: 8px;
 }
 
-/* The one action that ends the pick: it names the open directory, not a highlighted row. */
+/* The one action that ends the pick: it names the open directory, not a highlighted row. The
+   only filled capsule in the dialog, so it is never mistaken for another step. */
 .pickButton {
-  height: 28px;
-  padding: 0 12px;
-  border: 1px solid var(--ink-primary);
-  border-radius: var(--radius-micro);
-  background: var(--ink-primary);
+  height: 32px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  background: var(--ink-hearth);
   font-family: var(--font-mono);
   font-size: var(--fs-label);
-  color: var(--ink-inverse);
+  letter-spacing: 0.02em;
+  color: var(--bg-paper);
+  transition:
+    background-color var(--duration-fast) var(--ease-mechanical),
+    transform var(--duration-normal) var(--ease-spring),
+    box-shadow var(--duration-normal) var(--ease-mechanical);
 }
 
 .pickButton:hover {
-  border-color: var(--ink-secondary);
-  background: var(--ink-secondary);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--ink-hearth) 55%, transparent);
+}
+
+.pickButton:active {
+  transform: scale(0.97);
 }

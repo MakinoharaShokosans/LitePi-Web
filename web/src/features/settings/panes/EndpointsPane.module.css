@@ -67,6 +67,11 @@
   width: 100%;
   min-width: 0;
   height: 44px;
+  border-radius: 16px;
+}
+
+.select :global(input) {
+  height: 44px;
   padding: 0 16px;
   border: 0;
   border-radius: 16px;
@@ -75,9 +80,14 @@
   box-shadow: 0 5px 18px color-mix(in srgb, var(--ink-primary) 6%, transparent);
 }
 
-.select:focus-visible {
+.select :global(input:focus) {
+  border: 0;
   outline: 2px solid color-mix(in srgb, var(--accent) 62%, transparent);
   outline-offset: 2px;
+}
+
+.select :global([role="listbox"]) {
+  border-radius: 16px;
 }
 
 .saveBar {

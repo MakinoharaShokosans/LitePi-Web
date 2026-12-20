@@ -33,6 +33,51 @@ All notable changes are listed here. The format follows
 
 ### Changed
 
+- **The rail is cut from the same material as the prompt.** The sidebar was the console's neutral
+  grey column with 6px corners and boxed-in rows; it now sits on the composer's warm shelf — a wash
+  at the top, one hairline at its edge, and a single elevation for the row you are actually
+  reading. A project row is a section heading with a bead when the transcript is inside it; the
+  open session is the one piece of porcelain in the tree, so the two never compete. Running is the
+  accent ring, finished is a sage bead, failed stays red — the same three states, in the same
+  colours, on both sides of the split.
+- **Every control on the rail is a disc or a well.** The filter field and the sidebar's own dialog
+  inputs are cut into the surface (`--well-bg` plus `--shadow-well`) and become porcelain with an
+  accent rim when focused; its glyph buttons are 26px discs with no outline until the cursor finds
+  them; the shortcut next to 设置 is a key cap, the same porcelain as the ones under the prompt; the
+  directory chips in the picker are pills, and the one action that ends the dialog is the only
+  filled capsule on it.
+- **The row menus float like the composer's menus.** `--radius-menu`, `--popover-glass`,
+  `--blur-pop` and `--shadow-popover` replace the 8px box with a 1px border; rows are 34px and step
+  aside two pixels under the cursor; a destructive row keeps the failure red rather than borrowing
+  the accent, and the menu arrives over 4px instead of popping.
+- **The prompt is one card, in a gallery frame.** The field, the chips above it and the tools
+  under it were three stacked boxes with a row of controls floating above them. They are now one
+  sheet: a kicker above it (`LITEPI · ATELIER`, and `RESONANCE · 14` while a draft is open), the
+  status band inside it, a hairline seam that fades in from both ends, the field, and the tool
+  row. The band carries a bead, the turn in one headline with a serif italic under it, three mist
+  bars keeping time, and a two-way pebble whose stone slides between 立即插入 and 等本轮结束.
+- **The card is glass with a light in it.** Terracotta-tinted glass, 28px of blur, 30px corners,
+  and a silhouette drawn entirely in white — a hairline along the top edge and a second ring all
+  the way round. A 440px circle of morning light follows the cursor across it and appears on
+  hover or focus; focus also lifts the card two pixels and turns that inner ring to the accent.
+  The four layers are `--shadow-card-lift` and `--shadow-card-focus` in both themes.
+- **Two hues, and the second one means "asleep".** Terracotta marks what is live or chosen; sage
+  marks a console with nothing running — the same bead in a different colour, its halos slowed to
+  a crawl, rather than a dimmer version of the first.
+- **The menus are porcelain laid on the glass.** The capsules that open them have no border and
+  no fill at rest (a word floating on the card), take the accent as a lift under the cursor, and
+  become a piece of porcelain when open. The card they open is 24px, and its rows are 38px with a
+  5.5px dot that lights only on the chosen one; a chosen row is white porcelain with its own top
+  edge of light, not a tint. Rows arrive 22ms apart, the list caps at 326px and scrolls under a
+  4px thumb, and a row under the cursor steps aside two pixels.
+- **A menu row can say three more things than its label.** `HingeOption` gained `meta`, `mono`,
+  `icon` and `meter`, so the model menu shows which provider a model comes from, the thinking menu
+  shows a level as four bars before it is read as a word, and the reading mode shows one of three
+  new glyphs (`foldClosed`, `foldOpen`, `foldHidden`).
+- **The field grows with the draft.** The textarea set its own height from `rows` and wrapped
+  wrong the moment a draft held CJK; it now measures its content up to a ceiling the stylesheet
+  owns, and scrolls past it. Typing moves the placeholder aside, and the card's bead leans in for
+  a moment afterwards.
 - **A compaction is drawn where it happened, not stacked with the others.** The seam had no
   position of its own — only a timestamp — so a fold landed wherever the clock agreed with a
   turn's start, and every fold the session had ever made was hoisted above the page as one
@@ -65,6 +110,21 @@ All notable changes are listed here. The format follows
   says `未启动`, which is true, until it is asked to do something. The load also stops
   invalidating the read cache: pi rewrites the session file when it starts, so a spawning load
   made the next load re-read the whole transcript — 0.4 s on a 40 MB session.
+- **A project switch paints a conversation; only a click on one starts pi.** The lazy load above
+  left two exceptions: activating a project called `POST /api/session/open` and waited for a boot
+  before it painted the transcript, and so did the repaint after a login, a retry or a deleted
+  project — the same half second the load had just stopped paying, on a screen that was already
+  readable from disk. Both now paint like every other click that is not on a conversation. A
+  delete stops choosing a successor too: it landed on whatever session the bridge listed first
+  and started a process for it, so throwing away an empty conversation cost a boot in a
+  conversation nobody picked. The project now stays open with nothing in it.
+- **The idle screen lost its four buttons.** 继续上次会话, 新会话, 丢弃这个空会话 and 打开其它项目
+  were the questions the rail already answers — ＋, `Ctrl+N`, the project rows, the session rows —
+  asked from a card that could not say which project they applied to, and 继续上次会话 re-opened
+  the conversation already on screen. What is left is the canvas, the workspace name, the three
+  starters that only fill the draft, and one line of state. That line now distinguishes "this
+  project has no conversation" from "nothing is open" — what a delete leaves — which the old
+  empty-project copy stated as `这个项目还没有会话` when it was false.
 - **The entrance is shorter, because it is now the only thing in the way.** Its floor is 380 ms
   rather than 520 and the hand-over 300 ms rather than 480, and the frame's own draw was tightened
   to about 320 ms so the floor still covers it. Measured against a warm local bridge: payload at

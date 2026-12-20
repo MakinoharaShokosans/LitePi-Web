@@ -86,35 +86,42 @@ async function settle(): Promise<void> {
 	}
 }
 
-const select = (label: string): HTMLSelectElement => {
-	const element = document.querySelector<HTMLSelectElement>(`select[aria-label='${label}']`);
-	if (element === null) throw new Error(`no select named ${label}`);
+const combobox = (label: string): HTMLInputElement => {
+	const element = document.querySelector<HTMLInputElement>(`input[role='combobox'][aria-label='${label}']`);
+	if (element === null) throw new Error(`no combobox named ${label}`);
 	return element;
 };
 
 async function choose(label: string, value: string): Promise<void> {
 	await act(async () => {
-		const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set;
-		setter?.call(select(label), value);
-		select(label).dispatchEvent(new Event("change", { bubbles: true }));
+		combobox(label).focus();
 	});
+	await settle();
+	const option = [...document.querySelectorAll<HTMLElement>("[role='option']")].find((row) => {
+		const text = row.textContent ?? "";
+		return text.includes(value) || text.includes(value.split("/").at(-1) ?? value);
+	});
+	if (option === undefined) throw new Error(`no option containing ${value}`);
+	await act(async () => option.click());
 	await settle();
 }
 
-const options = (label: string): string[] =>
-	[...select(label).options].map((option) => `${option.value}|${option.textContent}`);
+const options = (label: string): string[] => {
+	const input = combobox(label);
+	act(() => input.focus());
+	return [...document.querySelectorAll("[role='option']")].map((option) => option.textContent ?? "");
+};
 
 const text = (): string => (container?.textContent ?? "").replace(/\s+/g, " ");
 
-const save = (): HTMLButtonElement => {
-	const button = document.querySelector<HTMLButtonElement>("button[aria-label='保存']");
-	if (button === null) throw new Error("no save button");
-	return button;
-};
+const save = (): HTMLButtonElement | null =>
+	document.querySelector<HTMLButtonElement>("button[aria-label='保存']");
 
 async function clickSave(): Promise<void> {
+	const button = save();
+	if (button === null) throw new Error("no save button");
 	await act(async () => {
-		save().dispatchEvent(new MouseEvent("click", { bubbles: true }));
+		button.dispatchEvent(new MouseEvent("click", { bubbles: true }));
 	});
 	await settle();
 }
@@ -143,10 +150,10 @@ describe("what it reads", () => {
 		);
 		await mount();
 
-		expect(select("默认模型").value).toBe("openai/gpt-5");
-		expect(select("默认思考级别").value).toBe("high");
-		// Nothing to write: the button wears the clean face, not a disabled one.
-		expect(save().getAttribute("data-state")).toBe("clean");
+		expect(combobox("默认模型").value).toBe("openai / GPT-5");
+		expect(combobox("默认思考级别").value).toBe("high");
+		// No changes means no save actions are rendered.
+		expect(save()).toBeNull();
 	});
 
 	it("says which file it writes", async () => {
@@ -160,7 +167,7 @@ describe("what it reads", () => {
 		await mount();
 		await choose("默认模型", "anthropic/claude-opus");
 
-		expect(options("默认模型").filter((row) => row.endsWith("GPT-5"))).toHaveLength(1);
+		expect(options("默认模型").filter((row) => row.includes("GPT-5"))).toHaveLength(1);
 	});
 
 	it("still shows a stored value the bridge does not offer", async () => {
@@ -169,8 +176,8 @@ describe("what it reads", () => {
 
 		// A select whose value has no matching option displays the first one, which would say
 		// "unset" about a file that says otherwise.
-		expect(select("默认模型").value).toBe("groq/llama-9");
-		expect(options("默认模型")).toContain("groq/llama-9|groq/llama-9（当前列表里没有）");
+		expect(combobox("默认模型").value).toBe("groq/llama-9（当前列表里没有）");
+		expect(options("默认模型")).toContain("groq/llama-9（当前列表里没有）");
 	});
 
 	it("reports a file it could not read", async () => {
@@ -216,7 +223,8 @@ describe("what it writes", () => {
 		await clickSave();
 
 		expect(text()).toContain("pi 下次启动时生效");
-		expect(save().getAttribute("data-state")).toBe("saved");
+		// The save action disappears once the write has completed.
+		expect(save()).toBeNull();
 	});
 
 	it("keeps the draft when the write is refused", async () => {
@@ -226,9 +234,9 @@ describe("what it writes", () => {
 		await clickSave();
 
 		expect(text()).toContain("settings.json 不是合法 JSON");
-		expect(select("默认模型").value).toBe("openai/gpt-5");
+		expect(combobox("默认模型").value).toBe("openai / GPT-5");
 		// Still dirty, so the button offers the same write again rather than claiming success.
-		expect(save().getAttribute("data-state")).toBe("dirty");
+		expect(save()?.getAttribute("data-state")).toBe("dirty");
 	});
 
 	it("writes nothing when nothing changed", async () => {
@@ -236,38 +244,39 @@ describe("what it writes", () => {
 		await choose("默认模型", "openai/gpt-5");
 		await choose("默认模型", "");
 
-		expect(save().getAttribute("data-state")).toBe("clean");
-		await clickSave();
+		expect(save()).toBeNull();
 		expect(console_.saveSettings).not.toHaveBeenCalled();
 	});
 
 	it("drops the draft when it is abandoned", async () => {
 		await mount();
 		await choose("默认模型", "openai/gpt-5");
-		const discard = [...document.querySelectorAll("button")].find((button) => button.textContent === "放弃改动");
+		expect(save()).not.toBeNull();
 		await act(async () => {
+			const discard = [...document.querySelectorAll("button")].find((button) => button.textContent === "放弃改动");
 			discard?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
 		});
 		await settle();
 
-		expect(select("默认模型").value).toBe("");
-		expect(save().getAttribute("data-state")).toBe("clean");
+		expect(combobox("默认模型").value).toBe("（不指定）");
+		expect(save()).toBeNull();
 	});
 });
 
-describe("the state line", () => {
-	it("says the file agrees with the screen", async () => {
+describe("visible states", () => {
+	it("omits the disk-equality status message", async () => {
 		await mount();
-		expect(text()).toContain("与磁盘一致");
+		expect(text()).not.toContain("与磁盘一致");
 	});
 
-	it("says there are unsaved changes", async () => {
+	it("shows save actions only while defaults have unsaved changes", async () => {
 		await mount();
 		await choose("默认模型", "openai/gpt-5");
-		expect(text()).toContain("默认模型有未保存的改动");
+		expect(save()).not.toBeNull();
+		expect(text()).not.toContain("默认模型有未保存的改动");
 	});
 
-	it("says the file holds values pi does not accept", async () => {
+	it("still reports values pi does not accept", async () => {
 		console_.settings.mockResolvedValue(snapshot({}, { problems: ["defaultModel: 未知的模型"] }));
 		await mount();
 

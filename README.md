@@ -98,10 +98,11 @@ until you open it. Idle sessions are stopped after an hour and restart from thei
 next click.
 
 `＋`, `Ctrl+N` or `/new` starts pi before the first message, so the model and reasoning menus
-work immediately instead of after a turn. Loading the console does not: the payload carries the
-conversation and the menus, and the first prompt starts pi for you. Leaving an empty conversation deletes it
-(`丢弃这个空会话` does the same without leaving) unless a turn, a queued message or a
-compaction is in flight.
+work immediately instead of after a turn. Nothing else starts it: loading the console, switching
+projects, logging in and deleting a conversation all paint what is on disk, and the first prompt
+starts pi for you — or the row's own click, when you want the menus first. Leaving an empty
+conversation deletes it unless a turn, a queued message or a compaction is in flight; deleting
+the one on screen leaves its project open with nothing in it, instead of starting the next one.
 </details>
 
 <details>
@@ -241,7 +242,7 @@ visit.
 
 The numbers in this repo are checks, not claims:
 
-- **91 test files** (`pnpm test`), covering the reducer's transitions, the wire contract,
+- **101 test files** (`pnpm test`), covering the reducer's transitions, the wire contract,
   session paging off disk and the round trip back through the console, seam placement, both
   folds, whose frames may change the transcript, the DOM a turn is actually drawn as, and the
   class names every stylesheet must define.

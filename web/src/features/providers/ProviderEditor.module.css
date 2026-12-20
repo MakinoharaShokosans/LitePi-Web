@@ -27,8 +27,8 @@
 
 .grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
 }
 
 .field {
@@ -38,11 +38,11 @@
   min-width: 0;
 }
 
-.field > span:first-child,
-.ctxField > span {
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  letter-spacing: 0.02em;
+.field > span:first-child {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: 0;
   color: var(--ink-secondary);
 }
 
@@ -51,25 +51,22 @@
 }
 
 .field input,
-.modelRow input,
-.overrideRow input,
-.headerRow input {
+.modelRow input {
   /* Grid and flex tracks cannot shrink below an input's intrinsic width otherwise. */
   min-width: 0;
   width: 100%;
-  height: 30px;
-  padding: 0 8px;
-  border: 1px solid var(--line-hairline);
-  border-radius: var(--radius-micro);
-  background: var(--bg-panel);
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg-recessed) 76%, var(--bg-paper));
   color: var(--ink-primary);
   font-family: var(--font-mono);
   font-size: var(--fs-label);
 }
 
 /* Selected value in a native control: two or three fixed choices need no menu. */
-.field select,
-.ctxField select {
+.field select {
   min-width: 0;
   height: 30px;
   padding: 0 6px;
@@ -85,8 +82,7 @@
   width: 100%;
 }
 
-.field select:focus,
-.ctxField select:focus {
+.field select:focus {
   outline: none;
   border-color: var(--ink-primary);
 }
@@ -116,19 +112,9 @@
 }
 
 .field input:focus,
-.modelRow input:focus,
-.overrideRow input:focus,
-.headerRow input:focus {
+.modelRow input:focus {
   outline: none;
   border-color: var(--ink-primary);
-}
-
-/* A header name is written once and then replaces a value that never comes back. */
-.headerRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-  gap: 6px;
-  align-items: center;
 }
 
 .field input[readonly] {
@@ -149,88 +135,108 @@
 .models {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 16px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--bg-recessed) 72%, var(--bg-paper));
 }
 
 .modelsHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
 }
 
-.removeModel {
-  min-height: 30px;
-  padding: 0 8px;
-  border: 1px solid var(--line-hairline);
-  border-radius: var(--radius-micro);
-  background: var(--bg-panel);
+.modelsHead > div {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.modelsHint {
+  color: var(--ink-hint);
+  font-size: var(--fs-micro);
+}
+
+.modelLabels,
+.modelRow {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.05fr) minmax(170px, 1.25fr) minmax(150px, .8fr) 34px;
+  gap: 10px;
+  align-items: center;
+}
+
+.modelLabels {
+  padding: 0 12px;
+  color: var(--ink-hint);
+  font-size: var(--fs-micro);
+}
+
+.modelRow {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(100px, .7fr) auto;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--line-hairline) 75%, transparent);
+  border-radius: 14px;
+  background: var(--bg-paper);
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--ink-primary) 4%, transparent);
+  align-items: center;
+}
+
+.modelRow input {
+  height: 38px;
+  padding: 0 11px;
+  border-color: transparent;
+  border-radius: 10px;
+  background: var(--bg-recessed);
+}
+
+.modelRow input:focus {
+  border-color: color-mix(in srgb, var(--accent) 48%, transparent);
+  background: var(--bg-paper);
+}
+
+.contextField {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ink-secondary);
+  font-size: var(--fs-micro);
+}
+
+.contextField span {
+  display: none;
+}
+
+.contextField input {
+  flex: 1;
+  min-width: 0;
+}
+
+.removeModelButton {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
   color: var(--ink-secondary);
   cursor: pointer;
 }
 
-.removeModel:disabled {
-  opacity: 0.4;
+.removeModelButton:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--state-danger) 10%, transparent);
+  color: var(--state-danger);
+}
+
+.removeModelButton:disabled {
+  opacity: .35;
   cursor: not-allowed;
 }
 
-.modelRow,
-.overrideRow {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  padding: 8px;
-  border: 1px solid var(--line-hairline);
-  border-radius: var(--radius-micro);
-  background: var(--bg-paper);
-}
-
-.modelMeta,
-.overrideMeta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  grid-column: 1 / -1;
-}
-
-.ctxField,
-.numField {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.ctxField input {
-  width: 96px;
-}
-
-/* A price is one short number, so the four of them still fit on one line. 80px: eight
-   digits of 12px mono plus the 16px of padding the shared input rule puts on the box. */
-.numField input {
-  width: 80px;
-}
-
-.check {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  color: var(--ink-secondary);
-  white-space: nowrap;
-}
-
-.check input {
-  width: 12px;
-  height: 12px;
-  accent-color: var(--ink-primary);
-}
-
-.modelMeta .iconButton,
-.overrideMeta .iconButton {
-  margin-left: auto;
-}
 
 /* Three outcomes, three colours: reachable with models, reachable but empty, unreachable. */
 .probe {
@@ -284,39 +290,20 @@
 /* Narrow screens: two input columns leave every field too small to read or type in. */
 @media (max-width: 700px) {
   .grid,
-  .modelRow,
-  .overrideRow {
+  .modelRow {
     grid-template-columns: 1fr;
   }
 
-  .ctxField input {
-    width: 78px;
-  }
-
   .field input,
-  .modelRow input,
-  .overrideRow input,
-  .headerRow input {
+  .modelRow input {
     height: 34px;
   }
 
-  .field select,
-  .ctxField select {
-    height: 34px;
-  }
-
-  .field > span:first-child,
-  .ctxField > span,
-  .check {
+  .field > span:first-child {
     font-size: var(--fs-label);
   }
 }
 
 .secretControl { display: flex; align-items: center; gap: 6px; }
 .secretControl input { flex: 1; }
-.modelRow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(100px, .7fr) auto; align-items: center; }
-.contextField { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--fs-micro); color: var(--ink-secondary); }
-.removeModelButton { border: 0; background: transparent; color: var(--ink-secondary); cursor: pointer; }
-.removeModelButton:disabled { opacity: .4; cursor: not-allowed; }
-@media (max-width: 600px) { .modelRow { grid-template-columns: 1fr 1fr; } }
 .secretField { min-width: 0; }

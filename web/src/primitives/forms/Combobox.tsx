@@ -31,6 +31,8 @@ export interface ComboboxProps {
 	disabled?: boolean;
 	/** Max rows before the list scrolls. */
 	maxRows?: number;
+	className?: string;
+	searchable?: boolean;
 }
 
 /** Prefix-or-substring match, case-insensitive, on the label and the meta line. */
@@ -49,6 +51,8 @@ export function Combobox({
 	allowCustom = false,
 	disabled = false,
 	maxRows = 8,
+	className,
+	searchable = true,
 }: ComboboxProps) {
 	const [open, setOpen] = useState(false);
 	const [typed, setTyped] = useState<string | null>(null);
@@ -57,8 +61,10 @@ export function Combobox({
 	const inputRef = useRef<HTMLInputElement | null>(null);
 
 	// While the list is open the input shows what is being typed, not the committed value.
-	const text = typed ?? value;
-	const filtered = useMemo(() => options.filter((option) => matches(option, text)).slice(0, maxRows), [options, text, maxRows]);
+	const committedLabel = options.find((option) => option.value === value)?.label ?? value;
+	const text = typed ?? (searchable ? value : committedLabel);
+	const displayValue = typed ?? (searchable ? value : committedLabel);
+	const filtered = useMemo(() => options.filter((option) => !searchable || matches(option, text)).slice(0, maxRows), [options, text, maxRows, searchable]);
 	const canUseTyped =
 		allowCustom && text.trim().length > 0 && !options.some((option) => option.value === text.trim());
 	const rows = canUseTyped ? filtered.length + 1 : filtered.length;
@@ -120,10 +126,13 @@ export function Combobox({
 	const listId = useId();
 
 	return (
-		<div ref={rootRef} className={styles.root}>
+		<div ref={rootRef} className={`${styles.root} ${className ?? ""}`}>
 			<input
 				ref={inputRef}
 				className={styles.input}
+				value={searchable ? displayValue : (open ? "" : displayValue)}
+				readOnly={!searchable}
+				aria-haspopup="listbox"
 				role="combobox"
 				aria-label={ariaLabel}
 				aria-expanded={open}
@@ -133,9 +142,9 @@ export function Combobox({
 				spellCheck={false}
 				disabled={disabled}
 				placeholder={placeholder}
-				value={text}
-				onFocus={() => {
+					onFocus={() => {
 					setFocusIdx(0);
+					if (!searchable) setTyped("");
 					setOpen(true);
 				}}
 				onChange={(event) => {

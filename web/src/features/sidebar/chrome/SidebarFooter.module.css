@@ -1,47 +1,62 @@
-/* 底部入口: the single settings door at the foot of the rail. */
+/*
+ * 底部入口: the single settings door at the foot of the rail.
+ *
+ * One line, the whole width, because it is the only control down here: a settings door that reads
+ * as the last row of the rail rather than as one more glyph. The shortcut beside it is a key cap,
+ * the same porcelain the composer puts under its field — a reminder you can read, not a label.
+ */
 
-/* One line, the whole width, because it is the only control down here: a settings door
-   that reads as a section of the rail rather than as one more glyph. */
 .footerEntry {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   width: 100%;
-  height: 26px;
-  padding: 0 7px;
-  border-radius: 4px;
-  color: var(--ink-muted);
+  height: 30px;
+  padding: 0 8px;
+  border-radius: var(--radius-row);
+  color: var(--ink-stone);
   font-family: var(--font-mono);
   font-size: var(--fs-label);
   cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical);
 }
 
 .footerEntry:hover {
-  background: var(--bg-recessed);
-  color: var(--ink-primary);
+  background: var(--pill-hover);
+  color: var(--ink-hearth);
 }
 
-/* The shortcut, right-aligned and quiet: it is a reminder, not a label. */
+.footerEntry:active {
+  transform: scale(0.995);
+}
+
 .footerCode {
   margin-left: auto;
-  color: var(--ink-hint);
+  padding: 1px 5px;
+  border-radius: var(--radius-key);
+  background: var(--key-bg);
+  box-shadow: var(--key-shadow);
+  color: var(--ink-mist);
   font-size: var(--fs-micro);
   letter-spacing: 0.02em;
 }
 
 /* Configuration written but not loaded: amber, and gone once pi reloads. */
 .footerStale {
-  width: 5px;
-  height: 5px;
+  width: 5.5px;
+  height: 5.5px;
   flex-shrink: 0;
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
   background: var(--state-warn);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--state-warn) 22%, transparent);
 }
 
 /* Phone: the footer keeps the glyph and the word, and drops only the shortcut. */
 @media (max-width: 700px) {
   .footerEntry {
-    height: 30px;
+    height: 32px;
   }
 
   .footerCode {

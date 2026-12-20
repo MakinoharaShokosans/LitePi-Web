@@ -4,10 +4,9 @@ import { HttpError } from "../../http/http-error.ts";
 import { resolveWorkspacePath } from "../../workspace/paths.ts";
 import type { BridgeContext, BridgeRequest } from "../context.ts";
 
-const MAX_IMAGES = 8;
+import { MAX_IMAGES, MAX_INLINED_FILES } from "../../../shared/constants.ts";
+
 const MAX_IMAGE_BASE64_CHARS = 8_000_000;
-/** Files a single prompt may inline; each is already size-capped by `inlineFile`. */
-const MAX_INLINED_FILES = 8;
 
 interface RawImage {
 	type: "image";
@@ -77,12 +76,14 @@ export async function prompt(context: BridgeContext, request: BridgeRequest): Pr
 	const allImages = [...images, ...parts.flatMap((part) => (part.image === undefined ? [] : [part.image]))];
 	if (allImages.length > MAX_IMAGES) throw HttpError.badRequest(`at most ${MAX_IMAGES} images per prompt`);
 
+	// Only a steer or a follow-up names a behavior; a plain prompt leaves the field off.
+	const streaming = behavior === undefined ? {} : { streamingBehavior: behavior };
 	const entry = await context.pool.open(request.cwd, request.session);
 	await entry.pi.send({
 		type: "prompt",
 		message: text,
 		...(allImages.length > 0 ? { images: allImages } : {}),
-		...(behavior !== undefined ? { streamingBehavior: behavior } : {}),
+		...streaming,
 	});
 	return { ok: true };
 }

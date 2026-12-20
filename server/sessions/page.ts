@@ -13,7 +13,7 @@ import type { CompactionRecord, MessagePage } from "../../shared/types.ts";
 import type { SessionTranscript, TranscriptCompaction } from "./transcript.ts";
 
 /** Top-level turns one page carries. Older ones come from another page. */
-export const TURNS_PER_PAGE = 5;
+export { TURNS_PER_PAGE } from "../../shared/constants.ts";
 /** More than this asks for the same turns and a longer wait. */
 export const MAX_PAGE_TURNS = 20;
 

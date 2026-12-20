@@ -9,18 +9,23 @@ without the other one agreeing to it — the type file is the meeting point.
 ## The three layers, and the one-way rule
 
 ```text
-shared/                 types only: the JSON that crosses a process boundary
+shared/                 the contract: the JSON that crosses a process boundary, and the
+                        numbers both halves enforce
    ^            ^
    |            |
 server/      web/src/   the bridge and the console; neither knows the other
 ```
 
-- `shared/` is the wire contract, split by subject under `shared/types/` and named one type at
-  a time by `shared/types.ts`. It imports nothing of ours, and it is type-only: the six domain
-  modules hold no runtime values, so a shape cannot quietly become behaviour.
+- `shared/` is the wire contract: the shapes, split by subject under `shared/types/` and named
+  one type at a time by `shared/types.ts`, plus `shared/constants.ts` for the sizes both halves
+  enforce. It imports nothing of ours. The six domain modules are type-only — they hold no
+  runtime values, so a shape cannot quietly become behaviour — and the one module that does
+  hold values holds nothing but numbers: a page of turns, a window of turns, the images and the
+  files one prompt may carry. A cap the bridge refuses past and the cap the composer stops
+  offering at are the same number, so they are written down once.
 - `server/` is the bridge. It imports `shared/` and its own modules, never `web/`.
-- `web/src/` is the console. It imports `shared/` (through one specifier,
-  `web/src/api/types.ts`) and its own modules, never `server/`.
+- `web/src/` is the console. It imports `shared/` through `web/src/api/` — `types.ts` for the
+  shapes, `constants.ts` for the numbers — and its own modules, never `server/`.
 - A business feature under `web/src/features/<name>/` may import `api`, `state`,
   `primitives`, `tokens` and `shared`. It may not import another feature. The one excused
   edge is `settings -> providers`: the settings dialog hosts the provider editor, and a second
@@ -44,9 +49,9 @@ What lives where, in the terms the check uses:
 
 | directory | holds | may import |
 | --- | --- | --- |
-| `shared/types/` + `shared/types.ts` | the contract, split by subject and named by a barrel | nothing of ours |
-| `server/` | the entry (`main.ts`) and the bridge's own two files: `config.ts`, `store.ts` | `shared/` |
-| `server/http/` | the route table, the session cookie, the request guard, static files, the two error shapes | `server/`, `shared/` |
+| `shared/types/` + `shared/types.ts` + `shared/constants.ts` | the contract: shapes split by subject and named by a barrel, and the numbers both halves enforce | nothing of ours |
+| `server/` | the entry (`main.ts`): config, startup checks, the pool, the listener — assembly and lifecycle, no HTTP | `shared/` |
+| `server/http/` | the request chain (`handle-request.ts`), the route table (`router.ts`), the login endpoints, the session cookie, the request guard, static files, the two error shapes | `server/`, `shared/` |
 | `server/runtime/` | the pi child process and the pool that keeps one per session file | `shared/` |
 | `server/workspace/` | what the console reads about a workspace: the file listing, the directory browse, a turn's diff | `server/`, `shared/` |
 | `server/pi/` | pi's own files, read or written the documented shape: `settings.json`, the provider table, skills, MCP servers, project config | `shared/` |
@@ -54,7 +59,7 @@ What lives where, in the terms the check uses:
 | `server/sessions/` | pi's session files on disk: discovery, one transcript, a page of it, the writes | `shared/` |
 | `server/preflight/` | the startup check, concern per file; `cli.ts` is what `newstart` runs | `server/`, `shared/` |
 | `server/api/` | one handler module per domain, re-exported by `server/http/routes.ts` | `server/`, `shared/` |
-| `web/src/api/` | `client.ts` and `types.ts` at the root — the one door and the contract view; `transport/` is the real bridge, `mock/` is the demo that stands in for it | `shared/` |
+| `web/src/api/` | `client.ts`, `types.ts` and `constants.ts` at the root — the one door, the contract view and the contract's numbers; `transport/` is the real bridge, `mock/` is the demo that stands in for it | `shared/` |
 | `web/src/state/` | `console-store.tsx` at the root; `store/` the command table, `transcript/` the reducer and the wire conversion, `model/` the state shape and the browser's memory | `api/`, `shared/` |
 | `web/src/features/` | one directory per screen or panel, with its own CSS module beside the component that imports it. `stream/` splits into `turn/`, `entry/`, `composer/`, `empty/`; `sidebar/` into `tree/`, `dialogs/`, `chrome/`; `settings/` into `panes/` | `api/`, `state/`, `primitives/`, `tokens/`, `shared/` |
 | `web/src/primitives/` | `index.ts` and `SvgIcon.tsx` at the root; `overlay/` (modal, tips, dropdown, focus trap), `forms/` (combobox, save, copy), `surface/` (canvas, scrollbar, empty hint), `icons/` (glyph tables, morph icons) | `react`, its own CSS modules, tokens by variable |
@@ -67,7 +72,7 @@ What lives where, in the terms the check uses:
 run state, the context window and the spend belong to the pi process for that session.
 `server/api/<domain>.ts` handlers translate one console request into pi RPC commands and
 return the JSON body the browser expects; `server/http/routes.ts` re-exports them so a caller has
-one specifier, and `server/main.ts` holds the route table.
+one specifier, and `server/http/router.ts` pairs each path with one of them.
 
 **The transport is JSON lines on stdio.** `server/runtime/pi-process.ts` writes one JSON command per
 line (`{"id": ..., "type": ...}`), correlates the answer by `id`, and forwards every other
@@ -80,15 +85,18 @@ changes which process a view talks to, and a turn in the session you left keeps 
 idle child is stopped after an hour (sweep every five minutes), which loses nothing — the next
 `open` starts pi with `--session <file>` and pi reads the conversation back from disk.
 
-**A load paints the file; it does not start pi.** `POST /api/session/open` is what spawns a
-child (about half a second: node, pi's boot, its MCP servers), and loading the console does not
-call it. The payload already carries the conversation, the model and thinking menus, the commands
-and the paging, so the page is complete without a process; every action that needs one asks for
-it — a prompt, a model change, a new session, an explicit open. The console therefore shows
-`未启动` on arrival until it is asked to do something, which is what is actually true. It also
-keeps the read cache warm: pi rewrites the session file when it starts, and a load that spawned a
-process invalidated the cache and made the *next* load re-read a whole transcript (0.4 s on a
-40 MB session).
+**A paint paints; it does not start pi.** `POST /api/session/open` is what spawns a child (about
+half a second: node, pi's boot, its MCP servers), and nothing that only *paints* a conversation
+calls it — not the first load, not a login or a retry, not a project switch, not a delete. pi
+starts on the click that asks a conversation to work: its row in the rail, `＋`/`Ctrl+N`, or a
+prompt on a session that is still only on disk (the bridge opens it server-side). The payload
+carries the conversation, the model and thinking lists, the command templates and the paging, so
+the page is complete without a process: it reads `未启动` on arrival, and the model picker draws
+once pi is up. It also keeps the read cache warm — pi rewrites the session file when it starts,
+and a load that spawned a process invalidated the cache and made the *next* load re-read a whole
+transcript (0.4 s on a 40 MB session). A project switch painting instead of spawning is the same
+rule seen from the rail: switching workspaces is asking what a conversation says, not asking it
+to work, and a process per glance at a project is a pool that reaps and respawns all day.
 
 **The workspace registry is a file the bridge owns.** `<agentDir>/litepi-web/workspaces.json`
 holds which directories are in the sidebar, which was last active, and which session each
@@ -113,8 +121,10 @@ read-only except for the changes it reports: a prune moves session files to
 `<agentDir>/litepi-web/trash/<stamp>/` instead of deleting them, and a corrupt state file is
 set aside with a suffix rather than overwritten.
 
-**The surface is a route table and one event stream.** `server/main.ts` holds a `routes` table
-of `{ method, path, handle }` rows. A request names the workspace it acts on as `?cwd=` on a GET
+**The surface is a route table and one event stream.** `server/http/router.ts` holds a `routes`
+table of `{ method, path, handle }` rows, and `server/http/handle-request.ts` is the chain that
+reaches it: origin check, the four login endpoints, the cookie gate, then the matched handler.
+A request names the workspace it acts on as `?cwd=` on a GET
 or `cwd` in the JSON body on a POST, and the session it paints in the `X-Pi-Session` header;
 `server/api/context.ts` hands the handler the resolved pair. Bodies are JSON, capped, and
 validated at the boundary before any domain rule runs. Status discipline is part of the
@@ -202,7 +212,7 @@ renders, and a helper that mutates state in place breaks the reason the reducer 
 
 **A new API endpoint.** Handler in `server/api/<domain>.ts` (a new file if it is a new
 domain, re-exported by `server/http/routes.ts`), the route row in the `routes` table in
-`server/main.ts`, the method on `ConsoleApi` in `web/src/api/client.ts`, the same method on the
+`server/http/router.ts`, the method on `ConsoleApi` in `web/src/api/client.ts`, the same method on the
 demo transport in `web/src/api/mock/transport.ts` (the `ForwardedMember` type fails the build
 if you forget it), the command in `web/src/state/store/actions.ts`, and the request/response types in
 the matching `shared/types/*.ts` file named by the barrel.
@@ -237,7 +247,10 @@ write-only, and an empty box means "keep what is stored".
    `--ink-hint` hold at least 4.5:1 on paper, panel and recessed surfaces in both themes.
    `--ink-faint` deliberately does **not**: it is a decoration colour (hairlines, dots,
    disabled knobs), and the test fails if it is lifted to AA so it cannot drift back into
-   labels.
+   labels. The composer and the rail keep their own warm ramp, and one step of it — `--ink-mist`,
+   the footnote voice of both: the kicker, the keys, a menu's provider tag, a row's timestamp —
+   sits at 2.5:1 on purpose, so that a label is quieter than the thing it labels. `--accent` is decoration at
+   3.2:1 (a bead, a halo, a rim) and never sets a word.
 4. **Every type size is a whole pixel.** Five steps plus one display size, all integers.
    Fractional sizes put glyph stems between pixels, which is what "jagged" looks like.
 5. **A feature may not import a feature.** Shared UI goes to `primitives/`, shared logic to
@@ -316,7 +329,16 @@ write-only, and an empty box means "keep what is stored".
     one folds its road. A turn with no answer yet is not a delivered turn, so it keeps its last
     two rows instead of folding to nothing.
 
-19. **The entrance covers a console that has nothing true to say yet.** Before the first
+20. **A paint starts nothing; a click on a conversation does.** The payload paints a conversation
+    the console can read without a process: the file, its turns, the model and thinking lists,
+    the command templates, the paging. Only the click that asks a conversation to *work* starts
+    one — its row in the rail, `＋`/`Ctrl+N`, or a prompt sent to a session that is only on disk.
+    A first load, a login, a retry, a project switch and a delete are paints, and a delete paints
+    no successor at all: the conversation on screen is gone, and choosing its replacement is the
+    operator's click, not a process the console starts for a conversation nobody chose.
+    This is the console's half of #8: the file is enough to read, and the process is only what a
+    click asks for.
+21. **The entrance covers a console that has nothing true to say yet.** Before the first
     payload the shell can only draw the absence of an answer — `LINK LOST` and an empty sidebar
     over a bridge that had not replied — so a frame stands in front of it and says what it is
     waiting for: who is answering, and whether the last conversation is in hand. The transcript

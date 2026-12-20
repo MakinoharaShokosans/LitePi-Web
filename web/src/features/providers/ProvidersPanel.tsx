@@ -144,8 +144,7 @@ export function ProvidersPanel({
 					onClose={() => setDraft(null)}
 					title={draft.existing ? `编辑 ${draft.id}` : "接入新供应商"}
 					codeTag="PROVIDER"
-					maxWidth={760}
-					minHeight={520}
+					maxWidth={960}
 					align="top"
 				>
 					<ProviderEditor

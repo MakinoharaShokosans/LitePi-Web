@@ -5,7 +5,7 @@ import { useConsole } from "../../state/console-store.tsx";
 import styles from "./TopTelemetryBar.module.css";
 
 export function TopTelemetryBar() {
-	const { state, setInspector, refreshStats, abortRun, reconnect, retryBootstrap } = useConsole();
+	const { state, setInspector, reconnect, retryBootstrap } = useConsole();
 	const [waitingLong, setWaitingLong] = useState(false);
 
 	useEffect(() => {
@@ -17,7 +17,6 @@ export function TopTelemetryBar() {
 		return () => clearTimeout(timer);
 	}, [state.connection]);
 
-	const refreshTip = useLeadTip("刷新会话统计与上下文占用");
 	const sessionPanelTip = useLeadTip("会话信息：身份、上下文占用、用量与队列", "Ctrl+I");
 	const filesPanelTip = useLeadTip("项目目录：查看并引用工作区文件");
 	const extensionPanelTip = useLeadTip("扩展面板：扩展写进来的状态与进度");
@@ -27,8 +26,6 @@ export function TopTelemetryBar() {
 		: undefined;
 	const title = session?.sessionName?.trim() || (indexedSession ? sessionLabel(indexedSession) : undefined) ||
 		(state.turns.length > 0 ? "未命名会话" : "新会话");
-	const compacting = state.session?.isCompacting === true;
-	const abortTip = useLeadTip(compacting ? "中止压缩" : "中止当前回合（Esc 需按两次）", "Esc");
 
 	return (
 		<header className={styles.wrapper}>
@@ -62,9 +59,15 @@ export function TopTelemetryBar() {
 					{state.configStale ? <span className={styles.staleMark} title="配置待生效：设置里的 API 端点已写入，pi 还没重载"><SvgIcon name="warning" size={12} /><span className={styles.staleLabel}>待重载</span></span> : null}
 				</div>
 				<div className={styles.right}>
-					{state.running || compacting ? <button type="button" className={styles.stopButton} onClick={() => void abortRun()} {...abortTip}><SvgIcon name="stop" size={12} /><span className={styles.stopLabel}>中止</span></button> : null}
-					<button type="button" className="eng-icon-btn" onClick={() => void refreshStats()} {...refreshTip}><SvgIcon name="refresh" size={18} /></button>
-					<button type="button" className="eng-icon-btn" data-active={state.inspector === "session" ? "true" : "false"} onClick={() => setInspector(state.inspector === "session" ? null : "session")} {...sessionPanelTip}><SvgIcon name="note" size={18} /></button>
+					<button
+						type="button"
+						className="eng-icon-btn"
+						data-active={state.inspector === "session" ? "true" : "false"}
+						onClick={() => setInspector(state.inspector === "session" ? null : "session")}
+						{...sessionPanelTip}
+					>
+						<SvgIcon name="note" size={18} />
+					</button>
 					<button type="button" className="eng-icon-btn" data-active={state.inspector === "files" ? "true" : "false"} onClick={() => setInspector(state.inspector === "files" ? null : "files")} {...filesPanelTip}><SvgIcon name="folder" size={18} /></button>
 					{Object.keys(state.extensionWidgets).length > 0 ? <button type="button" className="eng-icon-btn" data-active={state.inspector === "extension" ? "true" : "false"} onClick={() => setInspector(state.inspector === "extension" ? null : "extension")} {...extensionPanelTip}><SvgIcon name="plug" size={18} /></button> : null}
 				</div>

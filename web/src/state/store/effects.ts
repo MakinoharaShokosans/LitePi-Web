@@ -7,10 +7,11 @@
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { apiClient } from "../../api/client.ts";
-import type { PiEvent } from "../../api/types.ts";
+import type { BootstrapPayload, PiEvent } from "../../api/types.ts";
 import type { ConsoleStore, StateCell } from "./actions.ts";
 import { createEventBatcher, type EventBatcher } from "./event-batch.ts";
 import { connectedStatus, mayTalkToBridge } from "../model/bridge-gate.ts";
+import { notifyCompletedTurn } from "./desktop-notifications.ts";
 import { lastSessionOf, writeLastSession, writeLocalQueue } from "../model/queue.ts";
 import type { Action, ConsoleState } from "../model/types.ts";
 
@@ -58,10 +59,18 @@ export interface ConsoleEffectsOptions {
 	readonly sendTimers: StateCell<Set<ReturnType<typeof setTimeout>>>;
 }
 
-/**
- * The bridge side of the store: what paints on mount, what the stream does to the state,
- * and what survives the page.
- */
+/** Start the first painted conversation only when its bridge process is not already alive. */
+export function startInitialSession(
+	payload: BootstrapPayload,
+	mode: "bridge" | "demo",
+	openSession: (cwd: string, path: string) => Promise<unknown>,
+): void {
+	const sessionFile = payload.state?.sessionFile;
+	if (mode === "bridge" && sessionFile !== undefined && payload.process !== "running") {
+		void openSession(payload.project.cwd, sessionFile);
+	}
+}
+
 export function useConsoleEffects({
 	state,
 	dispatch,
@@ -85,6 +94,18 @@ export function useConsoleEffects({
 	activeSessionRef.current = state.session?.sessionFile ?? null;
 	const connectionRef = useRef(state.connection);
 	connectionRef.current = state.connection;
+	const initialSessionStartRequested = useRef(false);
+
+	const notifiedIds = useRef(new Set(state.notices.map((notice) => notice.id)));
+	useEffect(() => {
+		for (const notice of state.notices) {
+			if (notifiedIds.current.has(notice.id)) continue;
+			notifiedIds.current.add(notice.id);
+			if (notice.id.startsWith("turn-complete-")) {
+				notifyCompletedTurn(notice.message.replace(/ 对话已完成一轮$/, ""), notice.session);
+			}
+		}
+	}, [state.notices]);
 
 	useEffect(
 		() => () => {
@@ -93,6 +114,7 @@ export function useConsoleEffects({
 		},
 		[sendTimers],
 	);
+
 
 	useEffect(() => {
 		document.documentElement.setAttribute("data-theme", state.theme);
@@ -186,6 +208,10 @@ export function useConsoleEffects({
 				if (apiClient.mode === "bridge") {
 					void apiClient.syncProviderModels().catch(() => ({ changed: false }));
 				}
+				if (!initialSessionStartRequested.current) {
+					initialSessionStartRequested.current = true;
+					startInitialSession(payload, apiClient.mode, store.actions.openSession);
+				}
 			})
 			.catch(() => {
 				// Even the demo could not paint: show the console's empty state, not a blank page.
@@ -255,6 +281,11 @@ export function useConsoleEffects({
 			}
 			// One dispatch per frame: a token stream is faster than the screen.
 			batcher.push(event);
+			if (event.type === "message_update" && event.assistantMessageEvent.type === "thinking_end") {
+				// Context usage is meaningful as soon as the model finishes reasoning; do not make
+				// the inspector wait for the final answer and all tool work to settle.
+				void refreshStats();
+			}
 			if (event.type === "agent_settled") {
 				void refreshStats();
 				void refreshSessions();

@@ -2,33 +2,26 @@
  * The console bridge: serves the built web UI and exposes pi's RPC sessions over
  * `/api/*`, streaming every workspace's session events to browsers over SSE.
  *
- * Every route takes the workspace it acts on: `?cwd=` for GET, `cwd` in the JSON
- * body for POST. A missing cwd means the workspace the console is looking at.
+ * This file is the assembly line and nothing else. It reads `litepi.config.json`, refuses to
+ * start when a setting would hand the machine to the network, runs the startup check, builds
+ * the pool of pi processes and hands the HTTP surface to `server/http/`. A route table, a
+ * password comparison and a request chain are all one directory down: what is left here is
+ * what to start, in what order, and how to stop.
+ *
+ * Every route takes the workspace it acts on: `?cwd=` for GET, `cwd` in the JSON body for POST.
+ * A missing cwd means the workspace the console is looking at.
  */
 
 import { createServer } from "node:http";
 import { dirname } from "node:path";
-import type { AuthState, PreflightReport } from "../shared/types.ts";
-import {
-	checkPassword,
-	clearCookie,
-	clearFailures,
-	isAuthenticated,
-	loadAuth,
-	loginBlocked,
-	noteFailure,
-	rotateSecret,
-	sessionCookie,
-} from "./http/auth.ts";
+import type { PreflightReport } from "../shared/types.ts";
 import { loadConfig, readBridgeFileDetailed, startupProblem } from "./config.ts";
-import { statusOf } from "./http/http-error.ts";
-import { runPreflight } from "./preflight/index.ts";
-import { requestRefusal } from "./http/request-guard.ts";
-import * as api from "./http/routes.ts";
-import { sessionFromHeaders } from "./http/session-header.ts";
-import { SessionPool } from "./runtime/session-pool.ts";
+import { loadAuth } from "./http/auth.ts";
 import { createFrames } from "./http/frames.ts";
-import { serveStatic } from "./http/serve-static.ts";
+import { createRequestHandler } from "./http/handle-request.ts";
+import * as api from "./http/routes.ts";
+import { runPreflight } from "./preflight/index.ts";
+import { SessionPool } from "./runtime/session-pool.ts";
 
 const configFile = readBridgeFileDetailed();
 if (configFile.syntaxError !== undefined) {
@@ -87,110 +80,6 @@ const context: api.BridgeContext = {
 		return preflight;
 	},
 };
-/** Where the bridge listens; every API request has to be addressed to it. */
-const binding = { host: config.host, port: config.port };
-
-interface Route {
-	method: "GET" | "POST";
-	path: string;
-	handle: (request: api.BridgeRequest) => Promise<unknown>;
-}
-
-const routes: Route[] = [
-	{ method: "GET", path: "/api/bootstrap", handle: (request) => api.bootstrap(context, request.cwd, request.session) },
-	{ method: "GET", path: "/api/sessions", handle: () => api.sessions(context) },
-	{ method: "GET", path: "/api/workspaces", handle: () => api.workspaces(context) },
-	{ method: "GET", path: "/api/files", handle: (request) => api.files(request) },
-	{ method: "GET", path: "/api/state", handle: (request) => api.sessionState(context, request) },
-	// A stranger may reach this one; it must not describe the machine behind it.
-	{ method: "GET", path: "/api/health", handle: async () => ({ ok: true }) },
-	{ method: "GET", path: "/api/messages", handle: (request) => api.messagePage(context, request) },
-	{ method: "GET", path: "/api/preflight", handle: (request) => api.preflight(context, request) },
-	{ method: "POST", path: "/api/workspace", handle: (request) => api.openWorkspace(context, request) },
-	{
-		method: "POST",
-		path: "/api/workspace/register",
-		handle: (request) => api.registerWorkspace(context, request),
-	},
-	{
-		method: "POST",
-		path: "/api/workspace/delete",
-		handle: (request) => api.deleteWorkspace(context, request),
-	},
-	{
-		method: "POST",
-		path: "/api/workspaces/stop-all",
-		handle: (request) => api.stopAll(context, request),
-	},
-	{ method: "POST", path: "/api/session/open", handle: (request) => api.openSession(context, request) },
-	{
-		method: "POST",
-		path: "/api/workspace/close",
-		handle: (request) => api.closeWorkspace(context, request),
-	},
-	{
-		method: "POST",
-		path: "/api/workspace/forget",
-		handle: (request) => api.forgetWorkspace(context, request),
-	},
-	{ method: "GET", path: "/api/settings", handle: (request) => api.settings(context, request) },
-	{ method: "POST", path: "/api/settings", handle: (request) => api.saveSettings(context, request) },
-	{ method: "GET", path: "/api/project-config", handle: (request) => api.projectConfig(context, request) },
-	{ method: "GET", path: "/api/project-file", handle: (request) => api.projectFile(context, request) },
-	{ method: "GET", path: "/api/fs", handle: (request) => api.browse(context, request) },
-	{ method: "GET", path: "/api/skills", handle: (request) => api.skills(context, request) },
-	{ method: "GET", path: "/api/skill", handle: (request) => api.skill(context, request) },
-	{ method: "GET", path: "/api/providers", handle: (request) => api.providers(context, request) },
-	{
-		method: "POST",
-		path: "/api/providers",
-		handle: (request) => api.saveProviderConfig(context, request),
-	},
-	{
-		method: "POST",
-		path: "/api/providers/remove",
-		handle: (request) => api.removeProviderConfig(context, request),
-	},
-	{
-		method: "POST",
-		path: "/api/providers/key",
-		handle: (request) => api.saveProviderKeyConfig(context, request),
-	},
-	{
-		method: "POST",
-		path: "/api/providers/signout",
-		handle: (request) => api.signOutProviderConfig(context, request),
-	},
-	{
-		method: "POST",
-		path: "/api/providers/probe",
-		handle: (request) => api.probeProviderConfig(context, request),
-	},
-	{
-		method: "POST",
-		path: "/api/models/reload",
-		handle: (request) => api.reloadModels(context, request),
-	},
-	{ method: "POST", path: "/api/prompt", handle: (request) => api.prompt(context, request) },
-	{ method: "POST", path: "/api/abort", handle: (request) => api.abort(context, request) },
-	{ method: "POST", path: "/api/queue/clear", handle: (request) => api.clearQueue(context, request) },
-	{ method: "POST", path: "/api/model", handle: (request) => api.setModel(context, request) },
-	{ method: "POST", path: "/api/thinking", handle: (request) => api.setThinking(context, request) },
-	{ method: "POST", path: "/api/compact", handle: (request) => api.compact(context, request) },
-	{ method: "POST", path: "/api/auto-compaction", handle: (request) => api.setAutoCompaction(context, request) },
-	{ method: "POST", path: "/api/auto-retry", handle: (request) => api.setAutoRetry(context, request) },
-	{ method: "POST", path: "/api/retry/abort", handle: (request) => api.abortRetry(context, request) },
-	{ method: "POST", path: "/api/steering-mode", handle: (request) => api.setSteeringMode(context, request) },
-	{ method: "POST", path: "/api/follow-up-mode", handle: (request) => api.setFollowUpMode(context, request) },
-	{ method: "POST", path: "/api/session/new", handle: (request) => api.newSession(context, request) },
-	{ method: "POST", path: "/api/session/fork", handle: (request) => api.forkSession(context, request) },
-	{ method: "POST", path: "/api/session/stop", handle: (request) => api.stopSession(context, request) },
-	{ method: "POST", path: "/api/session/rename", handle: (request) => api.renameSession(context, request) },
-	{ method: "POST", path: "/api/session/delete", handle: (request) => api.deleteSession(context, request) },
-	{ method: "POST", path: "/api/extension-ui", handle: (request) => api.extensionUi(context, request) },
-	{ method: "POST", path: "/api/diff", handle: (request) => api.turnDiff(context, request) },
-	{ method: "POST", path: "/api/revert", handle: (request) => api.revertFiles(context, request) },
-];
 
 /** Every frame, every reply and the open streams: the bridge's HTTP plumbing. */
 const frames = createFrames();
@@ -201,121 +90,7 @@ pool.onEvent((session, event) =>
 );
 pool.onBridgeEvent((event) => frames.broadcast(event));
 
-/** `?cwd=` wins for GET, the JSON body wins for POST, otherwise the current workspace. */
-function resolveCwd(method: string, url: URL, body: Record<string, unknown>): string {
-	const raw = method === "GET" ? url.searchParams.get("cwd") : body.cwd;
-	return typeof raw === "string" && raw.trim().length > 0 ? raw : config.cwd;
-}
-
-
-const server = createServer((request, response) => {
-	void (async () => {
-		const url = new URL(request.url ?? "/", `http://${request.headers.host ?? "localhost"}`);
-		const method = request.method ?? "GET";
-
-		// Every API call, not just the writes: a GET with side effects (bootstrap starts a
-		// pi process, so it can, and writes the state file) is worth as much as a POST.
-		if (url.pathname.startsWith("/api/")) {
-			const refusal = requestRefusal(request.headers, binding, config.allowOrigins);
-			if (refusal !== null) {
-				frames.sendJson(response, 403, { error: refusal });
-				return;
-			}
-		}
-
-		// The login itself, and the health probe `bin/litepi-web` uses, are the only endpoints
-		// a stranger may reach. Everything else needs the cookie.
-		if (url.pathname === "/api/auth/status") {
-			frames.sendJson(response, 200, {
-				required: auth.required,
-				authenticated: isAuthenticated(auth, request.headers),
-			} satisfies AuthState);
-			return;
-		}
-
-		if (url.pathname === "/api/auth" && method === "POST") {
-			const address = request.socket.remoteAddress ?? "unknown";
-			const blockedFor = loginBlocked(address);
-			if (blockedFor > 0) {
-				frames.sendJson(response, 429, { error: `too many attempts; wait ${Math.ceil(blockedFor / 1000)}s` });
-				return;
-			}
-			const body = (await frames.readBody(request).catch(() => ({}))) as Record<string, unknown>;
-			const password = typeof body.password === "string" ? body.password : "";
-			if (!auth.required || !checkPassword(auth, password)) {
-				noteFailure(address);
-				frames.sendJson(response, 401, { error: "password incorrect" });
-				return;
-			}
-			clearFailures(address);
-			frames.sendJson(response, 200, { ok: true }, { "Set-Cookie": sessionCookie(auth) });
-			return;
-		}
-
-		if ((url.pathname === "/api/auth/logout" || url.pathname === "/api/auth/logout-all") && method === "POST") {
-			if (!isAuthenticated(auth, request.headers)) {
-				frames.sendJson(response, 401, { error: "unauthorized" });
-				return;
-			}
-			if (url.pathname === "/api/auth/logout-all") await rotateSecret(auth, stateDir);
-			frames.sendJson(response, 200, { ok: true }, { "Set-Cookie": clearCookie() });
-			return;
-		}
-
-		if (url.pathname.startsWith("/api/") && url.pathname !== "/api/health" && !isAuthenticated(auth, request.headers)) {
-			frames.sendJson(response, 401, { error: "unauthorized: open the console and sign in" });
-			return;
-		}
-
-		if (method === "GET" && url.pathname === "/api/events") {
-			frames.streamEvents(request, response);
-			return;
-		}
-
-		const route = routes.find((candidate) => candidate.method === method && candidate.path === url.pathname);
-		if (route !== undefined) {
-			try {
-				const body = method === "POST" ? await frames.readBody(request) : {};
-				const session = sessionFromHeaders(request.headers);
-				// A GET's parameters (`?before=30&limit=20`) reach the handler the same way a
-				// POST's body does, so paging needs no second channel.
-				const payload = method === "GET" ? Object.fromEntries(url.searchParams) : body;
-				const resolved = {
-					cwd: resolveCwd(method, url, payload),
-					body: payload,
-					...(session !== undefined ? { session } : {}),
-				};
-				frames.sendJson(response, 200, await route.handle(resolved));
-			} catch (error) {
-				const message = error instanceof Error ? error.message : String(error);
-				const status = statusOf(error);
-				process.stderr.write(`[bridge] ${method} ${url.pathname} failed (${status}): ${message}\n`);
-				frames.sendJson(response, status, { error: message });
-			}
-			return;
-		}
-
-		if (url.pathname.startsWith("/api/")) {
-			frames.sendJson(response, 404, { error: `unknown endpoint ${method} ${url.pathname}` });
-			return;
-		}
-
-		if (method !== "GET" && method !== "HEAD") {
-			frames.sendJson(response, 405, { error: "method not allowed" });
-			return;
-		}
-
-		if (!(await serveStatic(config.webRoot, url.pathname, response))) {
-			response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
-			response.end("litepi: no built UI found. Run `npm run build` or use the Vite dev server.\n");
-		}
-	})().catch((error: unknown) => {
-		const message = error instanceof Error ? error.message : String(error);
-		process.stderr.write(`[bridge] unhandled: ${message}\n`);
-		if (!response.headersSent) frames.sendJson(response, 500, { error: message });
-		else response.end();
-	});
-});
+const server = createServer(createRequestHandler({ context, config, auth, stateDir, frames }));
 
 /**
  * One line saying the check ran, then one line per thing worth reading.

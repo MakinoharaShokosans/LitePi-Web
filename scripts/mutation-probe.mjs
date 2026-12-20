@@ -1424,7 +1424,7 @@ const PROBES = [
 	},
 	{
 		name: "a page is cut by message count instead of by turns",
-		file: "server/sessions/page.ts",
+		file: "shared/constants.ts",
 		find: "export const TURNS_PER_PAGE = 5;",
 		replace: "export const TURNS_PER_PAGE = 30;",
 		tests: ["test/bridge/messages-page.test.ts", "test/integration/session-pool.test.ts"],

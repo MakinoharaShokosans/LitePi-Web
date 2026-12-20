@@ -64,6 +64,8 @@ const bridge = vi.hoisted(() => ({
 	reset: vi.fn(),
 	auth: vi.fn(async () => ({ required: false, authenticated: true })),
 	bootstrap: vi.fn(),
+	openSession: vi.fn(async () => payload()),
+	syncProviderModels: vi.fn(async () => ({ changed: false })),
 	setWorkspace: vi.fn(),
 	setSession: vi.fn(),
 	workspaces: vi.fn(async () => []),
@@ -158,6 +160,13 @@ afterEach(() => {
 });
 
 describe("what the page carries", () => {
+	it("starts the first stopped bridge session after painting it", async () => {
+		bridge.bootstrap.mockResolvedValue(payload({ process: "stopped" }));
+		await mount();
+		await settle();
+		expect(bridge.openSession).toHaveBeenCalledWith(CWD, SESSION);
+	});
+
 	it("puts the theme on the document, where the stylesheet reads it", async () => {
 		await mount();
 		expect(document.documentElement.getAttribute("data-theme")).toBe("light");
