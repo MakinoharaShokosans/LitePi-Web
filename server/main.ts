@@ -12,6 +12,7 @@
  * A missing cwd means the workspace the console is looking at.
  */
 
+import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { dirname } from "node:path";
 import type { PreflightReport } from "../shared/types.ts";
@@ -49,8 +50,11 @@ if (broken !== null) {
 
 const stateDir = dirname(config.stateFile);
 /** The last preflight run: startup does it once, `GET /api/preflight?refresh=1` again. */
+const startedAt = performance.now();
+process.stderr.write("[bridge] checking startup requirements…\n");
 let preflight = await runPreflight(config, { configNotes: configFile.notes });
 reportPreflight(preflight);
+if (!preflight.ok) process.stderr.write("[bridge] HTTP startup will continue; some features may be unavailable. See the checks above.\n");
 
 const auth = await loadAuth(config.password, stateDir);
 
@@ -147,17 +151,28 @@ server.on("error", (error: NodeJS.ErrnoException) => {
 });
 
 server.listen(config.port, config.host, () => {
+	const host = config.host.includes(":") ? `[${config.host}]` : config.host;
+	const url = `http://${host}:${config.port}`;
 	process.stdout.write(
-		`litepi-web bridge on http://${config.host}:${config.port} · cwd=${config.cwd} · pi=${config.piBin}\n`,
+		`[bridge] HTTP ready at ${url} (${Math.round(performance.now() - startedAt)} ms) · workspace: ${config.cwd}\n`,
+	);
+	if (process.env.LITEPI_OPEN === "1") {
+		const browserHost = host === "0.0.0.0" ? "127.0.0.1" : host === "[::]" ? "[::1]" : host;
+		const browserUrl = `http://${browserHost}:${config.port}`;
+		const opener = spawn(process.platform === "darwin" ? "open" : "xdg-open", [browserUrl], { stdio: "ignore" });
+		const manual = () => process.stderr.write(`[bridge] could not open browser; visit ${browserUrl}\n`);
+		opener.once("error", manual);
+		opener.once("exit", (code) => { if (code !== 0) manual(); });
+		opener.unref();
+	}
+	if (!config.startupOpenSession) {
+		process.stdout.write("[pi] idle; starts when the console opens a session\n");
+		return;
+	}
+	const piStartedAt = performance.now();
+	process.stdout.write(`[pi] opening session in ${config.cwd}…\n`);
+	void pool.open(config.cwd).then(
+		() => process.stdout.write(`[pi] session ready (${Math.round(performance.now() - piStartedAt)} ms)\n`),
+		(error: unknown) => process.stderr.write(`[pi] cannot open session in ${config.cwd}: ${String(error)}\n`),
 	);
 });
-
-// Start the resumed workspace's process only when the operator asked for that: opening
-// a console must not spawn an agent nobody requested.
-if (config.startupOpenSession) {
-	void pool.open(config.cwd).catch((error: unknown) => {
-		process.stderr.write(`[bridge] cannot open ${config.cwd}: ${String(error)}\n`);
-	});
-} else {
-	process.stdout.write("[bridge] no pi process started; the console starts one on demand\n");
-}

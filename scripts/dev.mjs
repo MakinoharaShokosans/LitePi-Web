@@ -88,16 +88,16 @@ process.on("SIGTERM", () => {
 async function bridgeAnswers(port) {
 	const signal = AbortSignal.timeout(1_000);
 	const answer = await fetch(`http://127.0.0.1:${port}/api/health`, { signal }).catch(() => null);
-	return answer !== null && answer.ok;
+	if (!answer?.ok) return false;
+	const payload = await answer.json().catch(() => null);
+	return payload?.ok === true;
 }
 
 const port = bridgePort();
 if (await bridgeAnswers(port)) {
 	process.stdout.write(`[dev] using the bridge already running on http://127.0.0.1:${port}\n`);
-	process.stdout.write("[dev] UI on http://127.0.0.1:5174\n");
-	start("vite", [viteBin()]);
 } else {
-	process.stdout.write(`[dev] bridge on http://127.0.0.1:${port} · UI on http://127.0.0.1:5174\n`);
+	process.stdout.write(`[dev] starting bridge on port ${port}…\n`);
 	// The page is served by Vite on another port and its `/api` is forwarded here, so
 	// `Origin` and `Host` disagree on every POST and the request guard refuses it. Naming
 	// the dev origin is the narrow fix; production never sets this.
@@ -106,5 +106,25 @@ if (await bridgeAnswers(port)) {
 		LITEPI_ALLOW_ORIGINS:
 			process.env.LITEPI_ALLOW_ORIGINS ?? "http://127.0.0.1:5174,http://localhost:5174",
 	});
-	start("vite", [viteBin()]);
+}
+
+const startedAt = performance.now();
+process.stdout.write("[dev] starting Vite on port 5174…\n");
+start("vite", [viteBin()]);
+const deadline = performance.now() + 60_000;
+while (!stopping) {
+	// Probe through Vite: the UI server and its bridge proxy must both be ready.
+	if (await bridgeAnswers(5174) && !stopping) {
+		process.stdout.write(`[dev] UI and API ready at http://127.0.0.1:5174 (${Math.round(performance.now() - startedAt)} ms)\n`);
+		break;
+	}
+	if (stopping) break;
+	if (performance.now() >= deadline) {
+		process.stderr.write("[dev] UI/API still not ready after 60 s; check the bridge and Vite logs above\n");
+		stopping = true;
+		stopOthers(null);
+		process.exitCode = 1;
+		break;
+	}
+	await new Promise((resolve) => setTimeout(resolve, 200));
 }

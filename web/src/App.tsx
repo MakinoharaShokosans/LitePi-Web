@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import styles from "./App.module.css";
 import { BootScreen } from "./features/auth/BootScreen.tsx";
 import { LoginPage } from "./features/auth/LoginPage.tsx";
@@ -6,7 +6,7 @@ import { useBootGate } from "./features/auth/useBootGate.ts";
 import { DemoRibbon } from "./features/demo/DemoRibbon.tsx";
 import { ExtensionPrompt } from "./features/extension/ExtensionPrompt.tsx";
 import { InspectorDrawer } from "./features/inspector/InspectorDrawer.tsx";
-import { SettingsDialog } from "./features/settings/SettingsDialog.tsx";
+const SettingsDialog = lazy(() => import("./features/settings/SettingsDialog.tsx").then((module) => ({ default: module.SettingsDialog })));
 import { PreflightBar } from "./features/preflight/PreflightBar.tsx";
 import { AbortHint } from "./features/stream/AbortHint.tsx";
 import { WorkspaceSidebar } from "./features/sidebar/WorkspaceSidebar.tsx";
@@ -145,7 +145,11 @@ function ConsoleShell() {
 					<InferenceStream />
 				</div>
 				<InspectorDrawer />
-				<SettingsDialog />
+				{state.settingsOpen ? (
+					<Suspense fallback={null}>
+						<SettingsDialog />
+					</Suspense>
+				) : null}
 				<ExtensionPrompt />
 				<AbortHint open={escArmed} compacting={state.session?.isCompacting === true} />
 			</div>

@@ -10,7 +10,7 @@ bridge 你自己起。
 [![Demo](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E6%BC%94%E7%A4%BA-%E7%9B%B4%E6%8E%A5%E6%89%93%E5%BC%80-2b6cb0.svg)](https://makinoharashokosans.github.io/LitePi-Web/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%E2%89%A522.22-informational.svg)](package.json)
-[![Tests](https://img.shields.io/badge/tests-657-brightgreen.svg)](test/)
+[![Tests](https://img.shields.io/badge/tests-1306-brightgreen.svg)](test/)
 
 ![真实会话：工具调用折成单行，右侧抽屉打开着项目目录](docs/screenshot.png)
 
@@ -69,11 +69,44 @@ pnpm start                                         # 启动已有的 dist/web
 `litepi-web` 拒绝在通配地址上无口令启动。四到八位字母数字（手机键盘得打得动）；浏览器问一次，
 然后留 30 天的 cookie。
 
-**从手机或另一台机器访问：** 是你去打开它，不是它来找你。走 Tailscale，或者放进带 TLS 的
-反向代理 —— 口令走的是明文 HTTP，一个放养在局域网里的 bridge 只有局域网的隐私水平。
+**从源码部署（不提供打包产物）。** GitHub 仓库只保存源码；`dist/` 和 `node_modules/` 被忽略，不会提交构建结果或依赖目录。请在实际运行 bridge 的机器上安装依赖并本机构建：
 
-**开发。** `pnpm dev` 同时起 bridge（`:4319`）和 Vite（`:5174`）；`pnpm test`、
-`pnpm run check`。没有 bridge 时 UI 落到样例传输，顶栏会写 `DEMO TRANSPORT`。
+```bash
+# 1. 安装 Node.js 22.22.2+ 和 pnpm 12.9.1（可用 Corepack 管理 pnpm）
+corepack enable
+
+# 2. 安装 pi，并按 pi 的常规方式配置至少一个 provider
+#    确认 pi 可运行，且 ~/.pi/agent 目录存在
+
+# 3. 在需要运行服务的机器上拉取源码
+git clone https://github.com/MakinoharaShokosans/LitePi-Web.git
+cd LitePi-Web
+pnpm install --frozen-lockfile
+
+# 4. 从源码构建网页，再启动 Node bridge
+pnpm run build
+pnpm start
+```
+
+打开 `http://127.0.0.1:4319`，使用期间保持服务进程运行。`pnpm start` 提供本机生成的 `dist/web`，不会下载预编译包；也可以用 `pnpm newstart` 一条命令完成构建和启动。只检查启动条件、不启动服务：`./bin/litepi-web doctor`。bridge 等 HTTP 真正监听后才报告地址；启动检查和 Pi 会话状态分开报告，默认按需启动 Pi。
+
+**配置。** 可选地从仓库自带的示例复制配置：
+
+```bash
+cp litepi.config.example.json litepi.config.json
+```
+
+配置文件放在仓库根目录，可设置 `host`、`port`、`password`、`startup.openSession`、`session.idleTimeoutMs` 和 `allowOrigins`；环境变量优先于文件。仅本机使用时默认监听回环地址，不必设置口令。需要远程访问时，必须配置 4–8 位字母数字口令，并使用可信的私有网络或 TLS 反向代理：
+
+```bash
+LITEPI_HOST=0.0.0.0 LITEPI_PASSWORD=Abcd12 pnpm start
+```
+
+不要将 bridge 直接暴露到公网：没有 TLS 时，浏览器口令以 HTTP 传输。反向代理须保留 SSE 流，尤其不要缓冲 `/api/events`，并且不要缓存 `/api` 响应。优先让 bridge 只监听本机，由 Tailscale 或 TLS 代理提供远程入口。常见覆盖项包括 `LITEPI_PORT`、`LITEPI_CWD`、`LITEPI_PI_BIN`、`PI_CODING_AGENT_DIR` 和 `LITEPI_STATE_FILE`，完整列表见下文。
+
+**持续运行。** 个人使用可在终端或 `tmux` 中运行 `pnpm start`。服务器上可交给 systemd 等系统服务管理器：工作目录设为源码仓库，使用拥有 pi agent 目录的普通用户运行 `pnpm start`，并通过服务管理器的受保护环境配置提供环境变量。更新源码后先运行 `pnpm run build`，再重启服务。不要用 root 运行，也不要提交 `litepi.config.json`、`.env`、pi 凭据、会话数据或本机生成的 `dist/`。
+
+**开发与检查。** `pnpm dev` 同时启动 Vite 和 bridge，访问 `http://127.0.0.1:5174`；`pnpm test`、`pnpm run check`、`pnpm run build` 分别验证测试、边界／目录／类型，以及生产 UI 构建。GitHub Pages 上的演示是独立静态构建，不能连接你本机的 bridge。
 
 ## 控制台
 

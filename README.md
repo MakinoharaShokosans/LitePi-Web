@@ -10,7 +10,7 @@ phone in your pocket. Nothing is hosted for you: you start the bridge.
 [![Demo](https://img.shields.io/badge/demo-open_in_browser-2b6cb0.svg)](https://makinoharashokosans.github.io/LitePi-Web/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%E2%89%A522.22-informational.svg)](package.json)
-[![Tests](https://img.shields.io/badge/tests-657-brightgreen.svg)](test/)
+[![Tests](https://img.shields.io/badge/tests-1306-brightgreen.svg)](test/)
 
 ![The console on a live session: tool calls folded into single rows, the project tree open in the right drawer](docs/screenshot.png)
 
@@ -82,9 +82,44 @@ and digits (a phone keyboard has to survive it); the browser asks once and keeps
 round. Over Tailscale, or behind a reverse proxy with TLS — the password crosses plain HTTP,
 and a bridge on your LAN is only as private as your LAN.
 
-**Development.** `pnpm dev` runs the bridge on `:4319` and Vite on `:5174` together;
-`pnpm test`, `pnpm run check`. Without a bridge the UI falls back to the demo transport and the
-top bar says `DEMO TRANSPORT`.
+**Deployment from source (no package or archive).** GitHub contains the source; `dist/` and `node_modules/` are intentionally ignored. On the target machine, install the prerequisites and build locally:
+
+```bash
+# 1. Install Node.js 22.22.2+ and pnpm 12.9.1 (Corepack can provide pnpm)
+corepack enable
+
+# 2. Install pi and configure at least one provider using pi's normal setup
+#    Confirm that `pi --mode rpc` can run and that ~/.pi/agent exists.
+
+# 3. Clone the source onto the machine that will host the bridge
+git clone https://github.com/MakinoharaShokosans/LitePi-Web.git
+cd LitePi-Web
+pnpm install --frozen-lockfile
+
+# 4. Build the browser UI from source, then start the Node bridge
+pnpm run build
+pnpm start
+```
+
+Open `http://127.0.0.1:4319`. Keep the terminal open while using the console. `pnpm start` serves the locally generated `dist/web`; it does not fetch a release bundle. For a one-command build and start use `pnpm newstart`. To check prerequisites without starting the service run `./bin/litepi-web doctor`. The bridge prints the URL only after its HTTP listener is ready; startup checks and Pi process status are reported separately. Pi starts on demand by default.
+
+**Configuration.** Optionally copy the tracked example file before editing it:
+
+```bash
+cp litepi.config.example.json litepi.config.json
+```
+
+The config file is read from the repository root. It supports `host`, `port`, `password`, `startup.openSession`, `session.idleTimeoutMs`, and `allowOrigins`. Environment variables override file values. Example local-only configuration needs no password. For a remote bind, set a 4–8 character alphanumeric password and use a trusted private network or TLS reverse proxy:
+
+```bash
+LITEPI_HOST=0.0.0.0 LITEPI_PASSWORD=Abcd12 pnpm start
+```
+
+Do not expose the bridge directly to the public internet: the browser password is sent over HTTP unless TLS is provided in front. Preserve streaming responses through a reverse proxy (disable response buffering for `/api/events`); do not cache `/api` responses. Bind to loopback and let Tailscale or the TLS proxy provide remote access where possible. Useful overrides include `LITEPI_PORT`, `LITEPI_CWD`, `LITEPI_PI_BIN`, `PI_CODING_AGENT_DIR`, and `LITEPI_STATE_FILE`; the full table below documents the settings.
+
+**Keep it running.** For a personal machine, run `pnpm start` in a terminal or a `tmux` session. For a server, use your OS service manager (for example systemd) to run the same source checkout: set the service working directory to the repository, run `pnpm start` as the account that owns the pi agent directory, and provide any required environment variables through the manager's protected environment mechanism. Build with `pnpm run build` after pulling source updates, then restart the service. Do not run the service as root and do not commit `litepi.config.json`, `.env` files, pi credentials, session data, or the locally generated `dist/` directory.
+
+**Development and verification.** `pnpm dev` runs Vite and the bridge with live source updates; open `http://127.0.0.1:5174`. `pnpm test`, `pnpm run check`, and `pnpm run build` verify tests, boundaries/catalog/types, and the production UI respectively. The demo on GitHub Pages is a separate static demo build; it cannot connect to your local bridge.
 
 ## The console
 
@@ -242,7 +277,7 @@ visit.
 
 The numbers in this repo are checks, not claims:
 
-- **101 test files** (`pnpm test`), covering the reducer's transitions, the wire contract,
+- **102 test files** (`pnpm test`), covering the reducer's transitions, the wire contract,
   session paging off disk and the round trip back through the console, seam placement, both
   folds, whose frames may change the transcript, the DOM a turn is actually drawn as, and the
   class names every stylesheet must define.

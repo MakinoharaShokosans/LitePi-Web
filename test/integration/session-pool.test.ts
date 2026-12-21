@@ -519,6 +519,8 @@ describe("read-only bootstrap", () => {
 		expect(drawn(running)).toEqual(drawn(stopped));
 		expect(running.turnOffset).toBe(stopped.turnOffset);
 		expect(running.oldestOffset).toBe(stopped.oldestOffset);
+		expect(commands(bench!.log)).toContain("get_entries");
+		expect(commands(bench!.log)).not.toContain("get_messages");
 	});
 
 	it("places a live session's fold where the log put it, not at the top of it", async () => {

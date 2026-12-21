@@ -7,6 +7,7 @@ import type {
 	MessagePage,
 	ModelChoice,
 	PiMessage,
+	ProjectSessions,
 	SessionStats,
 	ThinkingLevel,
 } from "../../../shared/types.ts";
@@ -14,7 +15,6 @@ import type { SessionEntry } from "../../runtime/session-pool.ts";
 import { resolveWorkspacePath } from "../../workspace/paths.ts";
 import { messageOf } from "../../sessions/format.ts";
 import {
-	latestSession,
 	listProjects,
 	pageStart,
 	readTranscript,
@@ -94,46 +94,41 @@ export async function bootstrap(
 	if (live !== undefined) return liveBootstrap(context, live);
 
 	const resolvedCwd = await resolveWorkspacePath(cwd);
-	const chosen = session ?? (await resumeSession(context, resolvedCwd));
-	if (chosen === undefined) return emptyBootstrap(context, resolvedCwd);
+	let chosen = session ?? context.pool.liveIn(resolvedCwd)?.sessionFile;
+	if (chosen === undefined) {
+		const remembered = context.pool.lastSessionFor(resolvedCwd);
+		if (remembered !== undefined && await hasSessionFile(remembered)) chosen = remembered;
+	}
+	let projects: ProjectSessions[] | undefined;
+	if (chosen === undefined) {
+		projects = await listProjects(context.config.agentDir);
+		chosen = projects.find((project) => project.cwd === resolvedCwd)?.sessions[0]?.path;
+		if (chosen === undefined) return emptyBootstrap(context, resolvedCwd, projects);
+	}
 	// The resumed session may be the one a process is already working on; if so it is live.
 	const resumed = context.pool.get(chosen);
-	if (resumed !== undefined) return liveBootstrap(context, resumed);
+	if (resumed !== undefined) return liveBootstrap(context, resumed, projects);
 	await context.pool.rememberSession(resolvedCwd, chosen);
-	return stoppedBootstrap(context, resolvedCwd, chosen);
+	return stoppedBootstrap(context, resolvedCwd, chosen, projects);
 }
 
 /** Paints a session that has a process: its own state is the source of truth. */
-async function liveBootstrap(context: BridgeContext, entry: SessionEntry): Promise<BootstrapPayload> {
+async function liveBootstrap(context: BridgeContext, entry: SessionEntry, projects?: ProjectSessions[]): Promise<BootstrapPayload> {
 	const { pi } = entry;
-	// One batch, not two: the console gives up at 130 s, so a second sequential wait could push a
-	// slow-but-alive pi past the point where the tab stops listening.
-	const [rawState, stats, messages, models, thinkingLevels, entries, commands] = await Promise.all([
-		pi.send<RawSessionState>({ type: "get_state" }),
+	const state = pi.send<RawSessionState>({ type: "get_state" });
+	const [rawState, stats, page, models, thinkingLevels, commands] = await Promise.all([
+		state,
 		pi.send<SessionStats>({ type: "get_session_stats" }),
-		pi.send<{ messages: PiMessage[] }>({ type: "get_messages" }),
+		state.then((current) => liveTranscriptPage(pi, current.isStreaming || current.isCompacting)),
 		pi.send<{ models: RawModel[] }>({ type: "get_available_models" }),
 		pi.send<{ levels: ThinkingLevel[] }>({ type: "get_available_thinking_levels" }),
-		// Older pi builds have no `get_entries`; losing the compaction seams is not a failure.
-		pi.send<{ entries: RawSessionEntry[] }>({ type: "get_entries" })
-			.then((payload) => payload.entries)
-			.catch(() => [] as RawSessionEntry[]),
-		// Older pi builds have no `get_commands`; an empty menu is not a failed bootstrap.
+		// Older pi builds have no `get_commands`.
 		pi.send<{ commands: CommandInfo[] }>({ type: "get_commands" })
 			.then((payload) => payload.commands)
 			.catch(() => [] as CommandInfo[]),
 	]);
 	await context.pool.rememberSession(entry.cwd, entry.sessionFile);
 
-	// A long conversation is painted from its newest page of whole turns. The page is cut from the
-	// entry log — the history a fold does not shrink — so it starts on a question and numbers
-	// itself against every question the session ever asked. `get_messages` supplies only what the
-	// log cannot: the answer still arriving, which pi writes when it ends.
-	const history = historyOf(entries);
-	const source = history.length > 0 ? history : messages.messages;
-	const start = pageStart(source, source.length, TURNS_PER_PAGE);
-	const tail = source.at(-1)?.timestamp ?? 0;
-	const page = [...source.slice(start), ...messages.messages.filter((message) => (message.timestamp ?? 0) > tail)];
 	const offered = {
 		models: models.models.map(toModelChoice),
 		thinkingLevels: thinkingLevels.levels,
@@ -143,35 +138,39 @@ async function liveBootstrap(context: BridgeContext, entry: SessionEntry): Promi
 	return {
 		project: { cwd: entry.cwd, name: basename(entry.cwd) || entry.cwd },
 		workspaces: context.pool.list(),
-		projects: await listProjects(context.config.agentDir),
+		projects: projects ?? await listProjects(context.config.agentDir),
 		state: toSessionState(rawState),
 		process: "running",
-		hasMore: start > 0,
-		oldestOffset: start,
-		turnOffset: source.slice(0, start).filter((message) => message.role === "user").length,
+		...page,
 		models: offered.models,
 		thinkingLevels: offered.thinkingLevels,
 		commands,
 		stats,
-		messages: page,
-		compactions: compactionsOf(entries),
 	};
 }
 
-/**
- * The session a read-only paint resumes: the one this directory has a process for, then the
- * one it was painted at last (still on disk), then its newest session, then nothing — which
- * the console shows as empty instead of starting a conversation nobody asked for.
- *
- * The live process wins because a refresh must not silently switch the operator to a
- * different conversation than the one running in front of them.
- */
-async function resumeSession(context: BridgeContext, cwd: string): Promise<string | undefined> {
-	const live = context.pool.liveIn(cwd);
-	if (live !== undefined) return live.sessionFile;
-	const remembered = context.pool.lastSessionFor(cwd);
-	if (remembered !== undefined && (await hasSessionFile(remembered))) return remembered;
-	return latestSession(context.config.agentDir, cwd);
+/** The live log also covers messages not saved to disk yet. */
+async function liveTranscriptPage(pi: SessionEntry["pi"], busy: boolean): Promise<MessagePage> {
+	const getMessages = () => pi.send<{ messages: PiMessage[] }>({ type: "get_messages" });
+			const [entries, live] = await Promise.all([
+			// Older pi builds have no `get_entries`.
+			pi.send<{ entries: RawSessionEntry[] }>({ type: "get_entries" })
+				.then((payload) => payload.entries)
+				.catch(() => [] as RawSessionEntry[]),
+				busy ? getMessages() : undefined,
+			]);
+	const history = historyOf(entries);
+	const source = history.length > 0 ? history : (live ?? await getMessages()).messages;
+	const start = pageStart(source, source.length, TURNS_PER_PAGE);
+	const tail = source.at(-1)?.timestamp ?? 0;
+	const page = [...source.slice(start), ...(live?.messages ?? []).filter((message) => (message.timestamp ?? 0) > tail)];
+	return {
+		hasMore: start > 0,
+		oldestOffset: start,
+		turnOffset: source.slice(0, start).filter((message) => message.role === "user").length,
+		messages: page,
+		compactions: compactionsOf(entries),
+	};
 }
 
 /** Paints a session from its file: the whole transcript is on disk, no process needed. */
@@ -179,6 +178,7 @@ async function stoppedBootstrap(
 	context: BridgeContext,
 	cwd: string,
 	sessionFile: string,
+	projects?: ProjectSessions[],
 ): Promise<BootstrapPayload> {
 	const transcript = await readTranscript(context.config.agentDir, sessionFile);
 	const page: MessagePage = transcript === null
@@ -187,7 +187,7 @@ async function stoppedBootstrap(
 	return {
 		project: { cwd, name: basename(cwd) || cwd },
 		workspaces: context.pool.list(),
-		projects: await listProjects(context.config.agentDir),
+		projects: projects ?? await listProjects(context.config.agentDir),
 		state: stateFromTranscript(sessionFile, transcript),
 		process: "stopped",
 		hasMore: page.hasMore,
@@ -203,11 +203,11 @@ async function stoppedBootstrap(
 }
 
 /** A workspace with no session at all: the console paints its empty state and starts nothing. */
-async function emptyBootstrap(context: BridgeContext, cwd: string): Promise<BootstrapPayload> {
+function emptyBootstrap(context: BridgeContext, cwd: string, projects: ProjectSessions[]): BootstrapPayload {
 	return {
 		project: { cwd, name: basename(cwd) || cwd },
 		workspaces: context.pool.list(),
-		projects: await listProjects(context.config.agentDir),
+		projects,
 		state: null,
 		process: "stopped",
 		...capabilitiesOf(context.config.agentDir),

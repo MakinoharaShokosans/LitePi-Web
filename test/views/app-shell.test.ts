@@ -232,7 +232,10 @@ describe("the keyboard", () => {
 		await mount();
 		await settle();
 		await key(",", { ctrlKey: true });
-		expect(document.querySelector("[role='dialog']")).not.toBeNull();
+		await vi.waitFor(async () => {
+			await settle();
+			expect(document.querySelector("[role='dialog']")).not.toBeNull();
+		});
 
 		await key(",", { ctrlKey: true });
 		await settle();
@@ -350,7 +353,10 @@ describe("Esc", () => {
 		await settle();
 		await frame({ type: "agent_start" });
 		await key(",", { ctrlKey: true });
-		expect(document.querySelector("[role='dialog']")).not.toBeNull();
+		await vi.waitFor(async () => {
+			await settle();
+			expect(document.querySelector("[role='dialog']")).not.toBeNull();
+		});
 
 		await key("Escape");
 		await key("Escape");

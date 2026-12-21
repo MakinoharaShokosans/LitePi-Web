@@ -7,11 +7,11 @@
  * `TurnBlock.tsx`.
  */
 
-import { useCallback, useState } from "react";
+import { lazy, Suspense, useCallback, useState } from "react";
 import type { Turn } from "../../api/types.ts";
 import { BlueprintConfirmModal, EngineeringScrollbar, SvgIcon } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
-import { DiffModal } from "./turn/DiffModal.tsx";
+const DiffModal = lazy(() => import("./turn/DiffModal.tsx").then((module) => ({ default: module.DiffModal })));
 import { EmptyTranscript } from "./empty/EmptyTranscript.tsx";
 import { canSwitchModel, MODEL_TRIGGER_ID } from "./composer/ComposerControls.tsx";
 import { EngineeringComposer } from "./composer/EngineeringComposer.tsx";
@@ -201,7 +201,7 @@ export function InferenceStream() {
 				}}
 			/>
 
-			<DiffModal path={diffPath} onClose={() => setDiffPath(null)} />
+			{diffPath !== null ? <Suspense fallback={null}><DiffModal path={diffPath} onClose={() => setDiffPath(null)} /></Suspense> : null}
 		</main>
 	);
 }

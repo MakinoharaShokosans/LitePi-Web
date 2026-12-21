@@ -7,9 +7,8 @@
 #   LITEPI_OPEN=1 litepi-web   # also open the URL in a browser (off by default)
 #   litepi-web doctor          # run the startup check and print it; starts nothing
 #
-# The bridge prints its URL and does nothing else: opening a browser is the operator's
-# call, not a side effect of starting a server. `doctor` is the same check the bridge runs
-# at startup, in report-only mode: it changes nothing on disk.
+# The bridge prints its URL when it is listening; the browser opens only on request.
+# `doctor` is the same check the bridge runs at startup, in report-only mode: it changes nothing on disk.
 
 set -u
 
@@ -68,7 +67,7 @@ while [ -L "$SCRIPT_PATH" ]; do
 done
 PROJECT_ROOT=$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)
 SERVER="${PROJECT_ROOT}/server/main.ts"
-PREFLIGHT_CLI="${PROJECT_ROOT}/server/preflight-cli.ts"
+PREFLIGHT_CLI="${PROJECT_ROOT}/server/preflight/cli.ts"
 
 # `doctor` answers a question and exits: it must not start a bridge, probe its port or
 # open a browser.
@@ -109,6 +108,4 @@ if curl -sf -o /dev/null --max-time 1 "${URL}/api/health"; then
 	exit 0
 fi
 
-echo "litepi: ${URL}"
-open_url
 exec node "$SERVER"
