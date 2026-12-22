@@ -11,8 +11,7 @@ export interface ClusterRowProps {
 
 export function ClusterRow({ row, renderStep, animating }: ClusterRowProps) {
 	const [open, setOpen] = useState(false);
-	const whole = row.kind === "work";
-	const visible = open ? row.rows : whole ? [] : row.rows;
+	const visible = open ? row.rows : [];
 	const count = stepTotal(row.counts);
 
 	return (

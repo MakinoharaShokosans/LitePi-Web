@@ -10,7 +10,7 @@ phone in your pocket. Nothing is hosted for you: you start the bridge.
 [![Demo](https://img.shields.io/badge/demo-open_in_browser-2b6cb0.svg)](https://makinoharashokosans.github.io/LitePi-Web/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%E2%89%A522.22-informational.svg)](package.json)
-[![Tests](https://img.shields.io/badge/tests-1304-brightgreen.svg)](test/)
+[![Tests](https://img.shields.io/badge/tests-1305-brightgreen.svg)](test/)
 
 ![The console on a live session: tool calls folded into single rows, the project tree open in the right drawer](docs/screenshot.png)
 

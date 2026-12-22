@@ -125,6 +125,31 @@ describe("turn work disclosure", () => {
 		painted.done();
 	});
 
+	it("hides all three completed calls until the ellipsis is opened", () => {
+		const entries: TimelineEntry[] = [0, 1, 2].map((index) => ({
+			id: `tool_${index}`,
+			kind: "tool",
+			tool: {
+				id: `tool_${index}`,
+				name: "bash",
+				summary: `echo hidden_${index}`,
+				argumentsText: "{}",
+				output: "",
+				status: "ok",
+			},
+		}));
+		const painted = paint(turnOf(entries));
+		expect(painted.count('button[aria-label="展开 3 项隐藏工作"]')).toBe(1);
+		expect(painted.text()).not.toContain("hidden_0");
+		expect(painted.text()).not.toContain("hidden_1");
+		expect(painted.text()).not.toContain("hidden_2");
+		act(() => painted.query('button[aria-label="展开 3 项隐藏工作"]')?.click());
+		expect(painted.text()).toContain("hidden_0");
+		expect(painted.text()).toContain("hidden_1");
+		expect(painted.text()).toContain("hidden_2");
+		painted.done();
+	});
+
 	it("does not nest ellipses when an older turn is folded", () => {
 		const entries = Array.from({ length: 8 }, (_, index) => thinking(`工作 ${index}`, index));
 		entries.push(prose("最终答案", 9));

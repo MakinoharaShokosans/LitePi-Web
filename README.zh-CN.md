@@ -10,7 +10,7 @@ bridge 你自己起。
 [![Demo](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E6%BC%94%E7%A4%BA-%E7%9B%B4%E6%8E%A5%E6%89%93%E5%BC%80-2b6cb0.svg)](https://makinoharashokosans.github.io/LitePi-Web/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%E2%89%A522.22-informational.svg)](package.json)
-[![Tests](https://img.shields.io/badge/tests-1304-brightgreen.svg)](test/)
+[![Tests](https://img.shields.io/badge/tests-1305-brightgreen.svg)](test/)
 
 ![真实会话：工具调用折成单行，右侧抽屉打开着项目目录](docs/screenshot.png)
 
