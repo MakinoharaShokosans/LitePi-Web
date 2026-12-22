@@ -53,7 +53,7 @@ describe("foldDelivery", () => {
 		const rows = foldDelivery(toRows([thinking("t1"), bash("b1"), thinking("t2"), answer("a1")]));
 		expect(rows.map((row) => row.kind)).toEqual(["work", "entry"]);
 		const work = rows[0];
-		expect(work?.kind === "work" ? work.rows.length : -1).toBe(1);
+		expect(work?.kind === "work" ? work.rows.length : -1).toBe(3);
 		expect(work?.kind === "work" ? work.counts : null).toEqual({
 			thinking: 2,
 			run: 1,

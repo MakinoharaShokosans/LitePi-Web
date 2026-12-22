@@ -125,6 +125,16 @@ describe("turn work disclosure", () => {
 		painted.done();
 	});
 
+	it("does not nest ellipses when an older turn is folded", () => {
+		const entries = Array.from({ length: 8 }, (_, index) => thinking(`工作 ${index}`, index));
+		entries.push(prose("最终答案", 9));
+		const painted = paint(turnOf(entries), { deliveryOnly: true });
+		expect(painted.count('button[class*="clusterToggle"]')).toBe(1);
+		act(() => painted.query('button[class*="clusterToggle"]')?.click());
+		expect(painted.count('button[class*="clusterToggle"]')).toBe(1);
+		painted.done();
+	});
+
 	it("keeps the question and answer visible while past work is toggled", () => {
 		const painted = paint(turnOf([thinking("执行过程", 0), prose("最终回复", 1)]), { deliveryOnly: true });
 		const toggle = painted.query('button[aria-expanded="false"]');

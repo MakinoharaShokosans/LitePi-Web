@@ -115,7 +115,8 @@ export function foldDelivery(rows: Row[]): Row[] {
 			return;
 		}
 		const first = run[0];
-		folded.push({ key: `work_${first?.key ?? folded.length}`, kind: "work", rows: run, counts });
+		const expanded = expandFoldedRows(run);
+		folded.push({ key: `work_${first?.key ?? folded.length}`, kind: "work", rows: expanded, counts });
 		run = [];
 	};
 	for (const row of work) {
@@ -133,6 +134,10 @@ export function foldDelivery(rows: Row[]): Row[] {
 	}
 	flush();
 	return [...folded, ...rows.slice(cut)];
+}
+
+function expandFoldedRows(rows: Row[]): Row[] {
+	return rows.flatMap((row) => (row.kind === "cluster" || row.kind === "work" ? expandFoldedRows(row.rows) : [row]));
 }
 
 function isLiveStep(row: Row): boolean {

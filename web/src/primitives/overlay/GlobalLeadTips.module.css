@@ -48,7 +48,7 @@
   padding: 7px 10px;
   background: color-mix(in srgb, var(--accent) 30%, var(--bg-panel));
   color: var(--ink-primary);
-  border: 1px solid var(--accent);
+  border: 0;
   border-radius: 10px;
   font-family: var(--font-sans);
   font-size: var(--fs-label);
@@ -70,10 +70,10 @@
 }
 
 .shortcut {
-  padding: 0 5px;
-  border: 1px solid var(--accent-rim);
+  padding: 1px 6px;
+  border: 0;
   border-radius: 4px;
-  background: var(--bg-panel);
+  background: color-mix(in srgb, var(--bg-panel) 72%, transparent);
   font: 400 var(--fs-micro)/1.5 var(--font-mono);
 }
 
