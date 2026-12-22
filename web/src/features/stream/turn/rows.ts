@@ -31,7 +31,9 @@ export interface StepCounts {
 /** A compaction entry, narrowed: the seam renderer reads a summary and a token count. */
 export type CompactionEntry = Extract<TimelineEntry, { kind: "compaction" }>;
 
-/** The bucket a tool call is counted in on the cluster's line. */
+export const MIN_FOLDED_STEPS = 3;
+
+
 function toolBucket(name: string): "run" | "edit" | "read" | "other" {
 	if (name === "bash") return "run";
 	if (name === "edit" || name === "write") return "edit";
@@ -114,9 +116,13 @@ export function foldDelivery(rows: Row[]): Row[] {
 			run = [];
 			return;
 		}
+		if (stepTotal(counts) < MIN_FOLDED_STEPS) {
+			folded.push(...expandFoldedRows(run));
+			run = [];
+			return;
+		}
 		const first = run[0];
-		const expanded = expandFoldedRows(run);
-		folded.push({ key: `work_${first?.key ?? folded.length}`, kind: "work", rows: expanded, counts });
+		folded.push({ key: `work_${first?.key ?? folded.length}`, kind: "work", rows: expandFoldedRows(run), counts });
 		run = [];
 	};
 	for (const row of work) {
@@ -157,6 +163,11 @@ export function clusterRows(rows: Row[]): Row[] {
 	const flush = (): void => {
 		if (run.length === 0) return;
 		const counts = countSteps(run);
+		if (stepTotal(counts) < MIN_FOLDED_STEPS) {
+			result.push(...run);
+			run = [];
+			return;
+		}
 		result.push({ key: `cluster_${run[0]?.key ?? result.length}`, kind: "cluster", rows: run, counts, hidden: run.length });
 		run = [];
 	};

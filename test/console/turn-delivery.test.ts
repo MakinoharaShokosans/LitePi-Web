@@ -67,7 +67,7 @@ describe("foldDelivery", () => {
 	});
 
 	it("counts the steps that failed, because a fold that hid them would read as a clean run", () => {
-		const rows = foldDelivery(toRows([tool("x1", "bash", "error"), bash("b1", 2), answer("a1")]));
+		const rows = foldDelivery(toRows([tool("x1", "bash", "error"), bash("b1", 2), bash("b2"), answer("a1")]));
 		const work = rows[0];
 		expect(work?.kind === "work" ? work.counts.failed : -1).toBe(2);
 	});

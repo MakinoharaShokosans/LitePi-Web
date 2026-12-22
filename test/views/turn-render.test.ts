@@ -118,10 +118,10 @@ describe("turn work disclosure", () => {
 			kind: "tool",
 			tool: { id, name: "bash", summary: `echo ${id}`, argumentsText: "{}", output: "", status },
 		});
-		const painted = paint(turnOf([tool("done", "ok"), tool("current", "running")], { status: "streaming" }));
+		const painted = paint(turnOf([tool("done", "ok"), tool("done-2", "ok"), tool("done-3", "ok"), tool("current", "running")], { status: "streaming" }));
 		expect(painted.query('button[class*="clusterToggle"][data-animating="true"]')).not.toBeNull();
 		expect(painted.text()).toContain("echo current");
-		expect(painted.query('button[aria-label="展开 1 项隐藏工作"]')).not.toBeNull();
+		expect(painted.query('button[aria-label="展开 3 项隐藏工作"]')).not.toBeNull();
 		painted.done();
 	});
 
@@ -188,11 +188,11 @@ describe("a fold inside a turn", () => {
 		// A past turn is read for what it delivered, so its work folds away — but a fold is not
 		// work: the row that says how much work it took must not swallow the row that says where
 		// the context was replaced.
-		const painted = paint(turnOf([thinking("想了很久", 0), prose("答案", 1), fold("done")]), {
+		const painted = paint(turnOf([thinking("想了很久 1", 0), thinking("想了很久 2", 1), thinking("想了很久 3", 2), prose("答案", 3), fold("done")]), {
 			deliveryOnly: true,
 		});
 
-		const ellipsis = painted.query('button[aria-label="展开 1 项隐藏工作"]');
+		const ellipsis = painted.query('button[aria-label="展开 3 项隐藏工作"]');
 		expect(ellipsis).not.toBeNull();
 		act(() => ellipsis?.click());
 		expect(painted.query('button[aria-label="收起隐藏的工作过程"][aria-expanded="true"]')).not.toBeNull();

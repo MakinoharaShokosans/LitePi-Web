@@ -1,6 +1,7 @@
 .markdown {
   padding: 2px 0;
   color: var(--ink-primary);
+  font-family: var(--font-prose);
   font-size: var(--fs-title);
   line-height: 1.7;
   word-break: break-word;
@@ -68,6 +69,7 @@
 .markdown h3,
 .markdown h4 {
   margin: 14px 0 6px;
+  font-family: var(--font-display);
   font-weight: 600;
   line-height: 1.35;
 }

@@ -138,12 +138,12 @@
   --space-6: 24px;
   --space-7: 32px;
   --space-8: 40px;
-  --font-sans: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Avenir Next", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  --font-display: "Avenir Next", "PingFang SC", "Noto Serif CJK SC", "Songti SC", Georgia, serif;
+  --font-prose: "Avenir Next", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
   --font-mono:
-    "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace;
-  /* The console quotes one serif, in one place: the composer's status line, italic, as the
-     one voice that is neither a label nor a value. It is a system stack, so a machine
-     without Georgia still gets a serif rather than a fallback to the sans below it. */
+    "JetBrains Mono", "SF Mono", "Cascadia Code", "Noto Sans Mono CJK SC", ui-monospace, monospace;
+  /* A small type system keeps interface copy, conversation prose and machine output from sharing one voice. */
   --font-serif: Georgia, "Songti SC", "Times New Roman", serif;
 
   /* Motion Curves & Durations */

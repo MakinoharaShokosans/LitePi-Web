@@ -107,9 +107,9 @@ describe("folding an old turn", () => {
 			{ id: "t4", kind: "markdown", text: "answer" },
 		] as never);
 		const folded = foldDelivery(rows);
-		// Work, seam, work, answer: the seam keeps its own line instead of disappearing into the
-		// row that says "本轮 N 步", and the work on either side of it is folded separately.
-		expect(folded.map((row) => row.kind)).toEqual(["work", "seams", "work", "entry"]);
+		// With fewer than three completed steps on either side, the individual rows stay visible;
+		// the seam still remains in its own position.
+		expect(folded.map((row) => row.kind)).toEqual(["entry", "entry", "seams", "entry", "entry"]);
 		const answer = folded.at(-1);
 		expect(answer?.kind === "entry" && answer.entry.kind === "markdown" && answer.entry.text).toBe("answer");
 	});

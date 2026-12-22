@@ -77,7 +77,7 @@
 
 .title {
   margin: 0;
-  font-family: var(--font-sans);
+  font-family: var(--font-display);
   font-size: var(--fs-display);
   font-weight: 600;
   letter-spacing: -0.02em;
