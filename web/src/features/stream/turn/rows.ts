@@ -31,13 +31,6 @@ export interface StepCounts {
 /** A compaction entry, narrowed: the seam renderer reads a summary and a token count. */
 export type CompactionEntry = Extract<TimelineEntry, { kind: "compaction" }>;
 
-/**
- * How many of a run's newest steps stay on screen, and how short a run has to be before
- * folding it costs more than it saves.
- */
-export const CLUSTER_KEEP = 5;
-export const CLUSTER_MIN = CLUSTER_KEEP + 2;
-
 /** The bucket a tool call is counted in on the cluster's line. */
 function toolBucket(name: string): "run" | "edit" | "read" | "other" {
 	if (name === "bash") return "run";
@@ -48,13 +41,17 @@ function toolBucket(name: string): "run" | "edit" | "read" | "other" {
 
 /** Whether a row is *work* — the part of a long turn you watch rather than read. */
 function isStep(row: Row): boolean {
-	if (row.kind === "reads") return true;
+	if (row.kind === "reads" || row.kind === "cluster" || row.kind === "work") return true;
 	if (row.kind !== "entry") return false;
 	return row.entry.kind === "thinking" || row.entry.kind === "tool" || row.entry.kind === "bash";
 }
 
 /** Adds one row's steps to the running count. */
 function addSteps(counts: StepCounts, row: Row): void {
+	if (row.kind === "cluster" || row.kind === "work") {
+		for (const key of ["thinking", "run", "edit", "read", "other", "failed"] as const) counts[key] += row.counts[key];
+		return;
+	}
 	if (row.kind === "reads") {
 		counts.read += row.tools.length;
 		counts.failed += row.tools.filter((tool) => tool.status === "error").length;
@@ -81,22 +78,6 @@ function countSteps(rows: Row[]): StepCounts {
 	const counts: StepCounts = { thinking: 0, run: 0, edit: 0, read: 0, other: 0, failed: 0 };
 	for (const row of rows) addSteps(counts, row);
 	return counts;
-}
-
-/**
- * The cluster's one line: what the folded work consisted of.
- *
- * Counted by verb rather than as a total, because "118 steps" says how busy it was and
- * "思考 41 · 执行 18 · 编辑 9" says what it was doing.
- */
-export function clusterSummary(counts: StepCounts): string {
-	const parts: string[] = [];
-	if (counts.thinking > 0) parts.push(`思考 ${counts.thinking}`);
-	if (counts.run > 0) parts.push(`执行 ${counts.run}`);
-	if (counts.edit > 0) parts.push(`编辑 ${counts.edit}`);
-	if (counts.read > 0) parts.push(`读取 ${counts.read}`);
-	if (counts.other > 0) parts.push(`工具 ${counts.other}`);
-	return parts.join(" · ");
 }
 
 /** How many steps a set of counts adds up to, for the line that stands in for them. */
@@ -138,6 +119,11 @@ export function foldDelivery(rows: Row[]): Row[] {
 		run = [];
 	};
 	for (const row of work) {
+		if (isLiveStep(row)) {
+			flush();
+			folded.push(row);
+			continue;
+		}
 		if (row.kind === "seams") {
 			flush();
 			folded.push(row);
@@ -149,48 +135,36 @@ export function foldDelivery(rows: Row[]): Row[] {
 	return [...folded, ...rows.slice(cut)];
 }
 
+function isLiveStep(row: Row): boolean {
+	if (row.kind === "reads") return row.tools.some((tool) => tool.status === "running" || tool.status === "preparing");
+	if (row.kind !== "entry") return false;
+	if (row.entry.kind === "thinking") return row.entry.streaming === true;
+	return row.entry.kind === "tool" && (row.entry.tool.status === "running" || row.entry.tool.status === "preparing");
+}
+
 /**
- * Folds the middle of a long run of work into one line, keeping the newest `CLUSTER_KEEP`.
- *
- * A turn that thinks and runs bash for ten minutes produces a screen of cards and a
- * paragraph of prose, and the cards are the part you scroll past. The newest steps stay —
- * those are what the run is doing right now — and everything behind them becomes one line
- * that says what it consisted of and opens on a click. Text, errors, notices and seams
- * never fold: those are the results, and a result is never in the way.
+ * Each contiguous run of completed work becomes one expandable ellipsis. A live call is
+ * always a row of its own so the current operation remains visible while the rest quiets.
  */
 export function clusterRows(rows: Row[]): Row[] {
-	const clustered: Row[] = [];
+	const result: Row[] = [];
 	let run: Row[] = [];
-
-	const flush = () => {
+	const flush = (): void => {
 		if (run.length === 0) return;
-		// Measured in rows, not in steps: a folded run of twelve reads is already one line,
-		// and folding one line saves nothing.
-		if (run.length <= CLUSTER_MIN) {
-			clustered.push(...run);
-			run = [];
-			return;
-		}
-		clustered.push({
-			key: `cluster_${run[0]?.key ?? clustered.length}`,
-			kind: "cluster",
-			rows: run,
-			counts: countSteps(run),
-			hidden: run.length - CLUSTER_KEEP,
-		});
+		const counts = countSteps(run);
+		result.push({ key: `cluster_${run[0]?.key ?? result.length}`, kind: "cluster", rows: run, counts, hidden: run.length });
 		run = [];
 	};
-
 	for (const row of rows) {
-		if (isStep(row)) {
+		if (isStep(row) && !isLiveStep(row)) {
 			run.push(row);
 			continue;
 		}
 		flush();
-		clustered.push(row);
+		result.push(row);
 	}
 	flush();
-	return clustered;
+	return result;
 }
 
 /**

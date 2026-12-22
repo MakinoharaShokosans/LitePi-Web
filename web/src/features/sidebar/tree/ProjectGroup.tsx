@@ -7,7 +7,7 @@
 import { memo } from "react";
 import type { ProjectSessions } from "../../../api/types.ts";
 import { formatRelativeTime } from "../../../format/index.ts";
-import { SvgIcon } from "../../../primitives/index.ts";
+import { SvgIcon, useLeadTip } from "../../../primitives/index.ts";
 import type { SessionFlag } from "../../../state/console-store.tsx";
 import { sessionLabel } from "../../../state/model/labels.ts";
 import styles from "./SidebarRows.module.css";
@@ -66,6 +66,47 @@ export interface ProjectGroupProps {
 	onCloseMenu: () => void;
 }
 
+function SessionMoreButton({
+	session,
+	cwd,
+	open,
+	onOpenMenu,
+	onCloseMenu,
+}: {
+	session: ProjectSessions["sessions"][number];
+	cwd: string;
+	open: boolean;
+	onOpenMenu: ProjectGroupProps["onOpenMenu"];
+	onCloseMenu: ProjectGroupProps["onCloseMenu"];
+}) {
+	const tip = useLeadTip(`${sessionLabel(session)} 的会话操作`);
+	return (
+		<button
+			type="button"
+			data-more-btn="true"
+			className={styles.sessionMoreBtn}
+			onClick={(event) => {
+				event.stopPropagation();
+				if (open) {
+					onCloseMenu();
+					return;
+				}
+				onOpenMenu(event.currentTarget.getBoundingClientRect(), {
+					kind: "session",
+					cwd,
+					path: session.path,
+					title: sessionLabel(session),
+				});
+			}}
+			aria-haspopup="menu"
+			aria-expanded={open}
+			{...tip}
+		>
+			<SvgIcon name="more" size={14} />
+		</button>
+	);
+}
+
 export const ProjectGroup = memo(function ProjectGroup({
 	entry,
 	expanded,
@@ -80,6 +121,8 @@ export const ProjectGroup = memo(function ProjectGroup({
 	onOpenMenu,
 	onCloseMenu,
 }: ProjectGroupProps) {
+	const addSessionTip = useLeadTip(`在 ${entry.name} 新建会话`);
+	const projectMenuTip = useLeadTip(`${entry.name} 的项目操作`, undefined, "重命名、移除或调整项目");
 	return (
 		<div className={styles.wsGroup}>
 			<div
@@ -117,7 +160,7 @@ export const ProjectGroup = memo(function ProjectGroup({
 						className={styles.inlineIconBtn}
 						data-new-btn="true"
 						disabled={!entry.exists}
-						aria-label={`在 ${entry.name} 新建会话`}
+						{...addSessionTip}
 						onClick={() => onStartSession(entry.cwd)}
 					>
 						<SvgIcon name="plus" size={16} />
@@ -138,7 +181,7 @@ export const ProjectGroup = memo(function ProjectGroup({
 								name: entry.name,
 							});
 						}}
-						aria-label={`${entry.name} 更多操作`}
+						{...projectMenuTip}
 						aria-haspopup="menu"
 						aria-expanded={projectMenuOpen}
 					>
@@ -195,29 +238,13 @@ export const ProjectGroup = memo(function ProjectGroup({
 
 									<div className={styles.sessionRight}>
 										<span className={styles.sessionMeta}>{formatRelativeTime(session.updatedAt)}</span>
-										<button
-											type="button"
-											data-more-btn="true"
-											className={styles.sessionMoreBtn}
-											onClick={(event) => {
-												event.stopPropagation();
-												if (sessionMenuOpen) {
-													onCloseMenu();
-													return;
-												}
-												onOpenMenu(event.currentTarget.getBoundingClientRect(), {
-													kind: "session",
-													cwd: entry.cwd,
-													path: session.path,
-													title: sessionLabel(session),
-												});
-											}}
-											aria-label={`${sessionLabel(session)} 更多操作`}
-											aria-haspopup="menu"
-											aria-expanded={sessionMenuOpen}
-										>
-											<SvgIcon name="more" size={14} />
-										</button>
+										<SessionMoreButton
+											session={session}
+											cwd={entry.cwd}
+											open={sessionMenuOpen}
+											onOpenMenu={onOpenMenu}
+											onCloseMenu={onCloseMenu}
+										/>
 									</div>
 								</div>
 							);

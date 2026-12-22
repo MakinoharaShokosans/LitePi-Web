@@ -29,7 +29,7 @@ import {
 	withCompactionTarget,
 	withSessionFlag,
 } from "./turns.ts";
-import { promptText, toolEntry, toolOutputText } from "./wire.ts";
+import { promptImages, promptText, toolEntry, toolOutputText } from "./wire.ts";
 
 /** One streaming frame from the model: its text, its thinking, or the tool call it is building. */
 function applyDelta(state: ConsoleState, delta: AssistantEvent): ConsoleState {
@@ -77,7 +77,13 @@ export function applyEvent(state: ConsoleState, event: PiEvent): ConsoleState {
 				const prompt = promptText(message);
 				if (prompt.length === 0) return { ...state, running: true };
 				const turn = newTurn(nextTurnIndex(state), prompt);
-				return { ...state, turns: [...state.turns, turn], activeTurnId: turn.id, running: true };
+				const images = promptImages(message);
+				return {
+					...state,
+					turns: [...state.turns, images.length > 0 ? { ...turn, promptImages: images } : turn],
+					activeTurnId: turn.id,
+					running: true,
+				};
 			}
 			if (message.role === "assistant") {
 				if (state.activeTurnId === null) {

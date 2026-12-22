@@ -14,7 +14,7 @@
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it } from "vitest";
-import type { TimelineEntry, Turn } from "../../web/src/api/types.ts";
+import type { TimelineEntry, ToolCallView, Turn } from "../../web/src/api/types.ts";
 import { TurnBlock } from "../../web/src/features/stream/turn/TurnBlock.tsx";
 import {
 	ConsoleContext,
@@ -100,6 +100,31 @@ function paint(turn: Turn, options: { deliveryOnly?: boolean; running?: boolean 
 const PROMPT_BOX = '[class*="_userPromptBox_"]';
 
 describe("turn work disclosure", () => {
+	it("keeps sent images visible in the question and opens them in a dialog", () => {
+		const painted = paint(turnOf([], {
+			userPrompt: "看这张图",
+			promptImages: [{ data: "aGVsbG8=", mimeType: "image/png", name: "图片 1" }],
+		}));
+		const preview = painted.query('button[aria-label="查看提问中的图片 1"]');
+		expect(preview).not.toBeNull();
+		act(() => preview?.click());
+		expect(document.querySelector('[role="dialog"] img[alt="图片 1"]')).not.toBeNull();
+		painted.done();
+	});
+
+	it("animates the ellipsis while leaving the in-flight tool visible", () => {
+		const tool = (id: string, status: ToolCallView["status"]): TimelineEntry => ({
+			id,
+			kind: "tool",
+			tool: { id, name: "bash", summary: `echo ${id}`, argumentsText: "{}", output: "", status },
+		});
+		const painted = paint(turnOf([tool("done", "ok"), tool("current", "running")], { status: "streaming" }));
+		expect(painted.query('button[class*="clusterToggle"][data-animating="true"]')).not.toBeNull();
+		expect(painted.text()).toContain("echo current");
+		expect(painted.query('button[aria-label="展开 1 项隐藏工作"]')).not.toBeNull();
+		painted.done();
+	});
+
 	it("keeps the question and answer visible while past work is toggled", () => {
 		const painted = paint(turnOf([thinking("执行过程", 0), prose("最终回复", 1)]), { deliveryOnly: true });
 		const toggle = painted.query('button[aria-expanded="false"]');
@@ -157,9 +182,12 @@ describe("a fold inside a turn", () => {
 			deliveryOnly: true,
 		});
 
-		const text = painted.text();
-		expect(text).toContain("压缩完毕");
-		expect(text).toMatch(/本轮 \d+ 步/);
+		const ellipsis = painted.query('button[aria-label="展开 1 项隐藏工作"]');
+		expect(ellipsis).not.toBeNull();
+		act(() => ellipsis?.click());
+		expect(painted.query('button[aria-label="收起隐藏的工作过程"][aria-expanded="true"]')).not.toBeNull();
+		expect(painted.text()).toContain("思考过程");
+		expect(painted.text()).toContain("压缩完毕");
 		painted.done();
 	});
 

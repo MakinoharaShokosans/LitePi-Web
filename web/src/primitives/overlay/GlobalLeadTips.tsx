@@ -63,7 +63,7 @@ export function GlobalLeadTipsProvider({ children }: { children: ReactNode }) {
       // field the pointer is on its way to, and dialog controls are labelled text anyway.
       // In a marked region — the composer, whose buttons sit under the thing you type in —
       // it covers the box itself: a hint drawn on top of the input is an obstruction.
-      if (el.closest('[role="dialog"]') !== null) return;
+      if (el.closest('[role="dialog"]') !== null && el.closest('[data-lead-tip="allow"]') === null) return;
       if (el.closest("[data-lead-tip='off']") !== null) return;
       const rect = el.getBoundingClientRect();
       setTip({ label, shortcut, detail, rect });

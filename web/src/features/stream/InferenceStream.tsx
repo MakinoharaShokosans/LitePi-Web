@@ -24,7 +24,7 @@ import { useTurnList } from "./turn/useTurnList.ts";
 
 // The row model and its folding rules are this module's contract: the step-cluster and
 // compaction-seam tests read them from here, not from where they moved to.
-export { CLUSTER_KEEP, CLUSTER_MIN, clusterRows, clusterSummary, toRows } from "./turn/rows.ts";
+export { clusterRows, toRows } from "./turn/rows.ts";
 export type { CompactionEntry, Row, StepCounts } from "./turn/rows.ts";
 export { isSeamOnlyTurn } from "./turn/turnFacts.ts";
 

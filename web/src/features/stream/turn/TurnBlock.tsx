@@ -6,11 +6,12 @@
  * built — `toRows` on the turn's entries, one row each down the page.
  */
 
-import { memo, useCallback, useMemo } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import type { Turn } from "../../../api/types.ts";
 import { EntryRow } from "../entry/EntryRow.tsx";
 import { toRows } from "./rows.ts";
 import { TurnActions } from "./TurnActions.tsx";
+import { ImagePreview } from "../ImagePreview.tsx";
 import { formatTurnElapsed, isSeamOnlyTurn } from "./turnFacts.ts";
 import { foldDelivery } from "./rows.ts";
 import styles from "./TurnBlock.module.css";
@@ -52,13 +53,29 @@ export const TurnBlock = memo(
 		const statusLabel = streaming ? "推理中" : turn.status === "error" ? "异常" : "完成";
 		const retry = useCallback(() => onResend(turn.userPrompt), [onResend, turn.userPrompt]);
 		const seamOnly = isSeamOnlyTurn(turn);
+		const [previewImage, setPreviewImage] = useState<import("../../../api/types.ts").ImageAttachment | null>(null);
 
 		return (
 			<section className={styles.turnBlock} data-seam={seamOnly ? "true" : undefined}>
 				<div className={styles.turnContent}>
-				{turn.userPrompt.trim() ? (
+				{turn.userPrompt.trim() || turn.promptImages?.length ? (
 					<div className={styles.userPromptRow}>
 						<div className={styles.userPromptBox}>{turn.userPrompt}</div>
+						{turn.promptImages?.length ? (
+							<div className={styles.promptImages}>
+								{turn.promptImages.map((image, index) => (
+									<button
+										key={`${turn.id}_image_${index}`}
+										type="button"
+										className={styles.promptImage}
+										onClick={() => setPreviewImage(image)}
+										aria-label={`查看提问中的${image.name}`}
+									>
+										<img src={`data:${image.mimeType};base64,${image.data}`} alt={image.name} />
+									</button>
+								))}
+							</div>
+						) : null}
 					</div>
 				) : null}
 
@@ -91,6 +108,13 @@ export const TurnBlock = memo(
 					</div>
 				) : null}
 
+				{previewImage !== null ? (
+					<ImagePreview
+						src={`data:${previewImage.mimeType};base64,${previewImage.data}`}
+						name={previewImage.name}
+						onClose={() => setPreviewImage(null)}
+					/>
+				) : null}
 				{seamOnly ? null : (
 					<TurnActions
 						turn={turn}

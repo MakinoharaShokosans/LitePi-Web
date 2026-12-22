@@ -105,55 +105,41 @@
 .actions {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 22px;
+  gap: 6px;
+  min-height: 32px;
   flex-shrink: 0;
-  opacity: 0;
-  transition: opacity var(--duration-fast) var(--ease-mechanical);
-}
-
-/* Actions stay out of the way until the row is hovered or focused by keyboard. */
-.footer:hover .actions,
-.footer:focus-within .actions {
   opacity: 1;
 }
 
-@media (hover: none) {
-  .actions {
-    opacity: 1;
-  }
-}
-
 .action {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  display: inline-grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
   padding: 0;
-  border: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-key);
   background: transparent;
   color: var(--ink-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
   cursor: pointer;
-  white-space: nowrap;
 }
 
-/* The glyphs only replace the words on a phone; wide screens keep the labels, which say
-   more than four different pictures ever could. */
 .actionIcon {
-  display: none;
+  display: inline-flex;
 }
 
 .action:hover {
-  color: var(--ink-primary);
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  color: var(--accent);
+  border-color: var(--accent-rim);
+  background: var(--accent-soft);
 }
 
-/*
- * Touch: a 10px label with no padding is a 40x15 target, which cannot be hit reliably.
- * The row wraps so four padded targets still fit above the composer.
- */
+.action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Touch keeps each icon a stable target; files can still wrap above them. */
 @media (hover: none) {
   .footer {
     flex-wrap: wrap;
@@ -184,17 +170,8 @@
   }
 }
 
-/* A phone has no room for four two-word labels above the composer: an icon says the same
-   thing, and 32x32 is a hittable target where a 40x15 label was not. */
+/* Narrow screens keep the same icon targets and give the file row room to wrap. */
 @media (max-width: 700px) {
-  .label {
-    display: none;
-  }
-
-  .actionIcon {
-    display: inline-flex;
-  }
-
   .action {
     min-width: 32px;
     padding: 0;

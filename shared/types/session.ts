@@ -158,7 +158,7 @@ export interface ToolCallBlock {
 	arguments: Record<string, unknown>;
 }
 
-export type ContentBlock = TextBlock | ThinkingBlock | ToolCallBlock | { type: "image"; mimeType?: string };
+export type ContentBlock = TextBlock | ThinkingBlock | ToolCallBlock | { type: "image"; mimeType?: string; data?: string };
 
 export interface PiUserMessage {
 	role: "user";

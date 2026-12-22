@@ -14,7 +14,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { BlueprintModal, SvgIcon } from "../../primitives/index.ts";
+import { BlueprintModal, SvgIcon, useLeadTip } from "../../primitives/index.ts";
 import type { SvgIconName } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
 import { AppearancePane } from "./panes/AppearancePane.tsx";
@@ -27,16 +27,43 @@ import { SkillsPane } from "./panes/SkillsPane.tsx";
 import styles from "./SettingsDialog.module.css";
 
 const SECTIONS = [
-	{ id: "session", label: "会话", icon: "terminal", code: "LIVE" },
-	{ id: "skills", label: "Skills", icon: "book", code: "LIST" },
-	{ id: "mcp", label: "MCP", icon: "plug", code: "LIST" },
-	{ id: "endpoints", label: "API 端点", icon: "chip", code: "FILE" },
-	{ id: "appearance", label: "外观", icon: "image", code: "LOCAL" },
-	{ id: "project", label: "项目", icon: "folder", code: "READ" },
-	{ id: "account", label: "账户", icon: "shield", code: "AUTH" },
-] as const satisfies readonly { id: string; label: string; icon: SvgIconName; code: string }[];
+	{ id: "session", label: "会话", icon: "terminal", hint: "运行中的偏好", detail: "立即作用于当前 Pi 进程；进程结束后会重置" },
+	{ id: "skills", label: "Skills", icon: "book", hint: "Pi 可调用的能力", detail: "查看当前项目与 agent 目录中的技能" },
+	{ id: "mcp", label: "MCP", icon: "plug", hint: "外部服务连接", detail: "查看已配置服务和连接状态" },
+	{ id: "endpoints", label: "API 端点", icon: "chip", hint: "模型连接参数", detail: "保存到 agent 配置，Pi 重启后读取" },
+	{ id: "appearance", label: "外观", icon: "image", hint: "仅此浏览器", detail: "主题只保存在当前浏览器" },
+	{ id: "project", label: "项目", icon: "folder", hint: "当前工作区", detail: "浏览项目文件，不修改项目内容" },
+	{ id: "account", label: "账户", icon: "shield", hint: "Bridge 登录", detail: "管理此 Bridge 的登录状态" },
+] as const satisfies readonly { id: string; label: string; icon: SvgIconName; hint: string; detail: string }[];
 
 type SectionId = (typeof SECTIONS)[number]["id"];
+
+function SectionTab({ entry, active, tabIndex, onClick }: {
+	entry: (typeof SECTIONS)[number];
+	active: boolean;
+	tabIndex: number;
+	onClick: () => void;
+}) {
+	const tip = useLeadTip(entry.label, undefined, entry.detail);
+	return (
+		<button
+			type="button"
+			role="tab"
+			id={`settings-tab-${entry.id}`}
+			aria-selected={active}
+			aria-controls={`settings-pane-${entry.id}`}
+			tabIndex={tabIndex}
+			className={styles.railItem}
+			data-active={active}
+			onClick={onClick}
+			{...tip}
+		>
+			<SvgIcon name={entry.icon} size={16} />
+			<span className={styles.railLabel}>{entry.label}</span>
+			<span className={styles.railHint}>{entry.hint}</span>
+		</button>
+	);
+}
 
 /**
  * Keys a list of tabs answers to, per the pattern: ↑/↓ and Home/End move the selection and
@@ -83,7 +110,7 @@ export function SettingsDialog() {
 			maxWidth={1000}
 			height={680}
 		>
-			<div className={styles.shell}>
+			<div className={styles.shell} data-lead-tip="allow">
 				{/* The rail is a tablist, not a nav: it swaps one pane inside one sheet, and
 				    `aria-current="page"` would have described seven documents. */}
 				<div
@@ -95,22 +122,13 @@ export function SettingsDialog() {
 					onKeyDown={onRailKeyDown}
 				>
 					{SECTIONS.map((entry) => (
-						<button
+						<SectionTab
 							key={entry.id}
-							type="button"
-							role="tab"
-							id={`settings-tab-${entry.id}`}
-							aria-selected={section === entry.id}
-							aria-controls={`settings-pane-${entry.id}`}
+							entry={entry}
+							active={section === entry.id}
 							tabIndex={section === entry.id ? 0 : -1}
-							className={styles.railItem}
-							data-active={section === entry.id}
 							onClick={() => setSection(entry.id)}
-						>
-							<SvgIcon name={entry.icon} size={14} />
-							<span className={styles.railLabel}>{entry.label}</span>
-							<span className={styles.railCode}>{entry.code}</span>
-						</button>
+						/>
 					))}
 				</div>
 

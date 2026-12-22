@@ -53,7 +53,7 @@ describe("foldDelivery", () => {
 		const rows = foldDelivery(toRows([thinking("t1"), bash("b1"), thinking("t2"), answer("a1")]));
 		expect(rows.map((row) => row.kind)).toEqual(["work", "entry"]);
 		const work = rows[0];
-		expect(work?.kind === "work" ? work.rows.length : -1).toBe(3);
+		expect(work?.kind === "work" ? work.rows.length : -1).toBe(1);
 		expect(work?.kind === "work" ? work.counts : null).toEqual({
 			thinking: 2,
 			run: 1,
@@ -72,10 +72,11 @@ describe("foldDelivery", () => {
 		expect(work?.kind === "work" ? work.counts.failed : -1).toBe(2);
 	});
 
-	it("keeps the last two rows when the turn has not delivered an answer yet", () => {
+	it("folds all completed steps while a turn is waiting for its answer", () => {
 		const rows = foldDelivery(toRows([thinking("t1"), bash("b1"), bash("b2")]));
-		expect(rows.map((row) => row.kind)).toEqual(["work", "entry", "entry"]);
-		expect(rows.slice(1).map((row) => (row.kind === "entry" ? row.entry.id : ""))).toEqual(["b1", "b2"]);
+		expect(rows.map((row) => row.kind)).toEqual(["cluster"]);
+		const folded = rows[0];
+		expect(folded?.kind === "cluster" ? folded.rows.length : -1).toBe(3);
 	});
 
 	it("leaves a turn that is only an answer alone", () => {

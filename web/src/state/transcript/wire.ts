@@ -11,6 +11,7 @@ import type {
 	ContentBlock,
 	PiMessage,
 	PiToolResultMessage,
+	ImageAttachment,
 	TimelineEntry,
 	ToolArgumentView,
 	ToolCallBlock,
@@ -28,18 +29,22 @@ export function textFromContent(content: string | ContentBlock[] | undefined): s
 		.join("\n");
 }
 
-/**
- * What the reader sees as the question of a turn.
- *
- * A prompt can be pictures alone: the text is then empty and the turn would be drawn with a
- * question row holding nothing, which reads as a turn that was never asked. Counting them is the
- * honest stand-in until the transcript draws images.
- */
+export function promptImages(message: PiMessage): ImageAttachment[] {
+	const content = "content" in message ? message.content : undefined;
+	if (!Array.isArray(content)) return [];
+	return content.flatMap((block, index) =>
+		block.type === "image" && typeof block.data === "string"
+			? [{ data: block.data, mimeType: block.mimeType ?? "image/png", name: `图片 ${index + 1}` }]
+			: [],
+	);
+}
+
+/** User-visible text of a prompt; image blocks are painted separately from their data. */
 export function promptText(message: PiMessage): string {
 	const content = "content" in message ? message.content : undefined;
 	const text = textFromContent(content);
 	if (text.trim().length > 0) return text;
-	const images = Array.isArray(content) ? content.filter((block) => block.type === "image").length : 0;
+	const images = promptImages(message).length;
 	return images === 0 ? "" : `[${images} 张图片]`;
 }
 
@@ -191,6 +196,7 @@ export function turnsFromMessages(
 		startedAt?: number,
 		fromUser = false,
 		offset?: number,
+		promptImages: import("../../api/types.ts").ImageAttachment[] = [],
 	): Turn => {
 		if (fromUser) usersSeen += 1;
 		const index = Math.max(turnOffset + usersSeen, 1);
@@ -198,6 +204,7 @@ export function turnsFromMessages(
 			id: `turn_${index}`,
 			index,
 			userPrompt,
+			...(promptImages.length > 0 ? { promptImages } : {}),
 			entries: [],
 			status: "streaming",
 			elapsedMs: 0,
@@ -216,7 +223,7 @@ export function turnsFromMessages(
 			// A user message with nothing said and nothing attached asks nothing: it is pi's own
 			// bookkeeping, and opening a turn for it drew an empty question above the work.
 			if (prompt.length === 0) continue;
-			openTurn(prompt, message.timestamp, true, pageOffset + index);
+			openTurn(prompt, message.timestamp, true, pageOffset + index, promptImages(message));
 			continue;
 		}
 

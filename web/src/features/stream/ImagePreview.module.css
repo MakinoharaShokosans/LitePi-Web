@@ -1,0 +1,30 @@
+.stage {
+  display: grid;
+  min-height: 180px;
+  max-height: min(76vh, 760px);
+  place-items: center;
+  overflow: auto;
+  padding: 18px;
+  background:
+    linear-gradient(45deg, var(--line-hairline) 25%, transparent 25%, transparent 75%, var(--line-hairline) 75%),
+    linear-gradient(45deg, var(--line-hairline) 25%, transparent 25%, transparent 75%, var(--line-hairline) 75%),
+    var(--bg-paper);
+  background-position: 0 0, 8px 8px;
+  background-size: 16px 16px;
+}
+
+.image {
+  display: block;
+  max-width: 100%;
+  max-height: 72vh;
+  object-fit: contain;
+  border-radius: var(--radius-key);
+  box-shadow: var(--shadow-card);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage,
+  .image {
+    scroll-behavior: auto;
+  }
+}

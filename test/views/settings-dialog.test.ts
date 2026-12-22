@@ -163,15 +163,16 @@ describe("the rail", () => {
 	it("names seven subjects in a fixed order", async () => {
 		await open();
 
-		expect(tabs().map((tab) => tab.textContent?.replace(/\s+/g, ""))).toEqual([
-			"会话LIVE",
-			"SkillsLIST",
-			"MCPLIST",
-			"API端点FILE",
-			"外观LOCAL",
-			"项目READ",
-			"账户AUTH",
+		expect(tabs().map((tab) => tab.querySelector('[class*="railLabel"]')?.textContent)).toEqual([
+			"会话",
+			"Skills",
+			"MCP",
+			"API 端点",
+			"外观",
+			"项目",
+			"账户",
 		]);
+		expect(tabs().every((tab) => tab.querySelector('[class*="railHint"]') !== null)).toBe(true);
 	});
 
 	it("is a tablist, with exactly one tab in the tab order", async () => {

@@ -246,8 +246,8 @@ describe("compaction seams in a replayed history", () => {
 			role: "user",
 			content: [
 				{ type: "text", text: "" },
-				{ type: "image", mimeType: "image/png" },
-				{ type: "image", mimeType: "image/png" },
+				{ type: "image", mimeType: "image/png", data: "aGVsbG8=" },
+				{ type: "image", mimeType: "image/jpeg", data: "d29ybGQ=" },
 			],
 			timestamp: 1000,
 		};
@@ -256,6 +256,10 @@ describe("compaction seams in a replayed history", () => {
 
 		expect(turns).toHaveLength(1);
 		expect(turns[0]?.userPrompt).toBe("[2 张图片]");
+		expect(turns[0]?.promptImages).toEqual([
+			{ data: "aGVsbG8=", mimeType: "image/png", name: "图片 2" },
+			{ data: "d29ybGQ=", mimeType: "image/jpeg", name: "图片 3" },
+		]);
 		expect(turns[0]?.index).toBe(1);
 	});
 

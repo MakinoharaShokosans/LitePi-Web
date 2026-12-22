@@ -1,125 +1,75 @@
-/* The folded middle of a long run: one soft bar that stands in for the steps under it. */
+/* A quiet ellipsis is the doorway to completed work; it moves only while its turn runs. */
 
-/* A cluster's children belong to the turn's flow, not to a box of their own: `contents`
-   keeps the turn's gap between them so a folded run still reads as one column. */
 .cluster {
   display: contents;
 }
 
-/* No border: at this width a hairline box reads as another step, and a step that stands in
-   for forty steps has to look like a different kind of thing. A filled pill with the faintest
-   card shadow says "quiet summary" without drawing an edge; the fill is what holds it. */
 .clusterToggle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  padding: 10px var(--space-4) 10px 18px;
-  border: none;
-  border-radius: 999px;
-  background: var(--bg-recessed);
-  box-shadow: var(--shadow-card);
+  display: grid;
+  width: 54px;
+  height: 34px;
+  place-items: center;
+  align-self: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
   color: var(--ink-muted);
-  font-family: var(--font-mono);
-  font-size: var(--fs-label);
-  line-height: 1.7;
-  letter-spacing: 0.02em;
-  text-align: left;
   cursor: pointer;
-  transition:
-    background-color var(--duration-fast) var(--ease-mechanical),
-    box-shadow var(--duration-fast) var(--ease-mechanical),
-    color var(--duration-fast) var(--ease-mechanical),
-    transform var(--duration-fast) var(--ease-mechanical);
+  transition: color var(--duration-fast) var(--ease-mechanical), background-color var(--duration-fast), transform var(--duration-fast);
 }
 
-/* The lift is 1px and the shadow only widens: enough to feel like a surface, not enough to
-   read as a button being pressed. */
 .clusterToggle:hover {
-  background: var(--bg-panel);
-  box-shadow: var(--shadow-float);
-  color: var(--ink-secondary);
-  transform: translateY(-1px);
+  color: var(--accent);
+  background: var(--accent-soft);
+  transform: scale(1.08);
 }
 
 .clusterToggle:active {
-  transform: translateY(0);
+  transform: scale(0.94);
 }
 
 .clusterToggle:focus-visible {
-  outline: 2px solid var(--ink-primary);
-  outline-offset: 3px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
-/* Three bars, one step each, drawn at low strength: the mark says "there is a pile behind
-   this line" and then gets out of the sentence's way. */
-.clusterMark {
-  flex-shrink: 0;
-  width: 11px;
-  height: 9px;
-  background: repeating-linear-gradient(
-    to bottom,
-    currentColor 0 1px,
-    transparent 1px 4px
-  );
-  opacity: 0.4;
-  transition: opacity var(--duration-fast) var(--ease-mechanical);
-}
-
-.clusterToggle:hover .clusterMark {
-  opacity: 0.65;
-}
-
-.clusterText {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The subject of the line: how much work this stands in for. The only full-strength text in
-   the bar, so the eye lands on the count and not on the affordance. */
-.clusterLead {
-  margin-right: var(--space-2);
-  color: var(--ink-primary);
-}
-
-.clusterFailed {
-  margin-left: var(--space-2);
-  color: var(--state-danger);
-}
-
-/* The way in, set apart from the summary by air rather than by a divider. The chevron turns
-   instead of the label changing colour: one moving part, and the count never moves. */
-.clusterMore {
+.ellipsis {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
-  flex-shrink: 0;
-  margin-left: var(--space-2);
-  color: var(--ink-secondary);
-  white-space: nowrap;
-  transition: color var(--duration-fast) var(--ease-mechanical);
+  height: 22px;
 }
 
-.clusterChevron {
-  display: inline-block;
-  transition: transform var(--duration-normal) var(--ease-mechanical);
+.ellipsis i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
-.clusterToggle[aria-expanded="true"] .clusterChevron {
-  transform: rotate(180deg);
+.clusterToggle[data-animating="true"] .ellipsis i {
+  animation: ellipsis-hop 920ms var(--ease-mechanical) infinite;
 }
 
-.clusterToggle:hover .clusterMore {
-  color: var(--ink-primary);
+.clusterToggle[data-animating="true"] .ellipsis i:nth-child(2) {
+  animation-delay: 130ms;
 }
 
-/* A phone has no hover: the shadow and the lift would never arrive, and the pill would sit
-   there looking like plain text with a background. */
-@media (hover: none) {
-  .clusterToggle {
-    box-shadow: none;
+.clusterToggle[data-animating="true"] .ellipsis i:nth-child(3) {
+  animation-delay: 260ms;
+}
+
+@keyframes ellipsis-hop {
+  0%, 58%, 100% { transform: translateY(0); opacity: 0.52; }
+  28% { transform: translateY(-5px); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clusterToggle,
+  .ellipsis i {
+    animation: none !important;
+    transition: none;
   }
 }

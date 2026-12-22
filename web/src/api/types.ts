@@ -6,6 +6,8 @@
  * takes the wire types it renders, and a new one has to be opted in here to reach it.
  */
 
+import type { ImageAttachment } from "../../../shared/types.ts";
+
 export type {
 	AssistantEvent,
 	AuthState,
@@ -141,6 +143,8 @@ export interface Turn {
 	id: string;
 	index: number;
 	userPrompt: string;
+	/** Image data retained by pi in its message history, for replaying the original question. */
+	promptImages?: ImageAttachment[];
 	entries: TimelineEntry[];
 	status: "streaming" | "done" | "error";
 	elapsedMs: number;

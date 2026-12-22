@@ -9,6 +9,7 @@
 import { type DragEvent, type MouseEvent, type ReactNode, useRef, useState } from "react";
 import type { ImageAttachment } from "../../../api/types.ts";
 import { SvgIcon } from "../../../primitives/index.ts";
+import { ImagePreview } from "../ImagePreview.tsx";
 import styles from "./ComposerAttachments.module.css";
 
 export interface ComposerAttachmentsProps {
@@ -21,6 +22,7 @@ export interface ComposerAttachmentsProps {
 
 /** The chip strips above the field; each strip only exists while it has something in it. */
 export function ComposerAttachments({ files, images, onRemoveFile, onRemoveImage }: ComposerAttachmentsProps) {
+	const [preview, setPreview] = useState<ImageAttachment | null>(null);
 	return (
 		<>
 			{files.length > 0 ? (
@@ -47,11 +49,18 @@ export function ComposerAttachments({ files, images, onRemoveFile, onRemoveImage
 				<div className={styles.attachmentStrip}>
 					{images.map((attachment, index) => (
 						<div key={`${attachment.name}_${index}`} className={styles.attachmentChip}>
-							<img
-								className={styles.attachmentThumb}
-								src={`data:${attachment.mimeType};base64,${attachment.data}`}
-								alt={attachment.name}
-							/>
+							<button
+								type="button"
+								className={styles.attachmentPreview}
+								onClick={() => setPreview(attachment)}
+								aria-label={`查看 ${attachment.name}`}
+							>
+								<img
+									className={styles.attachmentThumb}
+									src={`data:${attachment.mimeType};base64,${attachment.data}`}
+									alt=""
+								/>
+							</button>
 							<span className={styles.attachmentName}>{attachment.name}</span>
 							<button
 								type="button"
@@ -64,6 +73,13 @@ export function ComposerAttachments({ files, images, onRemoveFile, onRemoveImage
 						</div>
 					))}
 				</div>
+			) : null}
+			{preview !== null ? (
+				<ImagePreview
+					src={`data:${preview.mimeType};base64,${preview.data}`}
+					name={preview.name}
+					onClose={() => setPreview(null)}
+				/>
 			) : null}
 		</>
 	);

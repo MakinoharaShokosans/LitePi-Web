@@ -118,8 +118,7 @@ export function TurnActions({ turn, onFork, onResend, onViewDiff, onRevert }: Tu
 							onClick={() => copy(turn.userPrompt, "prompt")}
 							{...copyPromptTip}
 						>
-							<SvgIcon name={copied === "prompt" ? "check" : "copy"} size={12} className={styles.actionIcon} />
-							<span className={styles.label}>{copied === "prompt" ? "已复制" : "复制提问"}</span>
+							<SvgIcon name={copied === "prompt" ? "check" : "copy"} size={14} className={styles.actionIcon} />
 						</button>
 						<button
 							type="button"
@@ -127,8 +126,7 @@ export function TurnActions({ turn, onFork, onResend, onViewDiff, onRevert }: Tu
 							onClick={onFork}
 							{...forkTip}
 						>
-							<SvgIcon name="edit" size={12} className={styles.actionIcon} />
-							<span className={styles.label}>编辑重发</span>
+							<SvgIcon name="edit" size={14} className={styles.actionIcon} />
 						</button>
 					</>
 				) : null}
@@ -139,14 +137,12 @@ export function TurnActions({ turn, onFork, onResend, onViewDiff, onRevert }: Tu
 						onClick={() => copy(answer, "answer")}
 						{...copyAnswerTip}
 					>
-						<SvgIcon name={copied === "answer" ? "check" : "copy"} size={12} className={styles.actionIcon} />
-						<span className={styles.label}>{copied === "answer" ? "已复制" : "复制回答"}</span>
+						<SvgIcon name={copied === "answer" ? "check" : "copy"} size={14} className={styles.actionIcon} />
 					</button>
 				) : null}
 				{finished && turn.userPrompt.trim().length > 0 ? (
 					<button type="button" className={styles.action} onClick={onResend} {...resendTip}>
-						<SvgIcon name="refresh" size={12} className={styles.actionIcon} />
-						<span className={styles.label}>再问一次</span>
+						<SvgIcon name="refresh" size={14} className={styles.actionIcon} />
 					</button>
 				) : null}
 			</div>

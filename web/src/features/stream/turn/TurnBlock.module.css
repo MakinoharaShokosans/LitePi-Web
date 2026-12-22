@@ -27,7 +27,44 @@
   color: var(--ink-muted);
 }
 
+.promptImages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  justify-content: flex-end;
+}
+
+.promptImage {
+  width: 66px;
+  height: 54px;
+  padding: 2px;
+  overflow: hidden;
+  border: 1px solid var(--accent-rim);
+  border-radius: var(--radius-key);
+  background: var(--bg-paper);
+  cursor: zoom-in;
+  transition: transform var(--duration-fast) var(--ease-mechanical), box-shadow var(--duration-fast);
+}
+
+.promptImage:hover {
+  transform: translateY(-2px) rotate(-1deg);
+  box-shadow: var(--shadow-float);
+}
+
+.promptImage:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.promptImage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
 .userPromptBox {
+  max-width: 80%;
   max-width: 80%;
   padding: 10px 14px;
   background: var(--bg-recessed);

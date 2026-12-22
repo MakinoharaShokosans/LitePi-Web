@@ -1,93 +1,117 @@
-/* The settings dialog's shell: a rail on the left, one canvas on the right. The rail names
-   the subject, so the canvas starts with the subject's own first row — no title, no rule, no
-   closing note. The canvas scrolls only when a pane is taller than the sheet. */
-
+/* Settings is a small instrument inside the same warm porcelain shell as the console. */
 .shell {
+  --settings-edge: color-mix(in srgb, var(--line-hairline) 82%, transparent);
   flex: 1;
   min-height: 0;
   display: flex;
   align-items: stretch;
-  background: transparent;
+  gap: 12px;
+  padding: 12px;
+  background:
+    radial-gradient(ellipse at 8% 8%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 48%),
+    var(--bg-paper);
 }
 
 .rail {
-  flex: 0 0 192px;
+  flex: 0 0 238px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  padding: 20px 14px;
-  border-right: 1px solid var(--line-hairline);
-  background: transparent;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--settings-edge);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--bg-panel) 76%, transparent);
   overflow: auto;
+  scrollbar-width: thin;
 }
 
 .railItem {
   position: relative;
   display: grid;
-  grid-template-columns: 14px minmax(0, 1fr) auto;
+  grid-template-columns: 34px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
   align-items: center;
-  gap: 10px;
-  min-height: 36px;
-  padding: 0 12px;
+  column-gap: 10px;
+  min-height: 54px;
+  padding: 7px 11px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 14px;
   background: transparent;
   color: var(--ink-secondary);
   font-family: var(--font-sans);
-  font-size: var(--fs-body);
-  font-weight: 400;
   text-align: left;
   cursor: pointer;
-  transition:
-    background-color var(--duration-fast) var(--ease-mechanical),
-    border-color var(--duration-fast) var(--ease-mechanical),
-    color var(--duration-fast) var(--ease-mechanical),
-    box-shadow var(--duration-fast) var(--ease-mechanical),
-    transform var(--duration-fast) var(--ease-mechanical);
+  transition: background-color var(--duration-fast) var(--ease-mechanical), border-color var(--duration-fast), color var(--duration-fast), transform var(--duration-fast);
 }
 
-.railItem:active {
-  transform: scale(0.985);
+.railItem::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  opacity: 0;
+  transform: scaleY(0.5);
+  transition: transform var(--duration-fast) var(--ease-mechanical), opacity var(--duration-fast);
 }
 
-.railItem:focus-visible {
-  outline: 1px solid var(--line-strong);
-  outline-offset: -3px;
+.railItem > svg {
+  grid-row: 1 / 3;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--bg-recessed);
+  color: var(--ink-muted);
+  transition: background-color var(--duration-fast), color var(--duration-fast), transform var(--duration-fast);
 }
 
 .railItem:hover:not([data-active="true"]) {
-  background: var(--bg-recessed);
+  background: color-mix(in srgb, var(--bg-recessed) 70%, transparent);
   color: var(--ink-primary);
+  transform: translateX(2px);
 }
 
 .railItem[data-active="true"] {
-  background: var(--accent-soft);
   border-color: var(--accent-rim);
+  background: var(--accent-soft);
   color: var(--ink-primary);
-  font-weight: 500;
   box-shadow: var(--shadow-hard-sm);
 }
 
+.railItem[data-active="true"]::before {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
 .railItem[data-active="true"] > svg {
+  background: var(--bg-paper);
   color: var(--accent);
+  transform: rotate(-4deg);
+}
+
+.railItem:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .railLabel {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  align-self: end;
+  font-size: var(--fs-body);
+  font-weight: 550;
 }
 
-.railCode {
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  letter-spacing: 0.06em;
-  white-space: nowrap;
+.railHint {
+  align-self: start;
+  margin-top: 2px;
   color: var(--ink-hint);
-}
-
-.railItem[data-active="true"] .railCode {
-  color: var(--ink-secondary);
+  font-size: var(--fs-micro);
+  line-height: 1.3;
 }
 
 .content {
@@ -99,21 +123,17 @@
   gap: var(--space-5);
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 24px 32px 26px;
-  background: transparent;
-  animation: pane-reveal var(--duration-normal) var(--ease-mechanical) both;
+  padding: 27px clamp(18px, 3vw, 34px) 26px;
+  border: 1px solid var(--settings-edge);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--bg-panel) 82%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 50%, transparent);
+  animation: settings-arrive var(--duration-normal) var(--ease-mechanical) both;
 }
 
-/* Geometric clip-path reveal instead of raw opacity fade-in */
-@keyframes pane-reveal {
-  from {
-    clip-path: inset(0 0 100% 0);
-    transform: translateY(4px);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-    transform: none;
-  }
+@keyframes settings-arrive {
+  from { opacity: 0; transform: translateY(7px) scale(0.99); }
+  to { opacity: 1; transform: none; }
 }
 
 .tabBody {
@@ -138,17 +158,18 @@
 
 .saveBar {
   position: sticky;
-  bottom: -32px;
+  bottom: -26px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 4px;
-  padding: 12px 0 16px;
-  background: var(--glass-bg-strong);
+  margin: auto -8px -14px;
+  padding: 13px 12px 15px;
+  border-top: 1px solid var(--settings-edge);
+  border-radius: 0 0 16px 16px;
+  background: color-mix(in srgb, var(--bg-panel) 90%, transparent);
   backdrop-filter: var(--blur-md);
   -webkit-backdrop-filter: var(--blur-md);
-  border-top: 1px solid var(--line-hairline);
 }
 
 .saveActions {
@@ -157,40 +178,58 @@
   gap: 8px;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .shell {
     flex-direction: column;
+    gap: 8px;
+    padding: 8px;
   }
 
   .rail {
     flex: 0 0 auto;
     flex-direction: row;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-    padding: 10px 12px;
-    border-right: none;
-    border-bottom: 1px solid var(--line-hairline);
+    gap: 5px;
+    padding: 5px;
+    border-radius: 15px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
   }
+
+  .rail::-webkit-scrollbar { display: none; }
 
   .railItem {
-    grid-template-columns: 14px auto;
     flex: 0 0 auto;
-    min-height: 32px;
-    padding: 0 10px;
+    grid-template-columns: 28px auto;
+    grid-template-rows: 1fr;
+    min-height: 40px;
+    padding: 4px 9px 4px 5px;
+    border-radius: 12px;
   }
 
-  .railCode {
-    display: none;
+  .railItem::before { display: none; }
+
+  .railItem > svg {
+    grid-row: auto;
+    width: 28px;
+    height: 28px;
+    padding: 7px;
   }
+
+  .railLabel { align-self: center; }
+  .railHint { display: none; }
 
   .content {
-    padding: 16px 16px 20px;
+    padding: 20px 16px 22px;
+    border-radius: 17px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .content,
-  .railItem {
+  .railItem,
+  .railItem::before,
+  .railItem > svg {
     animation: none;
     transition: none;
   }

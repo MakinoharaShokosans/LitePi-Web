@@ -1,43 +1,26 @@
-# 0003 — A long turn folds its own middle, measured in rows not steps
+# 0003 — Completed work folds behind an animated ellipsis
 
 Status: accepted
 
 ## Context
 
-A turn that thinks and runs bash for ten minutes paints a screen of cards for three lines of
-prose. A tool card is worth opening while it is the newest thing happening, and worth nothing
-once five more arrived; the transcript had no ceiling on that, so the answer sat a screen and a
-half below the last thing it said.
-
-One grouper already sits above this: consecutive read-only calls (`read`, `grep`, `glob`,
-`find`, `ls`, `search`) collapse into a single row, because eight reads are already one line.
+A long turn can contain pages of tool calls and thinking before its answer. Even a useful summary line repeats work the reader has already watched and pushes the answer down. The one visible mark should show that completed work is available without narrating it again.
 
 ## Decision
 
-The row builder (`web/src/features/stream/turn/rows.ts`) folds the middle of a run of *work* rows
-and keeps the newest five:
-
-- `CLUSTER_KEEP = 5` rows stay on screen; `CLUSTER_MIN = 7`, so a run only folds when folding it
-  saves more than it costs.
-- **Measured in rows, not in steps.** A folded run of twelve reads is already one row; folding
-  one line saves nothing, and counting it by tool calls would fold a turn that looks short.
-- Work is a read group, a thinking entry, a tool card or a bash entry. Never folded: text,
-  errors, notices, compaction seams — those are the results, and a result is never in the way.
-- Failures are counted on the folded line (`N 次失败`), not pulled back into view: fewer cards
-  was the request, not a shorter list of problems. The line names what the run consisted of by
-  verb (`思考 41 · 执行 18 · 编辑 9`), because "118 步" says how busy it was, not what it did.
-- Opening the line renders the whole run and does not re-close: a reader who opened it is
-  auditing, and folding the block back under them would be the opposite of help.
+- Every contiguous run of completed work rows becomes one centered ellipsis button. It contains no visible count or verb summary.
+- While the owning turn is still streaming, the three dots hop in sequence. A completed turn leaves them still. `prefers-reduced-motion` disables the animation.
+- Clicking the ellipsis reveals every row in that run. It stays open while the reader inspects it.
+- A tool call in `running` or `preparing` state stays visible as its own row. It is never absorbed into the ellipsis. Live thinking also stays visible.
+- Text, errors, notices and compaction seams remain in the transcript around the ellipsis; folding does not reorder or hide results.
+- Older turns use the same ellipsis for their completed work, while their question, answer and seams remain visible.
 
 ## Consequences
 
-- A turn's painted length is bounded by its newest five working rows plus its results, however
-  long the run was.
-- The fold is pure, so `test/console/step-cluster.test.ts` drives it with no renderer. Counts are
-  derived from rows, so a change to the read grouper changes the cluster's arithmetic with it.
+- Completed work no longer adds an ever-growing stack of collapsed cards to the default transcript.
+- A live tool keeps the row that shows its command and status, even when completed work sits immediately before or after it.
+- The row builder is pure. Tests pin completed work folding, live call visibility, error retention and answer order; `ClusterRow` owns the disclosure interaction.
 
 ## What would make us revisit
 
-Runs that commonly interleave prose with work, where the fold would cut a paragraph away from
-the sentence it introduces. Or per-step metadata from pi — cost, duration, files touched — that
-summarises a run better than verb counts.
+A later need to show a concise summary of completed work by default, or a Pi status model that distinguishes more than preparing, running and finished calls.
