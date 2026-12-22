@@ -528,14 +528,14 @@ describe("a new session starts with the click (#8)", () => {
 describe("leaving an empty session (#8)", () => {
 	const OTHER = "/sessions/s2.jsonl";
 
-	it("deletes the conversation nobody spoke in before painting the next one", async () => {
+	it("keeps the empty conversation while its process is running", async () => {
 		const console = await mount();
 
 		await act(async () => {
 			await console.console().openSession(CWD, OTHER);
 		});
 
-		expect(bridge.deleteSession).toHaveBeenCalledWith(SESSION);
+		expect(bridge.deleteSession).not.toHaveBeenCalled();
 	});
 
 	it("leaves a conversation with messages alone", async () => {

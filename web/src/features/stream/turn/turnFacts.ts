@@ -7,11 +7,6 @@ import type { Turn } from "../../../api/types.ts";
 
 export const MAX_TURN_NODES = 24;
 
-/** The number the row that says a turn is starting carries: one past the newest turn. */
-export function nextTurnNumber(turns: Turn[]): number {
-	return (turns.at(-1)?.index ?? 0) + 1;
-}
-
 /**
  * Whether the console is between turns with a run under way — the gap that looks like a stop.
  *
@@ -40,7 +35,7 @@ export function formatTurnElapsed(turn: Turn, now: number): string {
  * A turn that exists only to hold compaction seams.
  *
  * When every message the console has was written after the last fold, there is no turn to
- * hang the seam on, so the reducer makes one with no prompt. Painting it as `#1 · 完成` with
+ * hang the seam on, so the reducer makes one with no prompt. Painting it as a finished turn with
  * a copy-answer row claims a turn happened where the conversation only recorded that the
  * earlier part was folded away.
  */

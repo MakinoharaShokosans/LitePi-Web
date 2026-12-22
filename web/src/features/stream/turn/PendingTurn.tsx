@@ -14,12 +14,7 @@
 import { useEffect, useState } from "react";
 import styles from "./PendingTurn.module.css";
 
-export interface PendingTurnProps {
-	/** The number the turn will carry once it exists. */
-	index: number;
-}
-
-export function PendingTurn({ index }: PendingTurnProps) {
+export function PendingTurn() {
 	const [since] = useState(() => Date.now());
 	const [now, setNow] = useState(since);
 
@@ -41,7 +36,6 @@ export function PendingTurn({ index }: PendingTurnProps) {
 					<span className={styles.bar} />
 					<span className={styles.bar} />
 				</span>
-				<span className={styles.number}>#{index}</span>
 				<span className={styles.text}>正在准备这一轮…</span>
 				<span className={styles.elapsed} aria-hidden="true">
 					{seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)}s

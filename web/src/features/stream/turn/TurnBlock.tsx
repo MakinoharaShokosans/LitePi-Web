@@ -65,7 +65,7 @@ export const TurnBlock = memo(
 				{seamOnly ? null : (
 					<div className={styles.turnHeader}>
 						<span>
-							#{turn.index} · {statusLabel}
+							{statusLabel}
 							{turn.model ? ` · ${turn.model}` : ""}
 							{turn.aborted ? " · 已手动中止" : ""}
 						</span>

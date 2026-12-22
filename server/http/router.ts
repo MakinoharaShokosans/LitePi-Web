@@ -71,6 +71,7 @@ export function createRouteTable(context: BridgeContext): Route[] {
 		{ method: "GET", path: "/api/project-config", handle: (request) => api.projectConfig(context, request) },
 		{ method: "GET", path: "/api/project-file", handle: (request) => api.projectFile(context, request) },
 		{ method: "GET", path: "/api/fs", handle: (request) => api.browse(context, request) },
+		{ method: "POST", path: "/api/fs/open", handle: (request) => api.openFolder(context, request) },
 		{ method: "GET", path: "/api/skills", handle: (request) => api.skills(context, request) },
 		{ method: "GET", path: "/api/skill", handle: (request) => api.skill(context, request) },
 		{ method: "GET", path: "/api/providers", handle: (request) => api.providers(context, request) },

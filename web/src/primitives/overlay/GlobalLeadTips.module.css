@@ -22,7 +22,9 @@
 
 .leaderPath {
   fill: none;
-  stroke: var(--ink-primary);
+  stroke: var(--accent);
+  stroke-linecap: round;
+  stroke-linejoin: round;
   stroke-width: 1.5;
   stroke-dasharray: 64;
   stroke-dashoffset: 0;
@@ -40,25 +42,43 @@
 
 .tagBox {
   position: absolute;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
-  background: var(--ink-primary);
-  color: var(--ink-inverse);
-  border: none;
-  border-radius: 5px;
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  line-height: 1.25;
-  white-space: nowrap;
+  display: grid;
+  width: max-content;
+  gap: 4px;
+  padding: 7px 10px;
+  background: color-mix(in srgb, var(--accent) 30%, var(--bg-panel));
+  color: var(--ink-primary);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  font-family: var(--font-sans);
+  font-size: var(--fs-label);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
   box-shadow: var(--shadow-hard-sm);
+}
+
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-weight: 600;
+}
+
+.detail {
+  font-weight: 400;
 }
 
 .shortcut {
   padding: 0 5px;
-  border: 1px solid var(--ink-inverse);
-  /* The chip is the tag's own size: it reads as a key, not as a smaller footnote. */
-  font-size: var(--fs-micro);
-  opacity: 0.85;
+  border: 1px solid var(--accent-rim);
+  border-radius: 4px;
+  background: var(--bg-panel);
+  font: 400 var(--fs-micro)/1.5 var(--font-mono);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leaderPath {
+    animation: none;
+  }
 }

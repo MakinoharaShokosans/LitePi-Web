@@ -34,7 +34,7 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -55,7 +55,7 @@
   /* Grid and flex tracks cannot shrink below an input's intrinsic width otherwise. */
   min-width: 0;
   width: 100%;
-  height: 40px;
+  height: 44px;
   padding: 0 12px;
   border: 1px solid transparent;
   border-radius: 12px;
@@ -63,52 +63,33 @@
   color: var(--ink-primary);
   font-family: var(--font-mono);
   font-size: var(--fs-label);
+  transition: border-color var(--duration-fast) var(--ease-mechanical),
+    background-color var(--duration-fast) var(--ease-mechanical);
 }
 
-/* Selected value in a native control: two or three fixed choices need no menu. */
-.field select {
-  min-width: 0;
-  height: 30px;
-  padding: 0 6px;
-  border: 1px solid var(--line-hairline);
-  border-radius: var(--radius-micro);
-  background: var(--bg-panel);
-  color: var(--ink-primary);
-  font-family: var(--font-mono);
-  font-size: var(--fs-label);
+.apiPicker input {
+  padding-right: 36px;
+  cursor: pointer;
+  text-overflow: ellipsis;
 }
 
-.field select {
-  width: 100%;
+.apiPicker::after {
+  content: "";
+  position: absolute;
+  right: 16px;
+  top: 19px;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  color: var(--ink-secondary);
+  pointer-events: none;
+  transform: rotate(45deg);
+  transition: transform var(--duration-fast) var(--ease-mechanical);
 }
 
-.field select:focus {
-  outline: none;
-  border-color: var(--ink-primary);
-}
-
-/* JSON boxes: the parser's message sits under the text, so the box never grows on error. */
-.field textarea {
-  min-width: 0;
-  width: 100%;
-  padding: 6px 8px;
-  border: 1px solid var(--line-hairline);
-  border-radius: var(--radius-micro);
-  background: var(--bg-panel);
-  color: var(--ink-primary);
-  font-family: var(--font-mono);
-  font-size: var(--fs-code);
-  line-height: 1.5;
-  resize: vertical;
-}
-
-.field textarea:focus {
-  outline: none;
-  border-color: var(--ink-primary);
-}
-
-.field textarea[data-invalid="true"] {
-  border-color: var(--state-danger);
+.apiPicker:has([aria-expanded="true"])::after {
+  transform: translateY(3px) rotate(225deg);
 }
 
 .field input:focus,
@@ -117,7 +98,7 @@
   border-color: var(--ink-primary);
 }
 
-.field input[readonly] {
+.field:not(:has(.apiPicker)) input[readonly] {
   color: var(--ink-muted);
   background: var(--bg-recessed);
 }
@@ -163,19 +144,18 @@
 .modelLabels,
 .modelRow {
   display: grid;
-  grid-template-columns: minmax(150px, 1.05fr) minmax(170px, 1.25fr) minmax(150px, .8fr) 34px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(100px, .7fr) 34px;
   gap: 10px;
   align-items: center;
 }
 
 .modelLabels {
-  padding: 0 12px;
+  padding: 0 13px;
   color: var(--ink-hint);
   font-size: var(--fs-micro);
 }
 
 .modelRow {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(100px, .7fr) auto;
   padding: 10px 12px;
   border: 1px solid color-mix(in srgb, var(--line-hairline) 75%, transparent);
   border-radius: 14px;
@@ -289,14 +269,35 @@
 
 /* Narrow screens: two input columns leave every field too small to read or type in. */
 @media (max-width: 700px) {
-  .grid,
-  .modelRow {
-    grid-template-columns: 1fr;
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .field input,
+  .modelsHead > div {
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .modelLabels {
+    display: none;
+  }
+
+  .modelRow {
+    grid-template-columns: minmax(0, 1fr) 34px;
+    gap: 8px;
+  }
+
+  .modelRow > input {
+    grid-column: 1 / -1;
+  }
+
+  .contextField span {
+    display: inline;
+    flex-shrink: 0;
+  }
+
   .modelRow input {
-    height: 34px;
+    height: 40px;
   }
 
   .field > span:first-child {
@@ -306,4 +307,3 @@
 
 .secretControl { display: flex; align-items: center; gap: 6px; }
 .secretControl input { flex: 1; }
-.secretField { min-width: 0; }

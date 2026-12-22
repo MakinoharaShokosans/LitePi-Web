@@ -222,8 +222,8 @@ export const initialState: ConsoleState = {
 	thinkingDisplay: "collapsed",
 	// A phone opens with the rail collapsed: expanded it is a drawer over the transcript.
 	sidebarCollapsed: typeof window !== "undefined" && window.innerWidth <= 1099,
-	// The transcript and diffs get the width; the monitor is opt-in.
-	inspector: null,
+	// Desktop starts with the file tree; narrow screens keep both overlay drawers closed.
+	inspector: typeof window !== "undefined" && window.innerWidth > 1099 ? "files" : null,
 	settingsOpen: false,
 	connection: "connecting",
 	workspaces: [],

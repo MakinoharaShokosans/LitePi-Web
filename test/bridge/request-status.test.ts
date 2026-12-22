@@ -5,6 +5,8 @@
  * pinned here: what the bridge cannot use is 4xx, what the pi process failed at is 502.
  */
 
+import { tmpdir } from "node:os";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { HttpError, statusOf } from "../../server/http/http-error.ts";
 import * as api from "../../server/http/routes.ts";
@@ -67,6 +69,19 @@ describe("prompt validation", () => {
 		expect((await failure(() => api.prompt(UNREACHED, { cwd: "/w", body: { message: "hi", files: [1] } }))).status).toBe(
 			400,
 		);
+	});
+});
+
+describe("opening a workspace in the host file manager", () => {
+	it("rejects a directory that is not a registered workspace", async () => {
+		const context = { ...UNREACHED, pool: { list: () => [] } } as unknown as api.BridgeContext;
+		const error = await failure(() => api.openFolder(context, { cwd: resolve(tmpdir()), body: {} }));
+		expect(error.status).toBe(403);
+	});
+
+	it("rejects a file before looking up its workspace", async () => {
+		const error = await failure(() => api.openFolder(UNREACHED, { cwd: import.meta.filename, body: {} }));
+		expect(error.status).toBe(400);
 	});
 });
 

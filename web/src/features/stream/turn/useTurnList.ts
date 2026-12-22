@@ -12,6 +12,11 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import type { Turn } from "../../../api/types.ts";
 import { nodeWindow, tailStreamSignature, type TurnWindow } from "./turnFacts.ts";
 
+/** Explicit navigation is smooth unless the reader asked the browser to reduce motion. */
+function scrollBehavior(): ScrollBehavior {
+	return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+}
+
 export interface TurnListState {
 	/** The scrolling viewport; the scrollbar primitive renders into it. */
 	scrollVpRef: RefObject<HTMLDivElement | null>;
@@ -49,6 +54,7 @@ export function useTurnList(
 	const [activeTurnId, setActiveTurnId] = useState<string | null>(null);
 	const [hoveredTurnId, setHoveredTurnId] = useState<string | null>(null);
 	const [now, setNow] = useState(() => Date.now());
+	const programmaticBottomRef = useRef(false);
 	const tailSignature = tailStreamSignature(turns.at(-1));
 
 	useEffect(() => {
@@ -60,6 +66,7 @@ export function useTurnList(
 	// biome-ignore lint/correctness/useExhaustiveDependencies: sessionFile resets scroll on session switch
 	useEffect(() => {
 		pinnedToBottomRef.current = true;
+		programmaticBottomRef.current = false;
 		setShowJumpBottom(false);
 		setHoveredTurnId(null);
 		setActiveTurnId(null);
@@ -70,7 +77,8 @@ export function useTurnList(
 	const scrollToBottom = useCallback(() => {
 		const element = scrollVpRef.current;
 		if (!element) return;
-		element.scrollTop = element.scrollHeight;
+		programmaticBottomRef.current = true;
+		element.scrollTo({ top: element.scrollHeight, behavior: scrollBehavior() });
 		pinnedToBottomRef.current = true;
 		setShowJumpBottom(false);
 		const latest = turns.at(-1);
@@ -79,11 +87,14 @@ export function useTurnList(
 
 	const scrollToTurn = useCallback((turnId: string) => {
 		const target = turnRefs.current.get(turnId);
-		if (!target) return;
+		const element = scrollVpRef.current;
+		if (!target || !element) return;
+		programmaticBottomRef.current = false;
 		pinnedToBottomRef.current = false;
 		setShowJumpBottom(true);
 		setActiveTurnId(turnId);
-		target.scrollIntoView({ behavior: "smooth", block: "start" });
+		const top = element.scrollTop + target.getBoundingClientRect().top - element.getBoundingClientRect().top;
+		element.scrollTo({ top, behavior: scrollBehavior() });
 	}, []);
 
 	/** Hovering a dot names that turn; leaving it clears only if it is still the hovered one. */
@@ -98,7 +109,8 @@ export function useTurnList(
 		if (!element || turns.length === 0) return;
 		const onScroll = () => {
 			const distance = element.scrollHeight - element.scrollTop - element.clientHeight;
-			const pinned = distance < 72;
+			const pinned = distance < 72 || programmaticBottomRef.current;
+			if (distance < 72) programmaticBottomRef.current = false;
 			pinnedToBottomRef.current = pinned;
 			setShowJumpBottom(!pinned);
 

@@ -97,7 +97,7 @@ export function createSessionPaint({ client, dispatch, state: stateRef }: PaintW
 		const path = session?.sessionFile;
 		if (session === null || path === undefined || cwd === undefined) return;
 		if (unsulliedSession(current) === null) return;
-		if (current.running || current.pending || session.isStreaming || session.isCompacting) return;
+		if (current.running || current.process === "running" || current.pending || session.isStreaming || session.isCompacting) return;
 		// The demo transport has one conversation and no session tree to keep tidy.
 		if (client.mode === "demo") return;
 		try {

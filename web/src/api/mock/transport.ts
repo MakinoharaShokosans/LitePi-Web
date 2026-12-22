@@ -157,6 +157,10 @@ export class MockClient implements ConsoleApi {
 		return Promise.resolve();
 	}
 
+	openFolder(): Promise<void> {
+		return Promise.reject(new Error("演示模式无法打开系统文件管理器"));
+	}
+
 	files(): Promise<{ files: FileEntry[]; truncated: boolean }> {
 		return Promise.resolve({ files: DEMO_FILES, truncated: false });
 	}

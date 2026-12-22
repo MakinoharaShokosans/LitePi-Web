@@ -35,7 +35,7 @@ export function TurnRail({
 		<nav className={styles.nodeRail} aria-label="对话轮次节点导航">
 			{windowed.hiddenBefore > 0 || windowed.hiddenAfter > 0 ? (
 				<span className={styles.nodeRailRange}>
-					#{windowed.turns[0]?.index}-#{windowed.turns.at(-1)?.index}
+					第 {windowed.turns[0]?.index}–{windowed.turns.at(-1)?.index} 轮
 				</span>
 			) : null}
 			{windowed.turns.map((turn) => (
@@ -93,7 +93,7 @@ function TurnNode({ turn, active, hovered, now, onSelect, onHover, onHoverEnd }:
 			{hovered ? (
 				<span className={styles.nodeTooltip} role="tooltip">
 					<span className={styles.nodeTooltipHead}>
-						<span className={styles.nodeTooltipTitle}>#{turn.index}</span>
+						<span className={styles.nodeTooltipTitle}>第 {turn.index} 轮</span>
 						<span>· {statusLabel}</span>
 						{tools > 0 ? <span>· {tools} 工具</span> : null}
 					</span>

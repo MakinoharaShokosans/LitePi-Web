@@ -130,27 +130,32 @@ export function Combobox({
 			<input
 				ref={inputRef}
 				className={styles.input}
-				value={searchable ? displayValue : (open ? "" : displayValue)}
+				value={displayValue}
 				readOnly={!searchable}
 				aria-haspopup="listbox"
 				role="combobox"
 				aria-label={ariaLabel}
 				aria-expanded={open}
-				aria-autocomplete="list"
+				aria-autocomplete={searchable ? "list" : "none"}
 				aria-controls={listId}
 				autoComplete="off"
 				spellCheck={false}
 				disabled={disabled}
 				placeholder={placeholder}
-					onFocus={() => {
+				onFocus={() => {
 					setFocusIdx(0);
-					if (!searchable) setTyped("");
 					setOpen(true);
+				}}
+				onClick={() => {
+					if (!searchable) setOpen(true);
 				}}
 				onChange={(event) => {
 					setTyped(event.target.value);
 					setFocusIdx(0);
 					setOpen(true);
+				}}
+				onBlur={(event) => {
+					if (!rootRef.current?.contains(event.relatedTarget)) close();
 				}}
 				onKeyDown={onKeyDown}
 			/>

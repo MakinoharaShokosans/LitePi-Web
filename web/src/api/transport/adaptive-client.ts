@@ -200,6 +200,7 @@ export function createAdaptiveClient(
 		closeWorkspace: forward("closeWorkspace"),
 		forgetWorkspace: forward("forgetWorkspace"),
 		files: forward("files"),
+		openFolder: forward("openFolder"),
 		sessions: forward("sessions"),
 		prompt: forward("prompt"),
 		abort: forward("abort"),

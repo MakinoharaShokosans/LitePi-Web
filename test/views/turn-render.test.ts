@@ -178,8 +178,9 @@ describe("the question a turn is numbered by", () => {
 
 		expect(painted.query(PROMPT_BOX)?.textContent).toBe("把首页的性能问题查清楚");
 		const text = painted.text();
-		expect(text.indexOf("把首页的性能问题查清楚")).toBeLessThan(text.indexOf("#3 · 完成"));
-		expect(text.indexOf("#3 · 完成")).toBeLessThan(text.indexOf("答复"));
+		expect(text.indexOf("把首页的性能问题查清楚")).toBeLessThan(text.indexOf("完成"));
+		expect(text.indexOf("完成")).toBeLessThan(text.indexOf("答复"));
+		expect(text).not.toMatch(/#\d+/);
 		painted.done();
 	});
 
@@ -203,7 +204,7 @@ describe("the question a turn is numbered by", () => {
 	it("marks a turn that is still running as running", () => {
 		const painted = paint(turnOf([prose("半句", 0)], { status: "streaming" }), { running: true });
 
-		expect(painted.text()).toContain("#1 · 推理中");
+		expect(painted.text()).toContain("推理中");
 		expect(painted.text()).toContain("推理执行中");
 		painted.done();
 	});

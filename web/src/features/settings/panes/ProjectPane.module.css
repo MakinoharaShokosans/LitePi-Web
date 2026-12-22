@@ -1,6 +1,5 @@
-/* The 项目 pane: four reading sections down one scroller. Nothing here writes, so there is no
-   save bar to reserve room for. The two inventories and the MCP server list are tables, and
-   they are drawn in ProjectTabFiles. */
+/* The 项目 pane lists project-scoped files. MCP declarations and trust state live in their
+   own settings pane, so this view stays focused on the files in the selected workspace. */
 
 .tabBody {
   display: flex;
@@ -47,88 +46,6 @@
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--ink-hint);
-}
-
-/* 信任 is the one row here that is not a table cell: a state, a sentence about it, and the
-   copy control for the file the decision was read from. */
-.row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 18px;
-  background: var(--bg-panel);
-  border: 1px solid var(--line-hairline);
-  border-radius: 12px;
-  box-shadow: var(--shadow-card);
-}
-
-.rowText {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.rowLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--fs-body);
-  font-weight: 500;
-  color: var(--ink-primary);
-}
-
-.rowHint {
-  font-size: var(--fs-label);
-  line-height: 1.5;
-  color: var(--ink-hint);
-}
-
-/* A state, not a button: filled for 已信任, hollow for the rest. */
-.badge {
-  flex-shrink: 0;
-  padding: 2px 8px;
-  border: 1px solid var(--line-mid);
-  border-radius: 999px;
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: var(--ink-secondary);
-  background: var(--bg-paper);
-}
-
-.badge[data-state="trusted"] {
-  border-color: var(--ink-primary);
-  color: var(--ink-primary);
-}
-
-.badge[data-state="declined"] {
-  border-color: var(--state-warn);
-  color: var(--state-warn);
-}
-
-.problemList {
-  margin: 0;
-  padding: 8px 10px 8px 24px;
-  border: 1px solid var(--line-hairline);
-  border-left: 2px solid var(--state-warn);
-  border-radius: 4px;
-  background: var(--bg-recessed);
-  color: var(--ink-secondary);
-  font-size: var(--fs-label);
-  line-height: 1.5;
-}
-
-/* An empty list inside a pane that has other sections is one quiet line, not a centred pane:
-   the same words as the MCP pane, at the size of a table note. */
-.emptyNote {
-  margin: 0;
-  padding: 4px 0 0 9px;
-  font-size: var(--fs-label);
-  line-height: 1.45;
   color: var(--ink-hint);
 }
 
@@ -180,13 +97,4 @@
   line-height: 1.5;
   white-space: pre-wrap;
   word-break: break-word;
-}
-
-.footnote {
-  margin: 0;
-  padding-top: 8px;
-  border-top: 1px solid var(--line-hairline);
-  font-size: var(--fs-label);
-  line-height: 1.5;
-  color: var(--ink-hint);
 }

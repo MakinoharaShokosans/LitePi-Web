@@ -189,7 +189,64 @@ try {
 	await mkdir(join(output, "settings"), { recursive: true });
 	await mkdir(join(output, "overlays"), { recursive: true });
 	await mkdir(join(output, "components"), { recursive: true });
+	const startupLayout = await evaluate(`(() => ({
+		left: Boolean(document.querySelector('aside[data-collapsed="false"]')),
+		right: Boolean(document.querySelector('aside[aria-label="项目目录"][data-open="true"]')),
+		actions: ['复制根路径', '在系统文件管理器中打开项目目录'].every(label => document.querySelector('button[aria-label="'+label+'"] svg')),
+	}))()`);
+	if (!Object.values(startupLayout).every(Boolean)) throw new Error(`Unexpected desktop startup: ${JSON.stringify(startupLayout)}`);
 	await viewportShot("home/console.png");
+	const filesButton = '[aria-label="项目目录：查看并引用工作区文件"]';
+	const tipPosition = await evaluate(`(() => {
+		const rect = document.querySelector(${JSON.stringify(filesButton)}).getBoundingClientRect();
+		return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+	})()`);
+	await call("Input.dispatchMouseEvent", { type: "mouseMoved", ...tipPosition });
+	await pause();
+	const tip = await evaluate(`(() => {
+		const tag = document.querySelector('[class*="tagBox"]');
+		if (!tag) return null;
+		const rect = tag.getBoundingClientRect();
+		return { text: tag.textContent, background: getComputedStyle(tag).backgroundColor,
+			fits: rect.x >= 0 && rect.y >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight };
+	})()`);
+	if (!tip?.text.includes("给下一条消息带上一条 @路径") || !tip.fits || !tip.background.startsWith("color(srgb")) {
+		throw new Error(`Unexpected SVG tooltip: ${JSON.stringify(tip)}`);
+	}
+	await viewportShot("overlays/warm-svg-tip.png");
+	await call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 0, y: 0 });
+	await evaluate(`(() => {
+		const viewport = document.querySelector('[class*="scrollHost"] [class*="viewport"]');
+		if (viewport) {
+			viewport.scrollTop = 0;
+			viewport.dispatchEvent(new Event('scroll'));
+		}
+	})()`);
+	await pause(150);
+	const turnJump = await evaluate(`(() => {
+		const host = document.querySelector('[class*="scrollHost"]');
+		const viewport = host?.querySelector('[class*="viewport"]');
+		const node = [...(host?.querySelectorAll('button[aria-label^="跳转到第"]') ?? [])].find(button => button.dataset.active !== 'true');
+		if (!viewport || !node) return null;
+		const before = viewport.scrollTop;
+		node.click();
+		return { before, target: node.getAttribute('aria-label') };
+	})()`);
+	if (turnJump === null) throw new Error("No non-active turn node found");
+	await pause(800);
+	const jumped = await evaluate(`(() => {
+		const viewport = document.querySelector('[class*="scrollHost"] [class*="viewport"]');
+		return {
+			active: [...document.querySelectorAll('button[aria-label^="跳转到第"]')].some(button => button.dataset.active === 'true' && button.getAttribute('aria-label') === ${JSON.stringify(turnJump.target)}),
+			viewportTop: viewport?.scrollTop,
+		};
+	})()`);
+	if (!jumped.active || jumped.viewportTop <= turnJump.before) throw new Error(`Turn node did not navigate smoothly: ${JSON.stringify({ turnJump, jumped })}`);
+	await viewportShot("home/turn-node-jump.png");
+	await requireButton("跟随最新输出");
+	await pause(500);
+	const followed = await evaluate(`document.querySelector('[class*="scrollHost"] [class*="viewport"]')?.scrollTop`);
+	if (followed <= jumped.viewportTop) throw new Error(`Follow latest did not reach the tail: ${JSON.stringify({ jumped, followed })}`);
 	const sidebarMetrics = await evaluate(`(() => ({projects:[...document.querySelectorAll('[class*="wsGroup"]')].map(group=>({name:group.querySelector('[class*="wsName"]')?.textContent, top:group.getBoundingClientRect().top, sessions:[...group.querySelectorAll('[class*="sessionTitle"]')].map(row=>({name:row.textContent,top:row.getBoundingClientRect().top}))}))}))()`);
 	const switched = await evaluate(`(() => { const row=[...document.querySelectorAll('button')].find(button => button.closest('[class*="sessionRow"]') && button.querySelector('[class*="sessionTitle"]')?.textContent.includes('thinking 级别')); if (!row) return false; row.click(); return true; })()`);
 	if (switched) {
@@ -201,9 +258,16 @@ try {
 	await requireButton("收起会话目录 (Ctrl+B)");
 	await viewportShot("home/sidebar-collapsed.png");
 	await requireButton("展开会话目录 (Ctrl+B)");
+	await requireButton("关闭右侧抽屉");
 	await call("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+	await call("Page.reload");
+	await pause(1800);
+	if (!(await evaluate(`Boolean(document.querySelector('aside[data-collapsed="true"]')) && !document.querySelector('aside[data-open="true"]')`))) throw new Error("Mobile startup obscures the transcript");
 	await viewportShot("home/mobile.png");
 	await call("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+	await call("Page.reload");
+	await pause(1800);
+	await requireButton("关闭右侧抽屉");
 
 	// Every settings pane, captured in successive viewport-sized scroll slices.
 	await evaluate("window.dispatchEvent(new KeyboardEvent('keydown',{key:',',ctrlKey:true,bubbles:true}))");
@@ -215,6 +279,16 @@ try {
 		const safe = ["session", "skills", "mcp", "endpoints", "appearance", "project", "account"][index];
 		await mkdir(join(output, "settings", safe), { recursive: true });
 		await scrollShots(`settings/${safe}`, '[role="tabpanel"]');
+		if (name === "项目") {
+			const projectSummary = await evaluate(`(() => ({
+				text: document.querySelector('[role="tabpanel"]')?.textContent ?? '',
+				activeColor: getComputedStyle(document.querySelector('[role="tab"][aria-selected="true"]')).backgroundColor,
+			}))()`);
+			if (["MCP 服务器", "全局提示词与资源", "这一页只读", ".pi/mcp.json"].some(text => projectSummary.text.includes(text))) {
+				throw new Error(`Project settings contain duplicate or irrelevant text: ${projectSummary.text}`);
+			}
+			if (projectSummary.activeColor === "rgba(0, 0, 0, 0)") throw new Error("Selected settings tab has no themed background");
+		}
 	}
 
 	await mkdir(join(output, "overlays"), { recursive: true });
@@ -222,6 +296,15 @@ try {
 	await requireButton("添加供应商");
 	await pause(350);
 	if (!(await evaluate('Boolean(document.querySelector(\'[data-editing="true"]\'))'))) throw new Error("Provider editor did not open");
+	const formatPicker = `document.querySelector('[role="combobox"][aria-label="API 请求格式"]')`;
+	if (!(await evaluate(`(() => { const picker = ${formatPicker}; picker?.focus(); picker?.click(); return picker?.readOnly; })()`))) throw new Error("API format is editable");
+	await pause();
+	const formatOptions = `${formatPicker}.parentElement.querySelectorAll('[role="option"]')`;
+	const formats = await evaluate(`[...${formatOptions}].map(option => option.textContent.trim())`);
+	if (formats.length !== 10) throw new Error(`Expected 10 built-in API formats, got ${JSON.stringify(formats)}`);
+	await captureOverlay("overlays/provider-api-formats.png", '[data-editing="true"] [role="listbox"]', "API formats");
+	await evaluate(`[...${formatOptions}].find(option => option.textContent.trim() === 'pi-messages').click()`);
+	if ((await evaluate(`${formatPicker}.value`)) !== "pi-messages") throw new Error("API selection did not update");
 	await evaluate(`(() => {
 		const add = [...document.querySelectorAll('button')].find(button => button.innerText.trim() === '添加模型');
 		if (!add) throw new Error('Add model button not found');
@@ -259,8 +342,24 @@ try {
 	await call("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
 	await pause(250);
 	await captureOverlay("overlays/mobile-provider-editor.png", '[data-editing="true"]', "Mobile provider editor");
+	const mobileModels = await evaluate(`(() => {
+		const editor = document.querySelector('[data-editing="true"]');
+		const rows = [...editor.querySelectorAll('[class*="modelRow"]')];
+		const last = rows.at(-1);
+		if (!last) return null;
+		editor.scrollTop = editor.scrollHeight;
+		const bounds = last.getBoundingClientRect();
+		const viewport = editor.getBoundingClientRect();
+		return { rows: rows.length, scrolled: editor.scrollTop > 0,
+			lastVisible: bounds.top >= viewport.top && bounds.bottom <= viewport.bottom,
+			fits: editor.scrollWidth <= editor.clientWidth,
+		};
+	})()`);
+	if (mobileModels?.rows !== 7 || !mobileModels.scrolled || !mobileModels.lastVisible || !mobileModels.fits) {
+		throw new Error(`Mobile model list does not fit: ${JSON.stringify(mobileModels)}`);
+	}
+	await viewportShot("overlays/mobile-provider-models-bottom.png");
 	await call("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
-	await requireButton("关闭右侧抽屉");
 	await closeTopDialog();
 	await pause(350);
 
@@ -280,6 +379,11 @@ try {
 	await captureOverlay("overlays/inspector-session.png", '[aria-label="会话检视"][data-open="true"]', "Session inspector");
 	await requireButton("项目目录：查看并引用工作区文件");
 	await captureOverlay("overlays/inspector-files.png", '[aria-label="项目目录"][data-open="true"]', "Files inspector");
+	await requireButton("在系统文件管理器中打开项目目录");
+	await pause();
+	if (!(await evaluate(`document.querySelector('[aria-label="项目目录"] [role="status"]')?.textContent.includes('演示模式')`))) {
+		throw new Error("File manager did not report the demo restriction");
+	}
 	await requireButton("关闭右侧抽屉");
 
 	// The inspector floats above the app on phones; capture both actual panels at their target width.

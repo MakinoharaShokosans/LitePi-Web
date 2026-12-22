@@ -30,8 +30,8 @@ export function WorkspaceSidebar({ searchInputRef }: WorkspaceSidebarProps) {
 	const dialogs = useSidebarDialogs();
 
 	const collapseTip = useLeadTip(state.sidebarCollapsed ? "展开会话目录" : "收起会话目录", "Ctrl+B");
-	const newSessionTip = useLeadTip("新建会话：立刻启动 pi，未发消息也能先选模型", "Ctrl+N");
-	const searchTip = useLeadTip("筛选项目与会话", "Ctrl+K");
+	const newSessionTip = useLeadTip("新建会话：立刻启动 pi，未发消息也能先选模型", "Ctrl+N", "从一张白纸开始，先给它挑个模型。");
+	const searchTip = useLeadTip("筛选项目与会话", "Ctrl+K", "记得名字的一角，就能找回那段对话。");
 	const settingsTip = useLeadTip("设置：技能、MCP、API 端点、外观与账户", "Ctrl+,");
 
 	const collapsed = state.sidebarCollapsed;

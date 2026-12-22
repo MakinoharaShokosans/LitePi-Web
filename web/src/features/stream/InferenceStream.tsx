@@ -9,7 +9,7 @@
 
 import { lazy, Suspense, useCallback, useState } from "react";
 import type { Turn } from "../../api/types.ts";
-import { BlueprintConfirmModal, EngineeringScrollbar, SvgIcon } from "../../primitives/index.ts";
+import { BlueprintConfirmModal, EngineeringScrollbar, SvgIcon, useLeadTip } from "../../primitives/index.ts";
 import { useConsole } from "../../state/console-store.tsx";
 const DiffModal = lazy(() => import("./turn/DiffModal.tsx").then((module) => ({ default: module.DiffModal })));
 import { EmptyTranscript } from "./empty/EmptyTranscript.tsx";
@@ -17,7 +17,7 @@ import { canSwitchModel, MODEL_TRIGGER_ID } from "./composer/ComposerControls.ts
 import { EngineeringComposer } from "./composer/EngineeringComposer.tsx";
 import styles from "./InferenceStream.module.css";
 import { PendingTurn } from "./turn/PendingTurn.tsx";
-import { awaitingNextTurn, foldsDelivery, nextTurnNumber } from "./turn/turnFacts.ts";
+import { awaitingNextTurn, foldsDelivery } from "./turn/turnFacts.ts";
 import { TurnBlock } from "./turn/TurnBlock.tsx";
 import { TurnRail } from "./turn/TurnRail.tsx";
 import { useTurnList } from "./turn/useTurnList.ts";
@@ -30,6 +30,7 @@ export { isSeamOnlyTurn } from "./turn/turnFacts.ts";
 
 export function InferenceStream() {
 	const { state, forkAt, resend, revert } = useConsole();
+	const followTip = useLeadTip("跟随最新输出", undefined, "回到对话末尾，接着看新内容。");
 	// An empty session paints the canvas instead of a turn list, so the painted session's
 	// turns are only shown when there is at least one.
 	const allTurns = state.turns;
@@ -126,7 +127,7 @@ export function InferenceStream() {
 										/>
 									</div>
 								))}
-								{waiting ? <PendingTurn index={nextTurnNumber(allTurns)} /> : null}
+								{waiting ? <PendingTurn /> : null}
 							</div>
 						</EngineeringScrollbar>
 
@@ -145,8 +146,7 @@ export function InferenceStream() {
 								type="button"
 								className={styles.jumpBottomBtn}
 								onClick={scrollToBottom}
-								aria-label="跟随最新输出"
-								title="跟随最新输出"
+								{...followTip}
 							>
 								<SvgIcon name="arrowDown" size={18} />
 							</button>

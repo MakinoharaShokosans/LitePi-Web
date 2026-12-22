@@ -16,11 +16,12 @@ import styles from "./GlobalLeadTips.module.css";
 interface TipPayload {
   label: string;
   shortcut?: string;
+  detail?: string;
   rect: DOMRect;
 }
 
 interface TipContextValue {
-  showTip: (el: HTMLElement, label: string, shortcut?: string) => void;
+  showTip: (el: HTMLElement, label: string, shortcut?: string, detail?: string) => void;
   hideTip: () => void;
 }
 
@@ -55,7 +56,7 @@ export function GlobalLeadTipsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const showTip = useCallback(
-    (el: HTMLElement, label: string, shortcut?: string) => {
+    (el: HTMLElement, label: string, shortcut?: string, detail?: string) => {
       clearHideTimer();
       clearDwellTimer();
       // Two places where a bubble costs more than it tells. Inside a dialog it covers the
@@ -65,7 +66,7 @@ export function GlobalLeadTipsProvider({ children }: { children: ReactNode }) {
       if (el.closest('[role="dialog"]') !== null) return;
       if (el.closest("[data-lead-tip='off']") !== null) return;
       const rect = el.getBoundingClientRect();
-      setTip({ label, shortcut, rect });
+      setTip({ label, shortcut, detail, rect });
       dwellTimerRef.current = window.setTimeout(() => {
         dwellTimerRef.current = null;
         setTip(null);
@@ -111,13 +112,12 @@ function LeadTipOverlay({ tip }: { tip: TipPayload | null }) {
 
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const { rect, label, shortcut } = tip;
-
-  const estWidth = Math.max(88, label.length * 8 + (shortcut ? shortcut.length * 7 + 20 : 20));
-  const preferRight = rect.left + estWidth + 32 < vw;
-  const preferBottom = rect.bottom + 46 < vh;
-
+  const { rect, label, shortcut, detail } = tip;
   const anchorX = rect.left + rect.width / 2;
+  const spaceRight = vw - anchorX;
+  const preferRight = spaceRight >= 300 || spaceRight >= anchorX;
+  const preferBottom = rect.bottom + (detail ? 104 : 72) < vh;
+  const maxWidth = Math.min(280, (preferRight ? spaceRight : anchorX) - 34);
   const anchorY = preferBottom ? rect.bottom + 2 : rect.top - 2;
 
   const dx = preferRight ? 12 : -12;
@@ -134,9 +134,8 @@ function LeadTipOverlay({ tip }: { tip: TipPayload | null }) {
           transform: `translate3d(${Math.round(anchorX)}px, ${Math.round(anchorY)}px, 0)`,
         }}
       >
-        <svg className={styles.leaderSvg} width="4" height="4" viewBox="-24 -24 48 48">
-          <title>lead-tip-line</title>
-          <circle cx="0" cy="0" r="2" fill="var(--ink-primary)" />
+        <svg className={styles.leaderSvg} width="1" height="1" viewBox="0 0 1 1" aria-hidden="true">
+          <circle cx="0" cy="0" r="2.5" fill="var(--accent)" />
           <path
             key={`${label}-${preferRight ? "r" : "l"}-${preferBottom ? "b" : "t"}`}
             className={styles.leaderPath}
@@ -148,12 +147,16 @@ function LeadTipOverlay({ tip }: { tip: TipPayload | null }) {
           style={{
             left: preferRight ? `${endX}px` : undefined,
             right: preferRight ? undefined : `${Math.abs(endX)}px`,
-            top: preferBottom ? `${endY - 11}px` : undefined,
-            bottom: preferBottom ? undefined : `${Math.abs(endY) - 11}px`,
+            maxWidth,
+            top: preferBottom ? `${endY - 10}px` : undefined,
+            bottom: preferBottom ? undefined : `${Math.abs(endY) - 10}px`,
           }}
         >
-          <span>{label}</span>
-          {shortcut ? <span className={styles.shortcut}>{shortcut}</span> : null}
+          <span className={styles.caption}>
+            <span>{label}</span>
+            {shortcut ? <kbd className={styles.shortcut}>{shortcut}</kbd> : null}
+          </span>
+          {detail ? <span className={styles.detail}>{detail}</span> : null}
         </div>
       </div>
     </div>
@@ -166,7 +169,7 @@ export function useLeadTipHide(): () => void {
   return useCallback(() => ctx?.hideTip(), [ctx]);
 }
 
-export function useLeadTip(label: string, shortcut?: string) {
+export function useLeadTip(label: string, shortcut?: string, detail?: string) {
   const ctx = useContext(TipContext);
   const touchTimerRef = useRef<number | null>(null);
   const dwellTimerRef = useRef<number | null>(null);
@@ -187,7 +190,7 @@ export function useLeadTip(label: string, shortcut?: string) {
   return {
     "aria-label": shortcut ? `${label} (${shortcut})` : label,
     onMouseEnter: (e: MouseEvent<HTMLElement>) => {
-      ctx?.showTip(e.currentTarget, label, shortcut);
+      ctx?.showTip(e.currentTarget, label, shortcut, detail);
     },
     onMouseLeave: () => {
       ctx?.hideTip();
@@ -198,7 +201,7 @@ export function useLeadTip(label: string, shortcut?: string) {
     },
     onFocus: (e: FocusEvent<HTMLElement>) => {
       if (e.currentTarget.matches(":focus-visible")) {
-        ctx?.showTip(e.currentTarget, label, shortcut);
+        ctx?.showTip(e.currentTarget, label, shortcut, detail);
       }
     },
     onBlur: () => {
@@ -208,7 +211,7 @@ export function useLeadTip(label: string, shortcut?: string) {
       clearTimers();
       const target = e.currentTarget;
       touchTimerRef.current = window.setTimeout(() => {
-        ctx?.showTip(target, label, shortcut);
+        ctx?.showTip(target, label, shortcut, detail);
       }, 350);
     },
     onTouchEnd: () => {

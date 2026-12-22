@@ -229,9 +229,49 @@
   min-height: 0;
 }
 
+.filesToolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filesActions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.filesActions > button {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  transition: background-color var(--duration-fast) var(--ease-mechanical),
+    color var(--duration-fast) var(--ease-mechanical),
+    transform var(--duration-fast) var(--ease-mechanical);
+}
+
+.filesActions > button:active {
+  transform: scale(.94);
+}
+
+.pathAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-muted);
+}
+
+.pathAction:hover {
+  background: var(--bg-recessed);
+  color: var(--ink-primary);
+}
+
 .filterInput {
+  flex: 1;
+  min-width: 0;
   width: 100%;
-  height: 26px;
+  height: 34px;
   padding: 0 8px;
   font-family: var(--font-mono);
   font-size: var(--fs-label);

@@ -17,8 +17,8 @@ export function TopTelemetryBar() {
 		return () => clearTimeout(timer);
 	}, [state.connection]);
 
-	const sessionPanelTip = useLeadTip("会话信息：身份、上下文占用、用量与队列", "Ctrl+I");
-	const filesPanelTip = useLeadTip("项目目录：查看并引用工作区文件");
+	const sessionPanelTip = useLeadTip("会话信息：身份、上下文占用、用量与队列", "Ctrl+I", "看一眼这场对话还剩多少上下文空间。");
+	const filesPanelTip = useLeadTip("项目目录：查看并引用工作区文件", undefined, "给下一条消息带上一条 @路径。");
 	const extensionPanelTip = useLeadTip("扩展面板：扩展写进来的状态与进度");
 	const session = state.session;
 	const indexedSession = session?.sessionFile

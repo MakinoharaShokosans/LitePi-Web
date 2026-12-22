@@ -13,7 +13,7 @@
 export type { BridgeContext, BridgeRequest } from "../api/context.ts";
 
 export { extensionUi } from "../api/extension.ts";
-export { files, browse } from "../api/files.ts";
+export { files, browse, openFolder } from "../api/files.ts";
 export { preflight } from "../api/preflight.ts";
 export {
 	providers,

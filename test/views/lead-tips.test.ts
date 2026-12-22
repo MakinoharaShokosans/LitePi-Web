@@ -16,7 +16,7 @@ import { GlobalLeadTipsProvider, useLeadTip } from "../../web/src/primitives/ove
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 function Button() {
-	const tip = useLeadTip("新建会话", "Ctrl+N");
+	const tip = useLeadTip("新建会话", "Ctrl+N", "从一张白纸开始。");
 	return createElement("button", { type: "button", ...tip }, "go");
 }
 
@@ -100,6 +100,13 @@ describe("a lead tip", () => {
 		const button = mount();
 		hover(button);
 		expect(tipText()).toContain("Ctrl+N");
+	});
+
+	it("shows the supporting line without renaming the button", () => {
+		const button = mount();
+		hover(button);
+		expect(tipText()).toContain("从一张白纸开始。");
+		expect(button.getAttribute("aria-label")).toBe("新建会话 (Ctrl+N)");
 	});
 
 	it("is not drawn inside a dialog", () => {

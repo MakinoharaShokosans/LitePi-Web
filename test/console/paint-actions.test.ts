@@ -219,6 +219,7 @@ describe("createPaintActions", () => {
 			["a turn is running", { running: true }],
 			["a send is pending", { pending: true }],
 			["the process is streaming", { session: sessionState({ isStreaming: true }) }],
+			["a process is running before its first event arrives", { process: "running" }],
 			["a compaction is running", { session: sessionState({ isCompacting: true }) }],
 		];
 		for (const [why, overrides] of busy) {

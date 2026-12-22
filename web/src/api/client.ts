@@ -91,6 +91,7 @@ export interface ConsoleApi {
 	diff(paths: string[]): Promise<DiffPayload>;
 	revert(paths: string[]): Promise<void>;
 	files(): Promise<FileListing>;
+	openFolder(): Promise<void>;
 	sessions(): Promise<ProjectSessions[]>;
 	prompt(text: string, options?: PromptOptions): Promise<void>;
 	abort(): Promise<void>;

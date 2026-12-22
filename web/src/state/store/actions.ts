@@ -307,6 +307,7 @@ export function createConsoleStore({ dispatch, cells, rebuildStream }: ConsoleSt
 
 		// --- the panels' own reads ---
 		listFiles: () => apiClient.files(),
+		openFolder: () => apiClient.openFolder(),
 		providers: () => apiClient.providers(),
 		settings: (scope) => apiClient.settings(scope),
 		saveSettings: async (scope, patch) => {

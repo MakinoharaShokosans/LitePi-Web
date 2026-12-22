@@ -60,6 +60,7 @@ export interface BridgeRequests {
 	diff(paths: string[]): Promise<DiffPayload>;
 	revert(paths: string[]): Promise<void>;
 	files(): Promise<FileListing>;
+	openFolder(): Promise<void>;
 	sessions(): Promise<ProjectSessions[]>;
 	prompt(text: string, options?: PromptOptions): Promise<void>;
 	abort(): Promise<void>;
@@ -186,6 +187,10 @@ export function createRequests(core: RequestCore): BridgeRequests {
 
 		files(): Promise<FileListing> {
 			return core.get<FileListing>("/api/files");
+		},
+
+		async openFolder(): Promise<void> {
+			await core.post<{ ok: true }>("/api/fs/open", {});
 		},
 
 		sessions(): Promise<ProjectSessions[]> {

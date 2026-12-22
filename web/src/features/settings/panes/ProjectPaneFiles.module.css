@@ -30,16 +30,6 @@
   color: var(--ink-hint);
 }
 
-.protectedNote {
-  margin: 0;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--line-hairline);
-  background: var(--bg-paper);
-  font-size: var(--fs-label);
-  line-height: 1.45;
-  color: var(--ink-hint);
-}
-
 .fileRow {
   position: relative;
   display: grid;
@@ -59,10 +49,6 @@
 
 .fileRow:last-child {
   border-bottom: none;
-}
-
-.fileRow[data-protected="true"] {
-  border-left-color: var(--line-mid);
 }
 
 .fileRow[data-missing="true"] {
@@ -150,31 +136,6 @@
 .linkButton:focus-visible {
   outline: 1px solid var(--ink-primary);
   outline-offset: 1px;
-}
-
-/* MCP servers are the same table with a declaration instead of a path: name, scope, the line
-   that starts it, and whatever the check said about that line. */
-.serverRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.4fr) minmax(0, 1fr) minmax(0, 1fr);
-  align-items: baseline;
-  gap: 10px;
-  padding: 6px 0;
-  border-bottom: 1px dotted var(--line-hairline);
-  font-size: var(--fs-label);
-}
-
-.serverRow:last-child {
-  border-bottom: none;
-}
-
-.serverLine {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--font-mono);
-  font-size: var(--fs-micro);
-  color: var(--ink-hint);
 }
 
 /* A phone has no width for a 168px meta column beside a path: the two stack, and the column

@@ -104,6 +104,7 @@ export interface ConsoleActions {
 	forgetWorkspace: (cwd: string) => Promise<void>;
 	/** The `@` completion list for the active workspace. */
 	listFiles: () => Promise<FileListing>;
+	openFolder: () => Promise<void>;
 	/**
 	 * Starts a new conversation in `cwd` (default: the painted project) and paints it.
 	 *

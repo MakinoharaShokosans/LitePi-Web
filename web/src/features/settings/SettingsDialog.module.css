@@ -61,11 +61,15 @@
 }
 
 .railItem[data-active="true"] {
-  background: var(--bg-panel);
-  border-color: var(--line-hairline);
+  background: var(--accent-soft);
+  border-color: var(--accent-rim);
   color: var(--ink-primary);
   font-weight: 500;
   box-shadow: var(--shadow-hard-sm);
+}
+
+.railItem[data-active="true"] > svg {
+  color: var(--accent);
 }
 
 .railLabel {

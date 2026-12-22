@@ -168,7 +168,7 @@ contents. While a turn runs, a prompt is either inserted immediately or queued f
 the turn.
 
 Between a send and pi's first frame the list says so itself: a dashed thread and
-`#7 正在准备这一轮… 0.4s` under the last turn, because the gap otherwise reads as a stop.
+`正在准备这一轮… 0.4s` under the last turn, because the gap otherwise reads as a stop.
 </details>
 
 <details>
@@ -176,7 +176,9 @@ Between a send and pi's first frame the list says so itself: a dashed thread and
 
 Two read-only panels, one button each in the top bar: 会话检视 (`Ctrl+I`) with the session id,
 log path, token breakdown and context meter, and 项目目录 with the workspace tree — a click
-appends the file's `@path` to the composer.
+appends the file's `@path` to the composer. On desktop the sidebar and workspace tree open by default.
+The tree toolbar can copy the workspace root or open it in the file manager on the machine running
+the Bridge, not on a remote browser's machine. Opening requires a desktop session on the Bridge host.
 
 设置 (`Ctrl+,`) opens a rail, one subject per row, because what a save costs differs by
 subject: **会话** (the switches a running pi takes on the spot), **Skills** and **MCP** (one
@@ -212,7 +214,7 @@ a file path. Errors are `{error}` with the status that explains them: `400` unus
 path outside the workspace, `404` missing, `409` stale, `413` over a limit, `502` pi failed
 behind it.
 
-`/api/bootstrap` · `/api/state` · `/api/messages` · `/api/files` · `/api/preflight` ·
+`/api/bootstrap` · `/api/state` · `/api/messages` · `/api/files` · `/api/fs/open` · `/api/preflight` ·
 `/api/workspaces` · `/api/sessions` · `/api/auth` · `/api/session/{new,open,stop,rename,delete,fork}` ·
 `/api/workspace/{close,forget,delete}` · `/api/prompt` · `/api/abort` · `/api/queue/clear` ·
 `/api/model` · `/api/thinking` · `/api/compact` · `/api/providers{,/key,/probe,/remove,signout}` ·
@@ -263,6 +265,11 @@ deleted. `litepi-web doctor` prints the same report.
 | `PI_CODING_AGENT_DIR` | `~/.pi/agent` | where sessions are listed from |
 | `LITEPI_STATE_FILE` | `<agentDir>/litepi-web/workspaces.json` | remembered workspaces and the last active one |
 
+The Bridge writes a fresh `startup.log` next to its state file on each launch
+(default: `~/.pi/agent/litepi-web/startup.log`). It asynchronously records startup checks,
+API outcomes, and Pi process/RPC timing as JSON lines for that run only. It does not record
+request bodies, prompts, credentials, or raw Pi output. `doctor` does not replace the log.
+
 A `litepi.config.json` that is not valid JSON is fatal — the bridge stops rather than run every
 setting at its default. A wrong value or an unknown key only warns, naming the key.
 
@@ -277,11 +284,11 @@ visit.
 
 The numbers in this repo are checks, not claims:
 
-- **102 test files** (`pnpm test`), covering the reducer's transitions, the wire contract,
+- **104 test files** (`pnpm test`), covering the reducer's transitions, the wire contract,
   session paging off disk and the round trip back through the console, seam placement, both
   folds, whose frames may change the transcript, the DOM a turn is actually drawn as, and the
   class names every stylesheet must define.
-- **Maximum file length 464 lines.** A dependency-free script in `pnpm run check` refuses a file
+- **Maximum file length 472 lines.** A dependency-free script in `pnpm run check` refuses a file
   over 500 lines, warns over 400, and will not let a grandfathered file grow — the ratchet only
   shrinks. Nine files of a thousand lines came down to none.
 - **Four runtime dependencies**, one of them a markdown sanitiser.

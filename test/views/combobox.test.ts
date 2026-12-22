@@ -12,6 +12,7 @@ import { act, createElement, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Combobox, type ComboboxOption } from "../../web/src/primitives/forms/Combobox.tsx";
+import { API_PRESETS } from "../../web/src/features/providers/draft.ts";
 import { stubLayoutApis } from "../dom-stubs.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -48,6 +49,18 @@ function Harness({ allowCustom = false, disabled = false, maxRows }: {
 			changes.push(next);
 			setValue(next);
 		},
+	});
+}
+
+function ApiHarness(): ReturnType<typeof createElement> {
+	const [value, setValue] = useState("openai-responses");
+	return createElement(Combobox, {
+		value,
+		options: API_PRESETS.map((option) => ({ value: option, label: option })),
+		onChange: setValue,
+		ariaLabel: "API 请求格式",
+		searchable: false,
+		maxRows: API_PRESETS.length,
 	});
 }
 
@@ -273,6 +286,26 @@ describe("picking with the mouse", () => {
 		expect(rows()).toHaveLength(6);
 		expect(rows()[1]?.getAttribute("aria-selected")).toBe("true");
 		expect(rows()[0]?.getAttribute("aria-selected")).toBe("false");
+	});
+});
+
+describe("a fixed-value format picker", () => {
+	it("opens every API format without making the value editable", async () => {
+		container = document.createElement("div");
+		document.body.append(container);
+		root = createRoot(container);
+		await act(async () => root?.render(createElement(ApiHarness)));
+		await settle();
+
+		const input = document.querySelector<HTMLInputElement>("[aria-label='API 请求格式']");
+		expect(input?.readOnly).toBe(true);
+		expect(input?.value).toBe("openai-responses");
+		await focus();
+		expect(labels()).toEqual(API_PRESETS);
+		await act(async () => rows().at(-1)?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+		await settle();
+		expect(input?.value).toBe("pi-messages");
+		expect(rows()).toHaveLength(0);
 	});
 });
 

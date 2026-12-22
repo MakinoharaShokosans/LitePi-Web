@@ -20,12 +20,12 @@ stubLayoutApis();
 let root: ReturnType<typeof createRoot> | null = null;
 let container: HTMLDivElement | null = null;
 
-async function mount(index = 7): Promise<void> {
+async function mount(): Promise<void> {
 	container = document.createElement("div");
 	document.body.append(container);
 	root = createRoot(container);
 	await act(async () => {
-		root?.render(createElement(PendingTurn, { index }));
+		root?.render(createElement(PendingTurn));
 	});
 }
 
@@ -57,10 +57,10 @@ afterEach(() => {
 });
 
 describe("what it says", () => {
-	it("names the turn number it will become", async () => {
-		await mount(7);
+	it("shows progress without a turn number", async () => {
+		await mount();
 
-		expect(text()).toContain("#7");
+		expect(text()).not.toMatch(/#\d+/);
 		expect(text()).toContain("正在准备这一轮");
 	});
 

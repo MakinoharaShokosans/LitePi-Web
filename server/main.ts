@@ -23,8 +23,22 @@ import { createRequestHandler } from "./http/handle-request.ts";
 import * as api from "./http/routes.ts";
 import { runPreflight } from "./preflight/index.ts";
 import { SessionPool } from "./runtime/session-pool.ts";
+import { openRunLog, type Diagnostic } from "./run-log.ts";
 
 const configFile = readBridgeFileDetailed();
+const config = loadConfig(process.env, configFile.file);
+const stateDir = dirname(config.stateFile);
+const startedAt = performance.now();
+const log = await openRunLog(stateDir);
+const record: Diagnostic = log?.record ?? (() => {});
+if (log) process.stderr.write(`[bridge] diagnostics: ${log.path}\n`);
+record("bridge.start", { pid: process.pid, node: process.version });
+
+const failStartup = async (stage: string, code?: string): Promise<never> => {
+	record("bridge.start.failed", { stage, code: code ?? null });
+	await log?.close();
+	process.exit(1);
+};
 if (configFile.syntaxError !== undefined) {
 	// Silence would be the dangerous part: every setting in that file is unused, so a
 	// bridge that looks password-protected may be listening on a wildcard with none.
@@ -37,26 +51,26 @@ if (configFile.syntaxError !== undefined) {
 			"",
 		].join("\n"),
 	);
-	process.exit(1);
+	await failStartup("config.json");
 }
-const config = loadConfig(process.env, configFile.file);
 
 // A bridge bound to a wildcard address would hand the operator's shell to the network.
 const broken = startupProblem(config.host, config.password);
 if (broken !== null) {
 	process.stderr.write(`[bridge] ${broken}\n`);
-	process.exit(1);
+	await failStartup("config.binding");
 }
 
-const stateDir = dirname(config.stateFile);
+record("config.loaded", { host: config.host, port: config.port, startupOpenSession: config.startupOpenSession, notes: configFile.notes.length });
 /** The last preflight run: startup does it once, `GET /api/preflight?refresh=1` again. */
-const startedAt = performance.now();
 process.stderr.write("[bridge] checking startup requirements…\n");
-let preflight = await runPreflight(config, { configNotes: configFile.notes });
+record("preflight.start");
+let preflight = await startupStep("preflight", runPreflight(config, { configNotes: configFile.notes }));
 reportPreflight(preflight);
 if (!preflight.ok) process.stderr.write("[bridge] HTTP startup will continue; some features may be unavailable. See the checks above.\n");
 
-const auth = await loadAuth(config.password, stateDir);
+const auth = await startupStep("auth", loadAuth(config.password, stateDir));
+record("auth.ready");
 
 const pool = new SessionPool({
 	piBin: config.piBin,
@@ -64,10 +78,12 @@ const pool = new SessionPool({
 	stateFile: config.stateFile,
 	agentDir: config.agentDir,
 	idleTimeoutMs: config.idleTimeoutMs,
+	record,
 });
 
 // Resume the workspace the console last used, unless one was passed explicitly.
-config.cwd = await pool.init(config.cwd, config.cwdFromEnv ? "cwd" : "stored");
+config.cwd = await startupStep("workspace", pool.init(config.cwd, config.cwdFromEnv ? "cwd" : "stored"));
+record("workspace.ready", { source: config.cwdFromEnv ? "explicit" : "stored-or-default", cwd: config.cwd });
 const context: api.BridgeContext = {
 	config,
 	pool,
@@ -94,7 +110,16 @@ pool.onEvent((session, event) =>
 );
 pool.onBridgeEvent((event) => frames.broadcast(event));
 
-const server = createServer(createRequestHandler({ context, config, auth, stateDir, frames }));
+const server = createServer(createRequestHandler({ context, config, auth, stateDir, frames, record }));
+
+async function startupStep<T>(stage: string, work: Promise<T>): Promise<T> {
+	try {
+		return await work;
+	} catch (error) {
+		process.stderr.write(`[bridge] startup failed at ${stage}: ${String(error)}\n`);
+		return failStartup(stage);
+	}
+}
 
 /**
  * One line saying the check ran, then one line per thing worth reading.
@@ -106,6 +131,9 @@ function reportPreflight(report: PreflightReport): void {
 	const warnings = report.checks.filter((check) => check.level === "warn").length;
 	const errors = report.checks.filter((check) => check.level === "error").length;
 	const verdict = errors > 0 ? `${errors} error${errors === 1 ? "" : "s"}` : warnings > 0 ? `${warnings} warning${warnings === 1 ? "" : "s"}` : "ok";
+	record("preflight.done", { ok: report.ok, checks: report.checks.length, warnings, errors, ms: report.durationMs });
+	for (const check of report.checks) record("preflight.check", { id: check.id, level: check.level });
+	for (const change of report.changes) record("preflight.change", { kind: change.kind });
 	process.stderr.write(`[bridge] preflight: ${verdict} (${report.checks.length} checks, ${report.durationMs} ms)\n`);
 	for (const change of report.changes) process.stderr.write(`[bridge] changed: ${change.detail}\n`);
 	for (const check of report.checks) {
@@ -116,8 +144,14 @@ function reportPreflight(report: PreflightReport): void {
 }
 
 async function shutdown(): Promise<void> {
+	record("bridge.shutdown.start");
 	server.close();
-	await pool.closeAll();
+	try {
+		await pool.closeAll();
+		record("bridge.shutdown.done");
+	} finally {
+		await log?.close();
+	}
 	process.exit(0);
 }
 
@@ -138,23 +172,27 @@ server.on("error", (error: NodeJS.ErrnoException) => {
 				"",
 			].join("\n"),
 		);
-		process.exit(1);
+		void failStartup("http.listen", error.code);
+		return;
 	}
 	if (error.code === "EACCES") {
 		process.stderr.write(
 			`[bridge] cannot listen on ${config.host}:${config.port}: ports below 1024 need privileges.\n`,
 		);
-		process.exit(1);
+		void failStartup("http.listen", error.code);
+		return;
 	}
 	process.stderr.write(`[bridge] cannot listen on ${config.host}:${config.port}: ${error.message}\n`);
-	process.exit(1);
+	void failStartup("http.listen", error.code);
 });
 
 server.listen(config.port, config.host, () => {
 	const host = config.host.includes(":") ? `[${config.host}]` : config.host;
 	const url = `http://${host}:${config.port}`;
+	const ms = Math.round(performance.now() - startedAt);
+	record("http.ready", { ms });
 	process.stdout.write(
-		`[bridge] HTTP ready at ${url} (${Math.round(performance.now() - startedAt)} ms) · workspace: ${config.cwd}\n`,
+		`[bridge] HTTP ready at ${url} (${ms} ms) · workspace: ${config.cwd}\n`,
 	);
 	if (process.env.LITEPI_OPEN === "1") {
 		const browserHost = host === "0.0.0.0" ? "127.0.0.1" : host === "[::]" ? "[::1]" : host;
@@ -166,6 +204,7 @@ server.listen(config.port, config.host, () => {
 		opener.unref();
 	}
 	if (!config.startupOpenSession) {
+		record("pi.startup.deferred");
 		process.stdout.write("[pi] idle; starts when the console opens a session\n");
 		return;
 	}
@@ -173,6 +212,9 @@ server.listen(config.port, config.host, () => {
 	process.stdout.write(`[pi] opening session in ${config.cwd}…\n`);
 	void pool.open(config.cwd).then(
 		() => process.stdout.write(`[pi] session ready (${Math.round(performance.now() - piStartedAt)} ms)\n`),
-		(error: unknown) => process.stderr.write(`[pi] cannot open session in ${config.cwd}: ${String(error)}\n`),
+		error => {
+			record("pi.startup.failed");
+			process.stderr.write(`[pi] cannot open session in ${config.cwd}: ${String(error)}\n`);
+		},
 	);
 });

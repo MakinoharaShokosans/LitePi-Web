@@ -88,19 +88,22 @@ export function buildTree(files: FileEntry[]): TreeNode[] {
 }
 
 export function FilesPanel() {
-	const { state, listFiles, setDraft } = useConsole();
+	const { state, listFiles, setDraft, openFolder } = useConsole();
 	const cwd = state.project?.cwd ?? null;
 	const [listing, setListing] = useState<{ files: FileEntry[]; truncated: boolean } | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [query, setQuery] = useState("");
 	const [expanded, setExpanded] = useState<readonly string[]>([]);
 	const referenceTip = useLeadTip("把 @路径 写进输入框");
+	const openFolderTip = useLeadTip("在系统文件管理器中打开项目");
+	const [openError, setOpenError] = useState<string | null>(null);
 
 	// Opening the panel is the refresh: a tree painted an hour ago is not what the agent
 	// just changed. Switching projects drops the expansion, since no path survives it.
 	useEffect(() => {
 		setListing(null);
 		setError(null);
+		setOpenError(null);
 		setExpanded([]);
 		setQuery("");
 		if (cwd === null) return;
@@ -181,16 +184,36 @@ export function FilesPanel() {
 
 	return (
 		<div className={styles.files}>
-			<input
-				className={styles.filterInput}
-				value={query}
-				onChange={(event) => setQuery(event.target.value)}
-				placeholder="筛选文件路径"
-				aria-label="筛选文件路径"
-				spellCheck={false}
-			/>
+			<div className={styles.filesToolbar}>
+				<input
+					className={styles.filterInput}
+					value={query}
+					onChange={(event) => setQuery(event.target.value)}
+					placeholder="筛选文件路径"
+					aria-label="筛选文件路径"
+					spellCheck={false}
+				/>
+				{cwd !== null ? (
+					<div className={styles.filesActions}>
+						<CopyButton text={cwd} label="复制根路径" iconOnly />
+						<button
+							type="button"
+							className={styles.pathAction}
+							{...openFolderTip}
+							aria-label="在系统文件管理器中打开项目目录"
+							onClick={() => {
+								setOpenError(null);
+								void openFolder().catch((failure: unknown) => setOpenError(failure instanceof Error ? failure.message : "无法打开系统文件管理器"));
+							}}
+						>
+							<SvgIcon name="folderOpen" size={16} />
+						</button>
+					</div>
+				) : null}
+			</div>
 
 			{cwd === null ? <p className={styles.hint}>还没有打开的项目：先在侧栏选一个。</p> : null}
+			{openError !== null ? <p className={styles.hint} role="status">{openError}</p> : null}
 			{error !== null ? <p className={styles.hint}>{error}</p> : null}
 			{cwd !== null && listing === null && error === null ? <p className={styles.hint}>正在读取目录…</p> : null}
 
@@ -223,11 +246,8 @@ export function FilesPanel() {
 			)}
 
 			{listing === null ? null : (
-				<div className={styles.filesFooter}>
-					<span className="tabular">
-						{listing.files.length} 项{listing.truncated ? " · 已截断" : ""}
-					</span>
-					{cwd === null ? null : <CopyButton text={cwd} label="复制根路径" />}
+				<div className={`${styles.filesFooter} tabular`}>
+					{listing.files.length} 项{listing.truncated ? " · 已截断" : ""}
 				</div>
 			)}
 		</div>

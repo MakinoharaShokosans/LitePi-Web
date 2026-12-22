@@ -71,11 +71,6 @@
   animation-delay: 240ms;
 }
 
-.number {
-  color: var(--ink-primary);
-  font-variant-numeric: tabular-nums;
-}
-
 .text {
   color: var(--ink-secondary);
 }

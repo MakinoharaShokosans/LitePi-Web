@@ -28,6 +28,8 @@ export interface ProviderEditorProps {
 	onProbe: () => void;
 }
 
+const apiOptions: ComboboxOption[] = API_PRESETS.map((preset) => ({ value: preset, label: preset }));
+
 export function ProviderEditor({ draft, problems, busy, probe, catalog, onPatch, onPatchModel, onSave, onCancel, onProbe }: ProviderEditorProps) {
 	const [keyVisible, setKeyVisible] = useState(false);
 	const catalogOptions: ComboboxOption[] = catalog.map((entry) => ({
@@ -37,7 +39,6 @@ export function ProviderEditor({ draft, problems, busy, probe, catalog, onPatch,
 		badge: entry.credential === null ? "未配置" : entry.oauthCredential ? "账号登录" : "已配置",
 		...(entry.credential !== null ? { badgeState: "on" as const } : {}),
 	}));
-	const apiOptions: ComboboxOption[] = API_PRESETS.map((preset) => ({ value: preset, label: preset }));
 	const addModel = () => onPatch({ models: [...draft.models, { ...EMPTY_MODEL, contextWindow: "", cost: { ...EMPTY_COST } }] });
 	const removeModel = (index: number) => onPatch({ models: draft.models.filter((_, at) => at !== index) });
 
@@ -68,8 +69,8 @@ export function ProviderEditor({ draft, problems, busy, probe, catalog, onPatch,
 				</label>
 				<label className={styles.field}><span>显示名</span><input value={draft.name} placeholder="我的兼容端点" onChange={(event) => onPatch({ name: event.target.value })} /></label>
 				<label className={`${styles.field} ${styles.wide}`}><span>Base URL</span><input value={draft.baseUrl} placeholder="https://api.example.com/v1" data-invalid={problems.baseUrl === undefined ? "false" : "true"} onChange={(event) => onPatch({ baseUrl: event.target.value })} />{problems.baseUrl ? <span className={styles.fieldError}>{problems.baseUrl}</span> : null}</label>
-				<label className={styles.field}><span>API 请求格式</span><Combobox value={draft.api} options={apiOptions} onChange={(api) => onPatch({ api })} ariaLabel="API 请求格式" placeholder="openai-completions" allowCustom />{problems.api ? <span className={styles.fieldError}>{problems.api}</span> : null}</label>
-				<label className={`${styles.field} ${styles.secretField}`}>
+				<div className={`${styles.field} ${styles.wide}`}><span>API 请求格式</span><Combobox value={draft.api} options={apiOptions} onChange={(api) => onPatch({ api })} ariaLabel="API 请求格式" className={styles.apiPicker} searchable={false} maxRows={apiOptions.length} />{problems.api ? <span className={styles.fieldError}>{problems.api}</span> : null}</div>
+				<label className={`${styles.field} ${styles.wide}`}>
 					<span>API 密钥</span>
 					<div className={styles.secretControl}>
 						<input type={keyVisible ? "text" : "password"} autoComplete="off" value={draft.apiKey} placeholder={draft.existing ? "留空保持现有密钥" : "粘贴 API 密钥"} onChange={(event) => onPatch({ apiKey: event.target.value, apiKeyTouched: true })} />

@@ -9,10 +9,14 @@ import type { ModelCostInput, ModelOverrideInput, ProviderInput, ProviderView } 
 export const API_PRESETS = [
 	"openai-completions",
 	"openai-responses",
+	"openai-codex-responses",
 	"anthropic-messages",
 	"google-generative-ai",
+	"google-vertex",
 	"azure-openai-responses",
+	"bedrock-converse-stream",
 	"mistral-conversations",
+	"pi-messages",
 ];
 
 /** The four prices the panel edits, in USD per million tokens; a blank box unset one. */

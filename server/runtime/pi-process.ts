@@ -7,6 +7,7 @@
 
 import { type ChildProcess, spawn } from "node:child_process";
 import { createInterface } from "node:readline";
+import type { Diagnostic } from "../run-log.ts";
 
 export type PiEvent = { type: string } & Record<string, unknown>;
 
@@ -14,6 +15,7 @@ export interface PiProcessOptions {
 	bin: string;
 	args: string[];
 	cwd: string;
+	record?: Diagnostic;
 }
 
 export interface PiResponse {
@@ -80,7 +82,9 @@ export class PiProcess {
 			lines.on("line", (line) => this.handleLine(line));
 		}
 
+		child.once("spawn", () => this.options.record?.("pi.process.spawned", { pid: child.pid ?? null, cwd: this.options.cwd }));
 		child.on("error", (error) => {
+			this.options.record?.("pi.process.error", { pid: child.pid ?? null });
 			this.failAll(new Error(`pi process error: ${error.message}`));
 		});
 
@@ -90,6 +94,7 @@ export class PiProcess {
 			// trace is a session that quietly falls back to "stopped". A stop the bridge asked
 			// for is not one of those.
 			const asked = signal === "SIGTERM" || signal === "SIGKILL";
+			this.options.record?.("pi.process.exited", { pid: child.pid ?? null, code, signal });
 			if (!asked && (code !== 0 || signal !== null)) {
 				process.stderr.write(
 					`[bridge] pi exited (code=${code ?? "null"} signal=${signal ?? "null"}): ${this.stderr() || "no stderr"}\n`,
@@ -183,6 +188,9 @@ export class PiProcess {
 		}
 
 		const id = `web_${++this.requestSeq}`;
+		const metadata = { pid: child.pid ?? null, id, command: typeof command.type === "string" ? command.type : "unknown" };
+		const startedAt = performance.now();
+		this.options.record?.("pi.rpc.start", metadata);
 		const payload = JSON.stringify({ ...command, id });
 
 		const response = await new Promise<PiResponse>((resolve, reject) => {
@@ -192,8 +200,12 @@ export class PiProcess {
 			}, RESPONSE_TIMEOUT_MS);
 			this.pending.set(id, { resolve, reject, timer });
 			child.stdin?.write(`${payload}\n`);
+		}).catch((error: unknown) => {
+			this.options.record?.("pi.rpc.failed", { ...metadata, ms: Math.round(performance.now() - startedAt) });
+			throw error;
 		});
 
+		this.options.record?.("pi.rpc.done", { ...metadata, ok: response.success, ms: Math.round(performance.now() - startedAt) });
 		if (!response.success) throw new Error(response.error ?? "pi rejected the command");
 		return response.data as T;
 	}

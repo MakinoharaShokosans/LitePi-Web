@@ -19,6 +19,7 @@ import { PiProcess, type PiEvent } from "./pi-process.ts";
 import { latestSession } from "../sessions/index.ts";
 import { isDirectory, resolveWorkspacePath } from "../workspace/paths.ts";
 import { readState, writeState, type BridgeState } from "../store.ts";
+import type { Diagnostic } from "../run-log.ts";
 
 const DEFAULT_IDLE_TTL_MS = 60 * 60 * 1000;
 const SWEEP_INTERVAL_MS = 5 * 60 * 1000;
@@ -43,6 +44,7 @@ export interface SessionPoolOptions {
 	idleTimeoutMs?: number;
 	/** Live processes allowed at once; the idle ones beyond it are stopped, oldest first. */
 	maxLive?: number;
+	record?: Diagnostic;
 }
 
 /** One running pi process and the session it has loaded. */
@@ -311,6 +313,7 @@ export class SessionPool {
 		const entry = this.entries.get(sessionFile);
 		if (entry === undefined) return;
 		this.entries.delete(sessionFile);
+		this.options.record?.("session.process.stop", { session: basename(sessionFile), busy: entry.busy });
 		await entry.pi.stop();
 		this.notify({ type: "workspaces_changed" });
 	}
@@ -351,7 +354,7 @@ export class SessionPool {
 	 */
 	private async spawn(cwd: string, target: string | undefined): Promise<SessionEntry> {
 		const args = target === undefined ? this.options.piArgs : [...this.options.piArgs, "--session", target];
-		const pi = new PiProcess({ bin: this.options.piBin, args, cwd });
+		const pi = new PiProcess({ bin: this.options.piBin, args, cwd, ...(this.options.record ? { record: this.options.record } : {}) });
 		const entry: SessionEntry = {
 			sessionFile: target ?? "",
 			cwd,
@@ -380,9 +383,11 @@ export class SessionPool {
 			// starting or ending is a workspace-list change worth announcing.
 			if (event.type === "agent_start" && !entry.busy) {
 				entry.busy = true;
+				this.options.record?.("session.turn.start", { session: basename(sessionFile) });
 				this.notify({ type: "workspaces_changed" });
 			} else if (event.type === "agent_settled" && entry.busy) {
 				entry.busy = false;
+				this.options.record?.("session.turn.settled", { session: basename(sessionFile) });
 				// A background session's spend is invisible otherwise: read it once per turn.
 				void this.refreshUsage(entry).finally(() => this.notify({ type: "workspaces_changed" }));
 			}
@@ -396,6 +401,7 @@ export class SessionPool {
 		});
 
 		this.entries.set(sessionFile, entry);
+		this.options.record?.("session.process.ready", { session: basename(sessionFile), cwd, ms: Date.now() - entry.startedAt });
 		void this.evictBeyondLimit(sessionFile);
 		// Other tabs must see the new process; the caller already gets it in its payload.
 		void this.refreshUsage(entry).finally(() => this.notify({ type: "workspaces_changed" }));
@@ -417,6 +423,7 @@ export class SessionPool {
 				.sort((left, right) => left.lastUsed - right.lastUsed);
 			const victim = candidates[0];
 			if (victim === undefined) return;
+			this.options.record?.("session.process.evicted", { cwd: victim.cwd, limit });
 			process.stderr.write(`[bridge] stopping idle ${basename(victim.cwd)} to stay under ${limit} processes\n`);
 			await this.close(victim.sessionFile).catch(() => undefined);
 		}
@@ -445,6 +452,7 @@ export class SessionPool {
 		};
 		// Serialize writes: two openings at once must not interleave the file.
 		this.writing = this.writing.then(() => writeState(this.options.stateFile, state)).catch((error: unknown) => {
+			this.options.record?.("workspace.state.write.failed");
 			process.stderr.write(`[bridge] cannot write ${this.options.stateFile}: ${String(error)}\n`);
 		});
 		return this.writing;

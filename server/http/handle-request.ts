@@ -20,6 +20,7 @@ import { requestRefusal } from "./request-guard.ts";
 import { createRouteTable, resolveCwd } from "./router.ts";
 import { serveStatic } from "./serve-static.ts";
 import { sessionFromHeaders } from "./session-header.ts";
+import type { Diagnostic } from "../run-log.ts";
 
 export interface HandlerOptions {
 	context: BridgeContext;
@@ -28,9 +29,10 @@ export interface HandlerOptions {
 	/** Where the session secret lives, for `logout-all`. */
 	stateDir: string;
 	frames: Frames;
+	record?: Diagnostic;
 }
 
-export function createRequestHandler({ context, config, auth, stateDir, frames }: HandlerOptions) {
+export function createRequestHandler({ context, config, auth, stateDir, frames, record }: HandlerOptions) {
 	const routes = createRouteTable(context);
 	const authEndpoints = createAuthEndpoints({ auth, stateDir, frames });
 	/** Where the bridge listens; every API request has to be addressed to it. */
@@ -66,6 +68,7 @@ export function createRequestHandler({ context, config, auth, stateDir, frames }
 
 		const route = routes.find((candidate) => candidate.method === method && candidate.path === url.pathname);
 		if (route !== undefined) {
+			const startedAt = performance.now();
 			try {
 				const body = method === "POST" ? await frames.readBody(request) : {};
 				const session = sessionFromHeaders(request.headers);
@@ -77,10 +80,15 @@ export function createRequestHandler({ context, config, auth, stateDir, frames }
 					body: payload,
 					...(session !== undefined ? { session } : {}),
 				};
-				frames.sendJson(response, 200, await route.handle(resolved));
+				const result = await route.handle(resolved);
+				frames.sendJson(response, 200, result);
+				if (route.path !== "/api/health") {
+					record?.("http.request.done", { method: route.method, route: route.path, status: 200, ms: Math.round(performance.now() - startedAt) });
+				}
 			} catch (error) {
 				const message = error instanceof Error ? error.message : String(error);
 				const status = statusOf(error);
+				record?.("http.request.failed", { method: route.method, route: route.path, status, ms: Math.round(performance.now() - startedAt) });
 				process.stderr.write(`[bridge] ${method} ${url.pathname} failed (${status}): ${message}\n`);
 				frames.sendJson(response, status, { error: message });
 			}
@@ -106,6 +114,7 @@ export function createRequestHandler({ context, config, auth, stateDir, frames }
 	return (request: IncomingMessage, response: ServerResponse): void => {
 		void handle(request, response).catch((error: unknown) => {
 			const message = error instanceof Error ? error.message : String(error);
+			record?.("http.request.unhandled", { status: 500 });
 			process.stderr.write(`[bridge] unhandled: ${message}\n`);
 			if (!response.headersSent) frames.sendJson(response, 500, { error: message });
 			else response.end();

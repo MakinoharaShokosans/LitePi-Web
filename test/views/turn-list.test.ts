@@ -29,8 +29,13 @@ const CONTENT_HEIGHT = 1000;
  * The viewport the hook is handed. jsdom reports every height as 0, so the three numbers a
  * scroll position is made of are defined here: without them nothing is ever "pinned".
  */
+let scrollRequests: ScrollToOptions[] = [];
+
 function viewport(): HTMLDivElement {
 	const element = document.createElement("div");
+	Object.defineProperty(element, "scrollTo", {
+		value: (options: ScrollToOptions) => { scrollRequests.push(options); },
+	});
 	let top = 0;
 	Object.defineProperty(element, "scrollHeight", { value: CONTENT_HEIGHT, configurable: true });
 	Object.defineProperty(element, "clientHeight", { value: VIEWPORT_HEIGHT, configurable: true });
@@ -135,6 +140,7 @@ afterEach(() => {
 	root = null;
 	container = null;
 	tops.clear();
+	scrollRequests = [];
 	Element.prototype.getBoundingClientRect = originalRect;
 });
 
@@ -144,6 +150,13 @@ describe("following the newest row", () => {
 
 		expect(harness.api().scrollVpRef.current?.scrollTop).toBe(CONTENT_HEIGHT);
 		expect(harness.api().showJumpBottom).toBe(false);
+	});
+
+	it("scrolls smoothly to the bottom on request", async () => {
+		const harness = await mount([turn(1), turn(2)]);
+		await act(async () => harness.api().scrollToBottom());
+
+		expect(scrollRequests.at(-1)).toEqual({ top: CONTENT_HEIGHT, behavior: "smooth" });
 	});
 
 	it("stops following once the reader scrolls up, and offers the way back", async () => {
@@ -201,6 +214,15 @@ describe("jumping to a turn", () => {
 		// A jump is the reader asking to read something above: re-pinning would undo it.
 		expect(harness.api().activeTurnId).toBe("turn_1");
 		expect(harness.api().showJumpBottom).toBe(true);
+	});
+
+	it("scrolls smoothly to a turn node inside the transcript viewport", async () => {
+		const harness = await mount([turn(1), turn(2), turn(3)]);
+		harness.node("turn_1", 120);
+
+		await act(async () => harness.api().scrollToTurn("turn_1"));
+
+		expect(scrollRequests.at(-1)).toEqual({ top: CONTENT_HEIGHT + 120, behavior: "smooth" });
 	});
 
 	it("does nothing for a turn that is not on screen", async () => {
