@@ -10,6 +10,7 @@ import type {
 	CommandInfo,
 	CompactionRecord,
 	ExtensionRequest,
+	ImageAttachment,
 	ModelChoice,
 	PiEvent,
 	PiMessage,
@@ -140,6 +141,8 @@ export interface ConsoleState {
 export interface QueueItem {
 	id: string;
 	text: string;
+	images?: ImageAttachment[];
+	files?: string[];
 	/** `steer` goes into the running turn at once and cannot be taken back. */
 	mode: "steer" | "followUp";
 	at: number;

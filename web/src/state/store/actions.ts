@@ -165,7 +165,7 @@ export function createConsoleStore({ dispatch, cells, rebuildStream }: ConsoleSt
 		// #11: while a turn runs, a prompt either steers into it at once or waits here.
 		if (busy && (options?.behavior ?? "followUp") !== "steer") {
 			dispatch({ type: "set_draft", draft: "" });
-			dispatch({ type: "queue_add", item: newQueueItem(trimmed, "followUp") });
+			dispatch({ type: "queue_add", item: newQueueItem(trimmed, "followUp", { images, files }) });
 			return;
 		}
 
@@ -186,7 +186,10 @@ export function createConsoleStore({ dispatch, cells, rebuildStream }: ConsoleSt
 		flushingRef.current = true;
 		try {
 			dispatch({ type: "queue_remove", id: item.id });
-			await deliverPrompt(item.text, {});
+			await deliverPrompt(item.text, {
+				...(item.images !== undefined ? { images: item.images } : {}),
+				...(item.files !== undefined ? { files: item.files } : {}),
+			});
 		} finally {
 			flushingRef.current = false;
 		}

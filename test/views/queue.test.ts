@@ -324,6 +324,21 @@ describe("a prompt sent while a turn runs (#11)", () => {
 		expect(console.state().localQueue).toEqual([]);
 	});
 
+	it("preserves images when a follow-up waits for the running turn", async () => {
+		const console = await running();
+		const image = { data: "AAAA", mimeType: "image/png", name: "queued.png" };
+		await act(async () => {
+			await console.console().sendPrompt("看图", { images: [image] });
+		});
+		expect(console.state().localQueue[0]).toMatchObject({ text: "看图", images: [image] });
+		bridge.prompt.mockClear();
+		await act(async () => {
+			console.emit({ type: "agent_settled", aborted: false });
+		});
+		await console.frame();
+		expect(bridge.prompt).toHaveBeenCalledWith("看图", { images: [image] });
+	});
+
 	it("is sent, in order, as each turn ends", async () => {
 		const console = await running();
 		await act(async () => {

@@ -63,12 +63,16 @@ function queueKey(sessionFile: string): string {
 
 function isQueueItem(value: unknown): value is QueueItem {
 	if (typeof value !== "object" || value === null) return false;
-	const item = value as { id?: unknown; text?: unknown; mode?: unknown; at?: unknown };
+	const item = value as { id?: unknown; text?: unknown; mode?: unknown; at?: unknown; images?: unknown; files?: unknown };
+	const images = item.images === undefined || Array.isArray(item.images) ? item.images : null;
+	const files = item.files === undefined || (Array.isArray(item.files) && item.files.every((file) => typeof file === "string")) ? item.files : null;
 	return (
 		typeof item.id === "string" &&
 		typeof item.text === "string" &&
 		(item.mode === "steer" || item.mode === "followUp") &&
-		typeof item.at === "number"
+		typeof item.at === "number" &&
+		images !== null &&
+		files !== null
 	);
 }
 
@@ -96,10 +100,21 @@ export function writeLocalQueue(sessionFile: string | null, items: QueueItem[]):
 	}
 }
 
-export function newQueueItem(text: string, mode: QueueItem["mode"]): QueueItem {
+export function newQueueItem(
+	text: string,
+	mode: QueueItem["mode"],
+	options: Pick<QueueItem, "images" | "files"> = {},
+): QueueItem {
 	const id =
 		typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
 			? crypto.randomUUID()
 			: `queue_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-	return { id, text, mode, at: Date.now() };
+	return {
+		id,
+		text,
+		mode,
+		at: Date.now(),
+		...(options.images !== undefined && options.images.length > 0 ? { images: options.images } : {}),
+		...(options.files !== undefined && options.files.length > 0 ? { files: options.files } : {}),
+	};
 }
